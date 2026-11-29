@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import Radar, { type RadarMode } from './radar';
 import { cx, Icon } from './index';
 
-export type ScrollRadarSection = {
+export type ScrollHeroSection = {
   id: string;
   badge: string;
   title: string;
@@ -12,17 +11,16 @@ export type ScrollRadarSection = {
   align?: 'left' | 'center' | 'right';
   features?: { icon: string; title: string; description: string }[];
   actions?: { label: string; to: string; variant: 'primary' | 'secondary' | 'danger'; icon?: string; testId?: string }[];
+  /** Background photo while this section is in the middle of the screen: 1600 px and a 640 px copy for phones. */
+  photo: { src: string; srcSm: string };
 };
 
-/** Where the radar sits and how it looks for each section: % of the block's width and of the screen height. */
-export type RadarPosition = { top: number; left: number; scale: number; mode: RadarMode };
-
-const DEFAULT_POSITIONS: RadarPosition[] = [
-  { top: 50, left: 78, scale: 1.3, mode: 'scan' },
-  { top: 50, left: 20, scale: 1.1, mode: 'workshops' },
-  { top: 42, left: 82, scale: 1.05, mode: 'sos' },
-  { top: 50, left: 50, scale: 1.9, mode: 'dim' },
-];
+/** Darkens the photo on the side the text sits, so the text keeps its contrast; phones get an even, stronger shade. */
+const SHADE = {
+  left: 'bg-gradient-to-r from-canvas via-canvas/85 to-canvas/25',
+  right: 'bg-gradient-to-l from-canvas via-canvas/85 to-canvas/25',
+  center: 'bg-canvas/70',
+};
 
 const ACTION = {
   primary: 'bg-primary text-on-primary hover:bg-primary-dark',
@@ -31,11 +29,11 @@ const ACTION = {
 };
 
 /**
- * Landing block where a radar of nearby workshops glides to a new spot as each section reaches the middle of the
- * screen, with a dot nav on the right (sm and up). The radar stays inside this block (sticky,
- * not fixed), so the sections after it scroll normally.
+ * Landing block with a workshop photo behind the text that changes (cross-fade and a slow zoom) as each section
+ * reaches the middle of the screen, with a dot nav on the right (sm and up). The photo layer stays inside this block
+ * (sticky, not fixed), so the sections after it scroll normally.
  */
-export function ScrollRadar({ sections, positions = DEFAULT_POSITIONS, className }: { sections: ScrollRadarSection[]; positions?: RadarPosition[]; className?: string }) {
+export function ScrollHero({ sections, className }: { sections: ScrollHeroSection[]; className?: string }) {
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(true);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -85,18 +83,36 @@ export function ScrollRadar({ sections, positions = DEFAULT_POSITIONS, className
     return () => io.disconnect();
   }, []);
 
-  const pos = positions[Math.min(active, positions.length - 1)];
+  const activeAlign = sections[active]?.align ?? 'left';
 
   return (
     <div ref={rootRef} className={cx('relative overflow-clip', className)}>
-      {/* radar layer: sticks to the screen while this block scrolls past, takes no height of its own */}
-      <div aria-hidden className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-[100svh] overflow-hidden">
-        <div
-          className="absolute transition-all duration-[1400ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none"
-          style={{ left: `${pos.left}%`, top: `${pos.top}%`, transform: `translate(-50%, -50%) scale(${pos.scale})` }}
-        >
-          <Radar mode={pos.mode} className={cx('transition-opacity duration-700 max-sm:opacity-30', pos.mode === 'dim' ? 'opacity-35' : 'opacity-90')} />
-        </div>
+      {/* photo layer: sticks to the screen while this block scrolls past, takes no height of its own; edges fade
+          into the page so the block has no hard border on wide screens */}
+      <div
+        aria-hidden
+        data-testid="hero-photos"
+        className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-[100svh] overflow-hidden sm:[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+      >
+        {sections.map((s, i) => (
+          <img
+            key={s.id}
+            src={s.photo.src}
+            srcSet={`${s.photo.srcSm} 640w, ${s.photo.src} 1600w`}
+            sizes="(min-width: 1024px) 1024px, 100vw"
+            alt=""
+            decoding="async"
+            fetchPriority={i === 0 ? 'high' : 'low'}
+            data-active={active === i ? 'true' : undefined}
+            className={cx(
+              'absolute inset-0 h-full w-full object-cover transition-[opacity,transform] ease-out motion-reduce:transition-none',
+              active === i ? 'scale-100 opacity-100 duration-[1200ms,7000ms]' : 'scale-110 opacity-0 duration-[1200ms,1200ms]',
+            )}
+          />
+        ))}
+        <span className={cx('absolute inset-0 transition-colors duration-700 max-sm:bg-none max-sm:bg-canvas/80', SHADE[activeAlign])} />
+        <span className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-canvas to-transparent" />
+        <span className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-canvas to-transparent" />
       </div>
 
       <nav

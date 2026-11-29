@@ -8,7 +8,15 @@ import type { Workshop } from '@/services/api/types';
 import { IllustrationTag, StarRow } from '@/components/workshop/WorkshopComponents';
 import { Icon, Segmented, cx, SkeletonList } from '@/components/ui';
 import { WorkshopArt } from '@/components/ui/screen';
-import { ScrollRadar, type ScrollRadarSection } from '@/components/ui/landing-page';
+import { ScrollHero, type ScrollHeroSection } from '@/components/ui/landing-page';
+import photoServis from '@/assets/landing/servis.webp';
+import photoServisSm from '@/assets/landing/servis-sm.webp';
+import photoBengkel from '@/assets/landing/bengkel.webp';
+import photoBengkelSm from '@/assets/landing/bengkel-sm.webp';
+import photoDarurat from '@/assets/landing/darurat.webp';
+import photoDaruratSm from '@/assets/landing/darurat-sm.webp';
+import photoMitra from '@/assets/landing/mitra.webp';
+import photoMitraSm from '@/assets/landing/mitra-sm.webp';
 import { Reveal, RevealGroup, RevealItem } from '@/components/ui/motion';
 
 const ADVANTAGES = [
@@ -63,11 +71,11 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col">
-      {/* ------------------------------------------------ scroll radar hero */}
+      {/* ------------------------------------------------ scroll photo hero */}
       <WelcomePrompts />
-      <ScrollRadar sections={heroSections(user?.name.split(' ')[0])} />
+      <ScrollHero sections={heroSections(user?.name.split(' ')[0])} />
 
-      {/* Everything below follows the radar sections: lime badge, big left-aligned heading, muted body,
+      {/* Everything below follows the hero sections: lime badge, big left-aligned heading, muted body,
           translucent bordered cards on the canvas. No coloured bands or shadows. */}
       <div className="flex flex-col gap-20 pb-6 sm:gap-28">
         {/* ---------------------------------------------- verified workshops */}
@@ -153,11 +161,11 @@ export default function HomePage() {
   );
 }
 
-/** Same button and card shapes as the radar sections above (components/ui/landing-page.tsx). */
+/** Same button and card shapes as the hero sections above (components/ui/landing-page.tsx). */
 const LANDING_BUTTON = 'inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-sm font-bold transition';
 const LANDING_CARD = 'rounded-2xl border border-line bg-card/80 p-5 backdrop-blur-sm';
 
-/** Section heading in the radar sections' voice: lime badge, large heading, muted line, optional action on the right. */
+/** Section heading in the hero sections' voice: lime badge, large heading, muted line, optional action on the right. */
 function LandingHeading({ badge, title, description, action }: { badge: string; title: string; description?: string; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
@@ -171,11 +179,12 @@ function LandingHeading({ badge, title, description, action }: { badge: string; 
   );
 }
 
-/** The four stops of the landing radar; every claim here is something the app really does. */
-function heroSections(firstName?: string): ScrollRadarSection[] {
+/** The four sections of the landing hero, each with its own workshop photo; every claim here is something the app really does. */
+function heroSections(firstName?: string): ScrollHeroSection[] {
   return [
     {
       id: 'mulai',
+      photo: { src: photoServis, srcSm: photoServisSm },
       badge: 'Beranda',
       title: `Halo${firstName ? `, ${firstName}` : ''}!`,
       subtitle: 'Mau servis apa hari ini?',
@@ -187,6 +196,7 @@ function heroSections(firstName?: string): ScrollRadarSection[] {
     },
     {
       id: 'bengkel',
+      photo: { src: photoBengkel, srcSm: photoBengkelSm },
       badge: 'Bengkel terverifikasi',
       title: 'Bengkel di sekitar Anda',
       description: 'Setiap bengkel diperiksa admin sebelum tampil. Bandingkan rating, jam buka, dan sisa tempat di tiap jam sebelum berangkat.',
@@ -195,6 +205,7 @@ function heroSections(firstName?: string): ScrollRadarSection[] {
     },
     {
       id: 'darurat',
+      photo: { src: photoDarurat, srcSm: photoDaruratSm },
       badge: 'Bantuan darurat',
       title: 'Mogok di jalan?',
       subtitle: 'Bengkel dalam radius 5 km dihubungi otomatis',
@@ -208,6 +219,7 @@ function heroSections(firstName?: string): ScrollRadarSection[] {
     },
     {
       id: 'mitra',
+      photo: { src: photoMitra, srcSm: photoMitraSm },
       badge: 'Untuk pemilik bengkel',
       title: 'Punya bengkel?',
       subtitle: 'Kelola antrean lebih rapi',
