@@ -111,7 +111,7 @@ export function WelcomePrompts() {
           className="fixed right-[4.5rem] bottom-3 left-3 z-[960] rounded-xl border border-line bg-card p-4 shadow-float sm:right-auto sm:bottom-6 sm:left-6 sm:max-w-md"
         >
           <p className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="cookie" className="text-primary" /> Cookie di BengkelGo
+            <Icon name="cookie" className="text-primary" /> Cookie di v90s garage
           </p>
           <p className="mt-1.5 text-sm text-ink-2">
             Kami hanya memakai cookie yang dibutuhkan agar Anda tetap masuk. Tidak ada cookie iklan atau pelacak.{' '}

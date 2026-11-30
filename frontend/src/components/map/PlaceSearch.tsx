@@ -78,7 +78,7 @@ export function PlaceSearch({
 
   return (
     <div className={cx('relative', className)}>
-      <div className="flex items-center gap-2 rounded-lg border border-line-strong bg-card pr-1 pl-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
+      <div className="flex h-12 items-center gap-2 rounded-md border border-line bg-card pr-1.5 pl-3.5 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25">
         <Icon name="travel_explore" className="text-primary" />
         <input
           ref={inputRef}
@@ -97,7 +97,7 @@ export function PlaceSearch({
           onBlur={() => setOpen(false)}
           placeholder={placeholder}
           aria-label="Cari lokasi"
-          className={cx('h-11 min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-3 focus:outline-none', inputClassName)}
+          className={cx('h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-2/70 focus:outline-none', inputClassName)}
           data-testid="place-search-input"
         />
         <button

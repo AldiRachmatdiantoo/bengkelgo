@@ -45,7 +45,7 @@ function downloadCsv(name: string, rows: (string | number)[][]) {
 }
 
 function exportReport(r: TransactionReport) {
-  downloadCsv(`laporan-bengkelgo-${r.period.from}_${r.period.to}.csv`, [
+  downloadCsv(`laporan-v90s-garage-${r.period.from}_${r.period.to}.csv`, [
     ['Periode', r.period.from, r.period.to],
     [],
     ['Ringkasan'],
@@ -74,7 +74,7 @@ function exportReport(r: TransactionReport) {
 function exportReportPdf(r: TransactionReport) {
   const esc = (v: string | number) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
   const rows = (cells: (string | number)[][]) => cells.map((c) => `<tr>${c.map((v, i) => `<td${i ? ' class="n"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('');
-  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan BengkelGo ${esc(r.period.from)} s.d. ${esc(r.period.to)}</title>
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan v90s garage ${esc(r.period.from)} s.d. ${esc(r.period.to)}</title>
 <style>
   *{box-sizing:border-box} body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#192557;margin:32px;font-size:12px}
   h1{font-size:20px;margin:0} h2{font-size:14px;margin:24px 0 8px} .muted{color:#7a829f}
@@ -84,7 +84,7 @@ function exportReportPdf(r: TransactionReport) {
   td.n{text-align:right;font-variant-numeric:tabular-nums} th.n{text-align:right}
   @page{margin:16mm} @media print{body{margin:0}}
 </style></head><body>
-<h1>Laporan transaksi BengkelGo</h1>
+<h1>Laporan transaksi v90s garage</h1>
 <p class="muted">Periode ${esc(r.period.from)} s/d ${esc(r.period.to)} · dicetak ${esc(new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))} WIB</p>
 <div class="kpi">
   <div>Pendapatan terverifikasi<b>${esc(rupiah(r.summary.verified_revenue))}</b></div>

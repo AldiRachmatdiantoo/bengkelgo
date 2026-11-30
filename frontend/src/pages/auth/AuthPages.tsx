@@ -35,7 +35,7 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
       <div className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface-low p-10 text-ink lg:flex">
         <div className="relative">
           <span className="inline-flex items-center gap-2 text-2xl font-bold text-primary">
-            <Icon name="car_repair" filled /> BengkelGo
+            <Icon name="car_repair" filled /> v90s garage
           </span>
           <p className="mt-6 text-3xl leading-tight font-bold">Booking servis dan minta bantuan darurat dari satu aplikasi.</p>
         </div>
@@ -71,7 +71,7 @@ export function LoginPage() {
   if (user) return <Navigate to={target(user.role)} replace />;
   return (
     <AuthShell
-      title="Masuk ke BengkelGo"
+      title="Masuk ke v90s garage"
       subtitle="Pelanggan, pemilik bengkel, dan admin masuk di sini."
       footer={
         <>
@@ -638,7 +638,7 @@ export function ForgotPasswordPage() {
       {forgot.isSuccess ? (
         <div className="flex flex-col gap-4" data-testid="forgot-sent">
           <Alert tone="success">
-            Kalau <b>{email.trim()}</b> terdaftar di BengkelGo, tautan untuk membuat password baru sudah kami kirim. Tautan berlaku 30 menit.
+            Kalau <b>{email.trim()}</b> terdaftar di v90s garage, tautan untuk membuat password baru sudah kami kirim. Tautan berlaku 30 menit.
           </Alert>
           <p className="text-sm text-ink-2">Tidak ada di kotak masuk? Cek juga folder Spam atau Promosi, atau coba lagi beberapa menit lagi.</p>
           <Button variant="secondary" onClick={() => forgot.reset()}>

@@ -119,7 +119,7 @@ export default function HomePage() {
 
         {/* ---------------------------------------------- advantages */}
         <section data-testid="advantages">
-          <LandingHeading badge="Kenapa BengkelGo" title="Aturan yang berlaku di semua bengkel mitra" description="Empat aturan yang dijalankan sistem di setiap pesanan." />
+          <LandingHeading badge="Kenapa v90s garage" title="Aturan yang berlaku di semua bengkel mitra" description="Empat aturan yang dijalankan sistem di setiap pesanan." />
           <RevealGroup className="grid gap-3 sm:grid-cols-2">
             {ADVANTAGES.map((a) => (
               <RevealItem key={a.title} className={cx(LANDING_CARD, 'flex items-start gap-4')}>
@@ -190,8 +190,8 @@ function heroSections(firstName?: string): ScrollHeroSection[] {
       subtitle: 'Mau servis apa hari ini?',
       description: 'Booking jam servis di bengkel terverifikasi tanpa antre lama, atau minta bantuan saat kendaraan mogok di jalan.',
       actions: [
-        { label: 'Servis motor', to: '/workshops?tab=booking&vehicle=MOTOR', variant: 'primary', icon: 'two_wheeler', testId: 'hero-booking' },
-        { label: 'Servis mobil', to: '/workshops?tab=booking&vehicle=MOBIL', variant: 'secondary', icon: 'directions_car' },
+        { label: 'Servis motor', to: '/servis/motor', variant: 'primary', icon: 'two_wheeler', testId: 'hero-booking' },
+        { label: 'Servis mobil', to: '/servis/mobil', variant: 'secondary', icon: 'directions_car' },
       ],
     },
     {
@@ -269,7 +269,7 @@ const GUIDES: Record<Guide, { label: string; icon: string; tone: string; intro: 
     tone: 'bg-primary text-on-primary',
     intro: 'Untuk servis rutin tanpa antre lama. Pilih jam kedatangan, datang sesuai jadwal.',
     steps: [
-      { icon: 'storefront', title: 'Cari bengkel', text: 'Cari nama bengkel atau tekan “Pakai GPS saya” untuk melihat bengkel terdekat. Bandingkan rating, jam buka, dan jenis kendaraan yang dilayani.', note: 'Halaman Pilih bengkel' },
+      { icon: 'storefront', title: 'Cari bengkel', text: 'Pilih Servis motor atau Servis mobil, atau cari nama bengkel terdekat dengan GPS. Bandingkan rating, jam buka, dan jenis kendaraan yang dilayani.', note: 'Halaman Servis & Cari bengkel' },
       { icon: 'event_available', title: 'Pilih paket & jadwal', text: 'Pilih paket servis, tanggal, lalu jam kedatangan. Sisa tempat tampil di setiap jam; jika penuh, Anda masuk daftar tunggu otomatis.', note: 'Halaman detail bengkel' },
       { icon: 'qr_code_2', title: 'Konfirmasi & bayar QRIS', text: 'Masuk atau daftar akun, tekan konfirmasi untuk mendapat nomor antrean. Lalu scan QRIS bengkel dan unggah bukti bayar.', note: 'Halaman Pembayaran' },
       { icon: 'confirmation_number', title: 'Datang & servis', text: 'Tunjukkan kode QR atau nomor pesanan ke petugas bengkel. Setelah selesai, beri ulasan untuk mekanik.', note: 'Menu “Pesanan saya”' },
@@ -310,7 +310,7 @@ function HowItWorks({ sectionRef }: { sectionRef: React.RefObject<HTMLElement | 
   const g = GUIDES[guide];
   return (
     <section ref={sectionRef} id="cara-kerja" className="scroll-mt-24">
-      <LandingHeading badge="Cara kerja" title="Cara pakai BengkelGo" description="Pilih kebutuhan Anda. Setiap panduan terdiri dari 4 langkah." />
+      <LandingHeading badge="Cara kerja" title="Cara pakai v90s garage" description="Pilih kebutuhan Anda. Setiap panduan terdiri dari 4 langkah." />
       <div className="no-scrollbar max-w-full overflow-x-auto">
         <Segmented
           nowrap
@@ -414,7 +414,7 @@ function PlatformNumbers() {
     s.avg_emergency_response_minutes != null ? { value: `${Number(s.avg_emergency_response_minutes).toLocaleString('id-ID')} mnt`, label: 'rata-rata bengkel merespons SOS' } : null,
   ].filter((x): x is { value: string; label: string } => !!x);
   return (
-    <div role="group" aria-label="BengkelGo dalam angka" className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-5" data-testid="platform-numbers">
+    <div role="group" aria-label="v90s garage dalam angka" className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-5" data-testid="platform-numbers">
       {items.map((i) => (
         <div key={i.label}>
           <p className="text-[28px] leading-none font-bold text-ink tabular-nums">{i.value}</p>

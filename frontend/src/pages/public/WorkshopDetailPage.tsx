@@ -73,6 +73,9 @@ export default function WorkshopDetailPage() {
 
   const [draft] = useState(() => readDraft(id));
   const paramDate = params.get('date');
+  const vehicleParam = params.get('vehicle');
+  const focusVehicle = vehicleParam === 'MOTOR' || vehicleParam === 'MOBIL' ? vehicleParam : null;
+  const [showAllServices, setShowAllServices] = useState(false);
   const [serviceId, setServiceId] = useState(draft.serviceId ?? '');
   const [date, setDate] = useState(draft.date ?? (paramDate && paramDate >= jakartaDate(0) ? paramDate : jakartaDate(1)));
   const [slot, setSlot] = useState(draft.slot ?? '');
@@ -113,8 +116,12 @@ export default function WorkshopDetailPage() {
   if (detail.error || !detail.data) return <Alert tone="danger">{errorMessage(detail.error)}</Alert>;
   const w = detail.data;
   const service = w.services.find((s) => s.id === serviceId);
+  const matchingServices = focusVehicle ? w.services.filter((s) => s.vehicle_type === focusVehicle) : w.services;
+  const shownServices = focusVehicle && !showAllServices && matchingServices.length > 0 ? matchingServices : w.services;
+  const hasOtherServices = !!focusVehicle && matchingServices.length > 0 && matchingServices.length < w.services.length;
+  const activeVehicleFilter = service?.vehicle_type ?? focusVehicle;
   // Saved vehicles of the matching type (the API rejects a motorbike for a car service).
-  const myVehicles = (vehicles.data ?? []).filter((v) => !service || v.vehicle_type === service.vehicle_type);
+  const myVehicles = (vehicles.data ?? []).filter((v) => !activeVehicleFilter || v.vehicle_type === activeVehicleFilter);
   const vehicle = myVehicles.find((v) => v.id === vehicleId);
   const chosenSlot = slots.data?.find((s) => s.time_slot === slot);
   const wrongRole = !!user && user.role !== 'CUSTOMER';
@@ -147,7 +154,12 @@ export default function WorkshopDetailPage() {
   return (
     <div className="mx-auto w-full max-w-xl">
       {geo.dialog}
-      <ScreenHeader back="/workshops" backLabel="Kembali ke daftar bengkel" title="Detail booking" subtitle="Atur servis, jadwal, dan keluhan kendaraan Anda." />
+      <ScreenHeader
+        back={focusVehicle ? `/servis/${focusVehicle.toLowerCase()}` : '/workshops'}
+        backLabel={focusVehicle === 'MOTOR' ? 'Kembali ke servis motor' : focusVehicle === 'MOBIL' ? 'Kembali ke servis mobil' : 'Kembali ke daftar bengkel'}
+        title="Detail booking"
+        subtitle="Atur servis, jadwal, dan keluhan kendaraan Anda."
+      />
 
       <form onSubmit={submit}>
         {/* Workshop (the "Pilih bengkel" card): photo or line art, name and rating, address, distance. */}
@@ -244,8 +256,18 @@ export default function WorkshopDetailPage() {
           )}
         </ScreenSection>
 
-        <ScreenSection title="Kategori servis" id="booking-service">
-          <ServicePicker services={w.services} value={serviceId} onChange={changeService} />
+        <ScreenSection
+          title="Kategori servis"
+          id="booking-service"
+          aside={
+            hasOtherServices ? (
+              <button type="button" onClick={() => setShowAllServices((v) => !v)} className="text-xs font-bold text-primary hover:underline">
+                {showAllServices ? `Khusus ${vehicleLabel(focusVehicle!)}` : `Lihat semua (${w.services.length})`}
+              </button>
+            ) : undefined
+          }
+        >
+          <ServicePicker services={shownServices} value={serviceId} onChange={changeService} />
         </ScreenSection>
 
         <ScreenSection title="Jadwal kunjungan" id="booking-slot" aside={monthYear(date)}>

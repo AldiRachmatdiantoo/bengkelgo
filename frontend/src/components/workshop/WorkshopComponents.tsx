@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Mechanic, Review, Service, SlotAvailability, VehicleType, Workshop } from '@/services/api/types';
-import { EmptyState, Icon, Stars, cx } from '@/components/ui';
+import { Alert, EmptyState, Icon, Pagination, SkeletonCards, Stars, cx } from '@/components/ui';
 import { dateTime, distance, jakartaDate, rupiah } from '@/utils/format';
 import { apiAsset } from '@/services/api/endpoints';
+import { errorMessage } from '@/services/api/client';
+import { PHONE_QUERY, useMediaQuery } from '@/hooks/useMediaQuery';
 import { ChoiceChip, OptionCard, WorkshopArt } from '@/components/ui/screen';
 
 export const vehicleLabel = (v: VehicleType) => (v === 'MOTOR' ? 'Motor' : 'Mobil');
@@ -55,8 +57,12 @@ export const regionOf = (address: string) => address.split(',').map((p) => p.tri
  * Workshop card (Figma "Pilih bengkel"): cover photo or the line art, name with the rating on the right, address,
  * and the distance (or opening hours) in the accent. Two sit side by side on phones, so the text stays short there.
  */
-export function WorkshopCard({ workshop, featured, date }: { workshop: Workshop; featured?: boolean; date?: string }) {
-  const to = `/workshops/${workshop.id}${date ? `?date=${date}` : ''}`;
+export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: Workshop; featured?: boolean; date?: string; vehicle?: VehicleType }) {
+  const qs = new URLSearchParams();
+  if (date) qs.set('date', date);
+  if (vehicle) qs.set('vehicle', vehicle);
+  const query = qs.toString();
+  const to = `/workshops/${workshop.id}${query ? `?${query}` : ''}`;
   const rating = workshop.avg_rating > 0 ? workshop.avg_rating.toFixed(1).replace('.', ',') : 'Baru';
   return (
     <Link
@@ -106,7 +112,7 @@ export function WorkshopCard({ workshop, featured, date }: { workshop: Workshop;
             </span>
           )}
           <span className="inline-flex items-center gap-1 text-ink-2">
-            {workshop.vehicle_types.map((v) => (
+            {(vehicle ? workshop.vehicle_types.filter((v) => v === vehicle) : workshop.vehicle_types).map((v) => (
               <span key={v} title={vehicleLabel(v)} className="inline-flex">
                 <Icon name={vehicleIcon(v)} className="text-[16px]" />
                 <span className="sr-only">{vehicleLabel(v)}</span>
@@ -269,5 +275,63 @@ export function IllustrationTag({ className }: { className?: string }) {
     <span className={cx('absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] leading-tight font-semibold text-white', className)} data-testid="photo-illustration">
       Foto ilustrasi
     </span>
+  );
+}
+
+const SEARCH_PAGE_SIZE = 10;
+
+/** Shared workshop search result grid with responsive pagination, loading skeleton, and empty state. */
+export function WorkshopResultsGrid({
+  title,
+  workshops,
+  isLoading,
+  error,
+  vehicle,
+  emptyText = 'Tidak ada bengkel yang cocok dengan filter. Coba ubah kata kunci atau perluas radius.',
+}: {
+  title: string;
+  workshops: Workshop[];
+  isLoading: boolean;
+  error: unknown;
+  vehicle?: VehicleType;
+  emptyText?: string;
+}) {
+  const resultsRef = useRef<HTMLElement>(null);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [workshops]);
+
+  const pages = phone ? Math.ceil(workshops.length / SEARCH_PAGE_SIZE) : 1;
+  const current = Math.min(page, Math.max(pages, 1));
+  const shown = phone ? workshops.slice((current - 1) * SEARCH_PAGE_SIZE, current * SEARCH_PAGE_SIZE) : workshops;
+
+  const goToPage = (n: number) => {
+    setPage(n);
+    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  return (
+    <section ref={resultsRef} id="hasil" className="scroll-mt-24">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-bold text-ink">{title}</h2>
+        {!isLoading && !error && <span className="shrink-0 text-sm text-ink-2">{workshops.length} bengkel</span>}
+      </div>
+      {isLoading ? (
+        <SkeletonCards media count={6} label="Mencari bengkel…" className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3" />
+      ) : error ? (
+        <Alert tone="danger">{errorMessage(error)}</Alert>
+      ) : workshops.length > 0 ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+            {shown.map((w) => (
+              <WorkshopCard key={w.id} workshop={w} featured={w.id === workshops[0].id} vehicle={vehicle} />
+            ))}
+          </div>
+          <Pagination className="mt-6" page={current} pages={pages} total={workshops.length} pageSize={SEARCH_PAGE_SIZE} onChange={goToPage} />
+        </>
+      ) : (
+        <EmptyState icon="search_off">{emptyText}</EmptyState>
+      )}
+    </section>
   );
 }

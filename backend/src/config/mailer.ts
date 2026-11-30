@@ -42,7 +42,7 @@ export async function sendMail(mail: Mail): Promise<void> {
     return;
   }
   if (mailTransport === 'log') {
-    logger.info({ to: mail.to, subject: mail.subject }, '[mail:dev] email not configured, email logged only');
+    logger.info({ to: mail.to, subject: mail.subject, text: mail.text }, '[mail:dev] email not configured, email logged only');
     return;
   }
   if (mailTransport === 'gmail-api') return gmail.send(mail);

@@ -491,7 +491,7 @@ function DeleteAccountCard({ user }: { user: User }) {
       setOpen(false);
       navigate('/', { replace: true });
       await logout();
-      toast('Akun Anda sudah dihapus', { text: 'Terima kasih sudah memakai BengkelGo.' });
+      toast('Akun Anda sudah dihapus', { text: 'Terima kasih sudah memakai v90s garage.' });
     },
   });
 

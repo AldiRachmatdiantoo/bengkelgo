@@ -5,7 +5,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   // Auth & session
   INVALID_CREDENTIALS: 'Email atau password salah.',
   EMAIL_TAKEN: 'Email ini sudah terdaftar. Silakan masuk.',
-  ACCOUNT_DISABLED: 'Akun ini dinonaktifkan. Hubungi admin BengkelGo.',
+  ACCOUNT_DISABLED: 'Akun ini dinonaktifkan. Hubungi admin v90s garage.',
   UNAUTHORIZED: 'Sesi Anda berakhir. Silakan masuk lagi.',
   TOKEN_INVALID: 'Sesi Anda berakhir. Silakan masuk lagi.',
   TOKEN_EXPIRED: 'Sesi Anda berakhir. Silakan masuk lagi.',
@@ -27,7 +27,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   PHONE_REQUIRED: 'Isi nomor WhatsApp Anda dulu agar bengkel bisa menghubungi Anda.',
   PASSWORD_REQUIRED: 'Masukkan password Anda saat ini.',
   SAME_EMAIL: 'Itu sudah email akun Anda sekarang.',
-  ACCOUNT_DELETE_NOT_ALLOWED: 'Akun pemilik bengkel dan admin tidak bisa dihapus sendiri. Hubungi admin BengkelGo.',
+  ACCOUNT_DELETE_NOT_ALLOWED: 'Akun pemilik bengkel dan admin tidak bisa dihapus sendiri. Hubungi admin v90s garage.',
   DELETE_CONFIRMATION_REQUIRED: 'Ketik HAPUS untuk mengonfirmasi.',
   ACCOUNT_HAS_OPEN_ORDERS: 'Masih ada pesanan yang belum selesai. Selesaikan atau batalkan dulu, lalu coba lagi.',
   ACCOUNT_DELETED: 'Akun ini sudah dihapus pemiliknya dan tidak bisa diaktifkan lagi.',

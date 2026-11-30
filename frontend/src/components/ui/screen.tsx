@@ -41,7 +41,7 @@ export function ScreenTopBar({ back, onBack, backLabel = 'Kembali', action }: { 
         </button>
       )}
       <Link to="/" className="text-xl font-bold text-primary md:hidden">
-        BengkelGo
+        v90s garage
       </Link>
       {action && <div className="ml-auto">{action}</div>}
     </div>

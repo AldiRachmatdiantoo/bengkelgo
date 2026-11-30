@@ -83,13 +83,13 @@ function icsFor(order: Order) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//BengkelGo//Booking//ID',
+    'PRODID:-//v90s garage//Booking//ID',
     'BEGIN:VEVENT',
-    `UID:${order.id}@bengkelgo`,
+    `UID:${order.id}@v90sgarage`,
     `DTSTAMP:${f(new Date())}`,
     `DTSTART:${f(start)}`,
     `DTEND:${f(end)}`,
-    `SUMMARY:Servis ${b.service_name} di ${order.workshop?.name ?? 'BengkelGo'}`,
+    `SUMMARY:Servis ${b.service_name} di ${order.workshop?.name ?? 'v90s garage'}`,
     `DESCRIPTION:No. pesanan ${order.order_number} · Antrean #${b.queue_number}`,
     `LOCATION:${(order.workshop?.address ?? '').replace(/[,;]/g, ' ')}`,
     'BEGIN:VALARM',
@@ -105,7 +105,7 @@ function icsFor(order: Order) {
 
 async function shareOrder(order: Order) {
   const url = window.location.href;
-  const title = `${order.order_number} · ${order.workshop?.name ?? 'BengkelGo'}`;
+  const title = `${order.order_number} · ${order.workshop?.name ?? 'v90s garage'}`;
   try {
     if (navigator.share) await navigator.share({ title, url });
     else {

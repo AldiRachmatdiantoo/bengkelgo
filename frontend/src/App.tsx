@@ -12,6 +12,7 @@ import NotificationsPage from '@/pages/shared/NotificationsPage';
 const named = <M,>(load: () => Promise<M>, name: keyof M) => lazy(async () => ({ default: (await load())[name] as ComponentType }));
 
 const WorkshopSearchPage = lazy(() => import('@/pages/public/WorkshopSearchPage'));
+const VehicleServicePage = lazy(() => import('@/pages/public/VehicleServicePage'));
 const WorkshopDetailPage = lazy(() => import('@/pages/public/WorkshopDetailPage'));
 const EmergencyPage = lazy(() => import('@/pages/customer/EmergencyPage'));
 const VehiclesPage = lazy(() => import('@/pages/customer/VehiclesPage'));
@@ -58,6 +59,8 @@ const router = createBrowserRouter([
     children: [
       // Public
       { path: '/', element: <HomePage /> },
+      { path: '/servis/motor', element: page(<VehicleServicePage vehicle="MOTOR" />) },
+      { path: '/servis/mobil', element: page(<VehicleServicePage vehicle="MOBIL" />) },
       { path: '/workshops', element: page(<WorkshopSearchPage />) },
       { path: '/workshops/:id', element: page(<WorkshopDetailPage />) },
       { path: '/emergency', element: page(<EmergencyPage />) },
