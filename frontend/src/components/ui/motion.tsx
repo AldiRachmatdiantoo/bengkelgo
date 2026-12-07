@@ -4,11 +4,11 @@ import { m, type Variants } from 'framer-motion';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** Fades content up a little the first time it scrolls into view. */
-export function Reveal({ children, className, delay = 0, as = 'div' }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'section' }) {
+/** Fades content up a little when it scrolls into view: the first time only, or every time with `once={false}`. */
+export function Reveal({ children, className, delay = 0, as = 'div', once = true }: { children: ReactNode; className?: string; delay?: number; as?: 'div' | 'section'; once?: boolean }) {
   const M = as === 'section' ? m.section : m.div;
   return (
-    <M className={className} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.45, ease: EASE, delay }}>
+    <M className={className} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once, amount: 0.15 }} transition={{ duration: 0.45, ease: EASE, delay }}>
       {children}
     </M>
   );
@@ -17,11 +17,11 @@ export function Reveal({ children, className, delay = 0, as = 'div' }: { childre
 const group: Variants = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } };
 const item: Variants = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } } };
 
-/** Grid/list whose children (<RevealItem>) fade in one after another. */
-export function RevealGroup({ children, className, as = 'div' }: { children: ReactNode; className?: string; as?: 'div' | 'ol' | 'ul' }) {
+/** Grid/list whose children (<RevealItem>) fade in one after another; `once={false}` replays it on every pass. */
+export function RevealGroup({ children, className, as = 'div', once = true }: { children: ReactNode; className?: string; as?: 'div' | 'ol' | 'ul'; once?: boolean }) {
   const M = as === 'ol' ? m.ol : as === 'ul' ? m.ul : m.div;
   return (
-    <M className={className} variants={group} initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.1 }}>
+    <M className={className} variants={group} initial="hidden" whileInView="show" viewport={{ once, amount: 0.1 }}>
       {children}
     </M>
   );

@@ -77,7 +77,7 @@ export default function HomePage() {
 
       {/* Everything below follows the hero sections: lime badge, big left-aligned heading, muted body,
           translucent bordered cards on the canvas. No coloured bands or shadows. */}
-      <div className="flex flex-col gap-20 pb-6 sm:gap-28">
+      <div className="flex flex-col gap-20 pt-16 pb-6 sm:gap-28 sm:pt-24">
         {/* ---------------------------------------------- verified workshops */}
         <section>
           <LandingHeading
@@ -90,27 +90,35 @@ export default function HomePage() {
               </Link>
             }
           />
-          <form
-            role="search"
-            className="flex h-12 max-w-xl items-center gap-2 rounded-full border border-line bg-card/80 pr-1.5 pl-4 backdrop-blur-sm focus-within:border-primary"
-            onSubmit={(e) => {
-              e.preventDefault();
-              navigate(`/workshops?tab=cari${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`);
-            }}
-          >
-            <Icon name="search" className="text-ink-2" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama bengkel" aria-label="Cari bengkel" className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-2/70 focus:outline-none" />
-            <button type="submit" className="h-9 shrink-0 rounded-full bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark">
-              Cari
-            </button>
-          </form>
-          <div className="mt-5 grid gap-3 lg:grid-cols-2">
-            {workshops.isLoading ? (
+          <Reveal once={false}>
+            <form
+              role="search"
+              className="flex h-12 max-w-xl items-center gap-2 rounded-full border border-line bg-card/80 pr-1.5 pl-4 backdrop-blur-sm focus-within:border-primary"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate(`/workshops?tab=cari${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`);
+              }}
+            >
+              <Icon name="search" className="text-ink-2" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama bengkel" aria-label="Cari bengkel" className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-2/70 focus:outline-none" />
+              <button type="submit" className="h-9 shrink-0 rounded-full bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark">
+                Cari
+              </button>
+            </form>
+          </Reveal>
+          {workshops.isLoading ? (
+            <div className="mt-5">
               <SkeletonList rows={3} label="Memuat bengkel…" />
-            ) : (
-              (workshops.data ?? []).slice(0, 6).map((w) => <WorkshopRow key={w.id} workshop={w} />)
-            )}
-          </div>
+            </div>
+          ) : (
+            <RevealGroup once={false} className="mt-5 grid gap-3 lg:grid-cols-2">
+              {(workshops.data ?? []).slice(0, 6).map((w) => (
+                <RevealItem key={w.id}>
+                  <WorkshopRow workshop={w} />
+                </RevealItem>
+              ))}
+            </RevealGroup>
+          )}
           <PlatformNumbers />
         </section>
 
@@ -120,7 +128,7 @@ export default function HomePage() {
         {/* ---------------------------------------------- advantages */}
         <section data-testid="advantages">
           <LandingHeading badge="Kenapa v90s garage" title="Aturan yang berlaku di semua bengkel mitra" description="Empat aturan yang dijalankan sistem di setiap pesanan." />
-          <RevealGroup className="grid gap-3 sm:grid-cols-2">
+          <RevealGroup once={false} className="grid gap-3 sm:grid-cols-2">
             {ADVANTAGES.map((a) => (
               <RevealItem key={a.title} className={cx(LANDING_CARD, 'flex items-start gap-4')}>
                 <span className={cx('shrink-0', a.tone === 'bg-emergency' ? 'text-emergency-ink' : 'text-primary')}>
@@ -142,20 +150,22 @@ export default function HomePage() {
         <ReviewsSection workshops={workshops.data ?? []} />
 
         {/* ---------------------------------------------- FAQ */}
-        <Reveal as="section">
+        <section>
           <LandingHeading badge="FAQ" title="Pertanyaan yang sering diajukan" description="Cara kerja bantuan darurat, antrean, dan pembayaran." />
-          <div className="flex max-w-3xl flex-col gap-3">
+          <RevealGroup once={false} className="flex max-w-3xl flex-col gap-3">
             {FAQ.map((f) => (
-              <details key={f.q} className="group rounded-2xl border border-line bg-card/80 px-5 py-4 backdrop-blur-sm open:border-primary/40">
-                <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink sm:text-subtitle [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <Icon name="expand_more" className="shrink-0 text-primary transition group-open:rotate-180" />
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-ink-2">{f.a}</p>
+              <RevealItem key={f.q}>
+              <details className="group rounded-2xl border border-line bg-card/80 px-5 py-4 backdrop-blur-sm open:border-primary/40">
+                  <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink sm:text-subtitle [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <Icon name="expand_more" className="shrink-0 text-primary transition group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-2">{f.a}</p>
               </details>
+              </RevealItem>
             ))}
-          </div>
-        </Reveal>
+          </RevealGroup>
+        </section>
       </div>
     </div>
   );
@@ -168,14 +178,14 @@ const LANDING_CARD = 'rounded-2xl border border-line bg-card/80 p-5 backdrop-blu
 /** Section heading in the hero sections' voice: lime badge, large heading, muted line, optional action on the right. */
 function LandingHeading({ badge, title, description, action }: { badge: string; title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+    <Reveal once={false} className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="max-w-2xl">
         <p className="text-sm font-bold text-primary">{badge}</p>
         <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-ink sm:text-[34px]">{title}</h2>
         {description && <p className="mt-3 text-sm leading-relaxed text-ink-2 sm:text-subtitle">{description}</p>}
       </div>
       {action}
-    </div>
+    </Reveal>
   );
 }
 
@@ -311,7 +321,7 @@ function HowItWorks({ sectionRef }: { sectionRef: React.RefObject<HTMLElement | 
   return (
     <section ref={sectionRef} id="cara-kerja" className="scroll-mt-24">
       <LandingHeading badge="Cara kerja" title="Cara pakai v90s garage" description="Pilih kebutuhan Anda. Setiap panduan terdiri dari 4 langkah." />
-      <div className="no-scrollbar max-w-full overflow-x-auto">
+      <Reveal once={false} className="no-scrollbar max-w-full overflow-x-auto">
         <Segmented
           nowrap
           label="Panduan"
@@ -319,10 +329,10 @@ function HowItWorks({ sectionRef }: { sectionRef: React.RefObject<HTMLElement | 
           onChange={setGuide}
           options={(Object.keys(GUIDES) as Guide[]).map((k) => ({ value: k, label: GUIDES[k].label, icon: GUIDES[k].icon }))}
         />
-      </div>
+      </Reveal>
       <p className="mt-4 mb-5 max-w-2xl text-sm text-ink-2 sm:text-subtitle">{g.intro}</p>
       {/* keyed by guide: switching tabs remounts the list so the new steps animate in (a once-only reveal would leave them hidden) */}
-      <RevealGroup key={guide} as="ol" className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+      <RevealGroup key={guide} once={false} as="ol" className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         {g.steps.map((s, i) => (
           <RevealItem as="li" key={s.title} className={cx(LANDING_CARD, 'flex flex-col')}>
             <div className="flex items-center justify-between gap-3">
@@ -339,16 +349,17 @@ function HowItWorks({ sectionRef }: { sectionRef: React.RefObject<HTMLElement | 
           </RevealItem>
         ))}
       </RevealGroup>
-      <Link
-        to={g.cta.to}
-        className={cx(
-          LANDING_BUTTON,
-          'mt-6',
-          guide === 'sos' ? 'bg-emergency text-white hover:brightness-110' : guide === 'booking' ? 'bg-primary text-on-primary hover:bg-primary-dark' : 'border border-line bg-card text-ink hover:border-primary/60 [&_.material-symbols-outlined]:text-primary',
-        )}
-      >
-        <Icon name={g.cta.icon} className="text-[20px]" /> {g.cta.label}
-      </Link>
+      <Reveal once={false} className="mt-6">
+        <Link
+          to={g.cta.to}
+          className={cx(
+            LANDING_BUTTON,
+            guide === 'sos' ? 'bg-emergency text-white hover:brightness-110' : guide === 'booking' ? 'bg-primary text-on-primary hover:bg-primary-dark' : 'border border-line bg-card text-ink hover:border-primary/60 [&_.material-symbols-outlined]:text-primary',
+          )}
+        >
+          <Icon name={g.cta.icon} className="text-[20px]" /> {g.cta.label}
+        </Link>
+      </Reveal>
     </section>
   );
 }
@@ -376,28 +387,30 @@ function ReviewsSection({ workshops }: { workshops: Workshop[] }) {
           </span>
         }
       />
-      <div className="grid gap-3 md:grid-cols-3">
+      <RevealGroup once={false} className="grid gap-3 md:grid-cols-3">
         {reviews.map((r) => (
-          <figure key={r.id} className={cx(LANDING_CARD, 'flex flex-col gap-4')}>
-            <StarRow rating={r.rating} />
-            <blockquote className="flex-1 text-sm leading-relaxed text-ink">“{r.comment}”</blockquote>
-            <figcaption className="flex items-center gap-3">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-high text-sm font-bold text-primary">
-                {r.customer_name
-                  .split(' ')
-                  .map((p) => p[0])
-                  .slice(0, 2)
-                  .join('')
-                  .toUpperCase()}
-              </span>
-              <span>
-                <span className="block text-sm font-bold text-ink">{r.customer_name}</span>
-                <span className="block text-xs text-ink-2">{r.workshop}</span>
-              </span>
-            </figcaption>
-          </figure>
+          <RevealItem key={r.id} className="flex">
+            <figure className={cx(LANDING_CARD, 'flex w-full flex-col gap-4')}>
+              <StarRow rating={r.rating} />
+              <blockquote className="flex-1 text-sm leading-relaxed text-ink">“{r.comment}”</blockquote>
+              <figcaption className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-surface-high text-sm font-bold text-primary">
+                  {r.customer_name
+                    .split(' ')
+                    .map((p) => p[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase()}
+                </span>
+                <span>
+                  <span className="block text-sm font-bold text-ink">{r.customer_name}</span>
+                  <span className="block text-xs text-ink-2">{r.workshop}</span>
+                </span>
+              </figcaption>
+            </figure>
+          </RevealItem>
         ))}
-      </div>
+      </RevealGroup>
     </section>
   );
 }
@@ -414,13 +427,15 @@ function PlatformNumbers() {
     s.avg_emergency_response_minutes != null ? { value: `${Number(s.avg_emergency_response_minutes).toLocaleString('id-ID')} mnt`, label: 'rata-rata bengkel merespons SOS' } : null,
   ].filter((x): x is { value: string; label: string } => !!x);
   return (
-    <div role="group" aria-label="v90s garage dalam angka" className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-5" data-testid="platform-numbers">
-      {items.map((i) => (
-        <div key={i.label}>
-          <p className="text-[28px] leading-none font-bold text-ink tabular-nums">{i.value}</p>
-          <p className="mt-1.5 text-xs text-ink-2">{i.label}</p>
-        </div>
-      ))}
+    <div role="group" aria-label="v90s garage dalam angka" data-testid="platform-numbers">
+      <RevealGroup once={false} className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-5">
+        {items.map((i) => (
+          <RevealItem key={i.label}>
+            <p className="text-[28px] leading-none font-bold text-ink tabular-nums">{i.value}</p>
+            <p className="mt-1.5 text-xs text-ink-2">{i.label}</p>
+          </RevealItem>
+        ))}
+      </RevealGroup>
     </div>
   );
 }

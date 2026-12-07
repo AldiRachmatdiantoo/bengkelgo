@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { cx, Icon } from './index';
+import { RevealGroup, RevealItem } from './motion';
 
 export type ScrollHeroSection = {
   id: string;
@@ -115,6 +116,8 @@ export function ScrollHero({ sections, className }: { sections: ScrollHeroSectio
         <span className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-canvas to-transparent" />
         <span className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-canvas to-transparent" />
       </div>
+      {/* The block clips the photo layer at its bottom edge; this fade hides that line before the next section. */}
+      <span aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 z-[1] h-48 w-screen -translate-x-1/2 bg-gradient-to-t from-canvas via-canvas/80 to-transparent" />
 
       <nav
         aria-label="Bagian beranda"
@@ -162,18 +165,21 @@ export function ScrollHero({ sections, className }: { sections: ScrollHeroSectio
               align === 'right' && 'items-end text-right',
             )}
           >
-            <div className={cx('w-full max-w-xl', align === 'center' && 'max-w-2xl')}>
-              <p className="text-sm font-bold text-primary">{s.badge}</p>
-              <Heading className={cx('mt-2 font-bold tracking-tight text-ink', i === 0 ? 'text-3xl leading-[1.15] sm:text-[44px]' : 'text-2xl leading-tight sm:text-[34px]')}>
-                {s.title}
-                {s.subtitle && <span className="mt-1.5 block text-[0.6em] font-semibold text-ink-2">{s.subtitle}</span>}
-              </Heading>
-              <div className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-subtitle">{s.description}</div>
+            {/* replays each time the section comes into view: badge and heading, text, cards, buttons */}
+            <RevealGroup once={false} className={cx('w-full max-w-xl', align === 'center' && 'max-w-2xl')}>
+              <RevealItem>
+                <p className="text-sm font-bold text-primary">{s.badge}</p>
+                <Heading className={cx('mt-2 font-bold tracking-tight text-ink', i === 0 ? 'text-3xl leading-[1.15] sm:text-[44px]' : 'text-2xl leading-tight sm:text-[34px]')}>
+                  {s.title}
+                  {s.subtitle && <span className="mt-1.5 block text-[0.6em] font-semibold text-ink-2">{s.subtitle}</span>}
+                </Heading>
+              </RevealItem>
+              <RevealItem className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-subtitle">{s.description}</RevealItem>
 
               {s.features && (
-                <ul className="mt-6 grid gap-3 text-left">
+                <RevealGroup once={false} as="ul" className="mt-6 grid gap-3 text-left">
                   {s.features.map((f) => (
-                    <li key={f.title} className="flex items-start gap-3 rounded-2xl border border-line bg-card/80 p-4 backdrop-blur-sm">
+                    <RevealItem as="li" key={f.title} className="flex items-start gap-3 rounded-2xl border border-line bg-card/80 p-4 backdrop-blur-sm">
                       <span className="shrink-0 text-primary">
                         <Icon name={f.icon} />
                       </span>
@@ -181,13 +187,13 @@ export function ScrollHero({ sections, className }: { sections: ScrollHeroSectio
                         <span className="block text-sm font-bold text-ink">{f.title}</span>
                         <span className="mt-0.5 block text-sm text-ink-2">{f.description}</span>
                       </span>
-                    </li>
+                    </RevealItem>
                   ))}
-                </ul>
+                </RevealGroup>
               )}
 
               {s.actions && (
-                <div className={cx('mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap', align === 'center' && 'sm:justify-center', align === 'right' && 'sm:justify-end')}>
+                <RevealItem className={cx('mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap', align === 'center' && 'sm:justify-center', align === 'right' && 'sm:justify-end')}>
                   {s.actions.map((a) => (
                     <Link
                       key={a.label}
@@ -199,9 +205,9 @@ export function ScrollHero({ sections, className }: { sections: ScrollHeroSectio
                       {a.label}
                     </Link>
                   ))}
-                </div>
+                </RevealItem>
               )}
-            </div>
+            </RevealGroup>
           </section>
         );
       })}
