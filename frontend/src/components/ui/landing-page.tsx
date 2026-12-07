@@ -86,20 +86,21 @@ export function ScrollHero({ sections, className }: { sections: ScrollHeroSectio
   const activeAlign = sections[active]?.align ?? 'left';
 
   return (
-    <div ref={rootRef} className={cx('relative overflow-clip', className)}>
-      {/* photo layer: sticks to the screen while this block scrolls past, takes no height of its own; edges fade
-          into the page so the block has no hard border on wide screens */}
+    // Clipped vertically only: the photo layer reaches past the page gutters to both screen edges (the app shell
+    // clips horizontal overflow, so this adds no sideways scroll).
+    <div ref={rootRef} className={cx('relative overflow-y-clip', className)}>
+      {/* photo layer: full screen width, sticks to the screen while this block scrolls past, takes no height of its own */}
       <div
         aria-hidden
         data-testid="hero-photos"
-        className="pointer-events-none sticky top-0 z-0 -mb-[100svh] h-[100svh] overflow-hidden sm:[mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+        className="pointer-events-none sticky top-0 z-0 mx-[calc(50%-50vw)] -mb-[100svh] h-[100svh] w-screen overflow-hidden"
       >
         {sections.map((s, i) => (
           <img
             key={s.id}
             src={s.photo.src}
             srcSet={`${s.photo.srcSm} 640w, ${s.photo.src} 1600w`}
-            sizes="(min-width: 1024px) 1024px, 100vw"
+            sizes="100vw"
             alt=""
             decoding="async"
             fetchPriority={i === 0 ? 'high' : 'low'}
