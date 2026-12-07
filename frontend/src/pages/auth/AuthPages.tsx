@@ -42,7 +42,7 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
         <ul className="relative mt-10 space-y-4">
           {PERKS.map((p) => (
             <li key={p.text} className="flex items-center gap-3 text-sm text-ink-2">
-              <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg bg-surface-high text-primary">
+              <span className="shrink-0 text-primary">
                 <Icon name={p.icon} />
               </span>
               {p.text}

@@ -249,7 +249,7 @@ export function AdminDashboardPage() {
         <section className="min-w-0 rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-sky text-primary">
+              <span className="shrink-0 text-primary">
                 <Icon name="how_to_reg" />
               </span>
               <div className="min-w-0">
@@ -449,7 +449,7 @@ function WorkshopApprovalCard({
     <section className={cx('overflow-hidden rounded-xl border bg-card shadow-sm', w.status === 'PENDING' ? 'border-warning/40' : 'border-line')} data-testid="admin-workshop">
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_auto]">
         <div className="flex min-w-0 gap-4">
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-surface-high text-primary">
+          <span className="shrink-0 text-primary">
             <Icon name="storefront" className="text-[24px]" />
           </span>
           <div className="min-w-0">
@@ -648,7 +648,7 @@ export function AdminReportsPage() {
               <div className="flex flex-col gap-3">
                 {r.by_type.map((t) => (
                   <div key={t.type} className="flex items-center gap-3 rounded-lg border border-line p-3">
-                    <span className={cx('grid h-10 w-10 place-items-center rounded-lg', t.type === 'EMERGENCY' ? 'bg-emergency-soft text-emergency-ink' : 'bg-sky text-primary')}>
+                    <span className={t.type === 'EMERGENCY' ? 'text-emergency-ink' : 'text-primary'}>
                       <Icon name={t.type === 'EMERGENCY' ? 'e911_emergency' : 'event_available'} />
                     </span>
                     <div className="flex-1">

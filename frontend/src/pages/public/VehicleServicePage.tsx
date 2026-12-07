@@ -123,7 +123,7 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
         </Link>
 
         <h1 className="flex items-center gap-2.5 text-display text-ink">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+          <span className="shrink-0 text-primary">
             <Icon name={c.icon} className="text-[24px]" />
           </span>
           {c.title}
@@ -151,7 +151,7 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
                   active ? 'border-primary bg-primary/15 text-ink' : 'border-line bg-card text-ink-2 hover:border-line-strong hover:text-ink',
                 )}
               >
-                <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg', active ? 'bg-primary text-on-primary' : 'bg-surface-low text-primary')}>
+                <span className="shrink-0 text-primary">
                   <Icon name={opt.icon} />
                 </span>
                 <span className="min-w-0">

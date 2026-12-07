@@ -279,7 +279,7 @@ export function VehicleCard({
 }) {
   return (
     <div className={cx('flex min-h-[72px] items-center gap-3.5 rounded-[13px] border border-line bg-card px-3 py-3', className)}>
-      <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg bg-surface-high text-primary">{icon ?? <CarGlyph />}</span>
+      <span className="shrink-0 text-primary">{icon ?? <CarGlyph />}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-subtitle font-bold text-ink">{name}</span>
         {plate && <span className="block truncate text-xs text-ink-2">{plate}</span>}

@@ -174,7 +174,7 @@ export function ScrollHero({ sections, className }: { sections: ScrollHeroSectio
                 <ul className="mt-6 grid gap-3 text-left">
                   {s.features.map((f) => (
                     <li key={f.title} className="flex items-start gap-3 rounded-2xl border border-line bg-card/80 p-4 backdrop-blur-sm">
-                      <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg bg-surface-high text-primary">
+                      <span className="shrink-0 text-primary">
                         <Icon name={f.icon} />
                       </span>
                       <span className="min-w-0">

@@ -57,7 +57,7 @@ export default function VehiclesPage() {
           {vehicles.map((v) => (
             <li key={v.id} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-5 shadow-sm" data-testid="vehicle-card">
               <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-sky text-primary">
+                <span className="shrink-0 text-primary">
                   <Icon name={vehicleIcon(v.vehicle_type)} />
                 </span>
                 <div className="min-w-0 flex-1">

@@ -28,7 +28,7 @@ export function OrderCard({ order, to }: { order: Order; to: string }) {
   return (
     <Link to={to} data-testid="order-card" className="group flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-card p-4 transition hover:border-line-strong">
       <div className="flex items-start gap-3">
-        <span className={cx('grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg', emergency ? 'bg-emergency-soft text-emergency-ink' : 'bg-surface-high text-primary')}>
+        <span className={cx('shrink-0', emergency ? 'text-emergency-ink' : 'text-primary')}>
           <Icon name={emergency ? 'e911_emergency' : vehicleIcon(order.vehicle_type)} filled={emergency} />
         </span>
         <div className="min-w-0 flex-1">
@@ -349,7 +349,7 @@ export function EmergencyMapCard({ order }: { order: Order }) {
           className="rounded-none border-0"
         />
         <div className="absolute inset-x-3 top-3 z-[500] flex flex-wrap items-center gap-2 rounded-xl bg-card/90 p-3 shadow-lift backdrop-blur">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-sky text-primary">
+          <span className="text-primary">
             <Icon name="near_me" />
           </span>
           <div className="min-w-0 flex-1">
@@ -376,7 +376,7 @@ export function EmergencyMapCard({ order }: { order: Order }) {
 function MapStat({ icon, label, value }: { icon: string; label: string; value: string }) {
   return (
     <div className="flex items-center gap-3 p-4">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-surface-low text-primary">
+      <span className="shrink-0 text-primary">
         <Icon name={icon} />
       </span>
       <div className="min-w-0">
@@ -798,7 +798,7 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
         {photo.preview ? (
           <img src={photo.preview} alt="Pratinjau bukti pembayaran" className="max-h-48 rounded-lg border border-line object-contain" data-testid="proof-preview" />
         ) : (
-          <span className="grid h-[46px] w-[46px] place-items-center rounded-lg bg-surface-high text-primary">
+          <span className="text-primary">
             <Icon name={photo.busy ? 'hourglass_top' : 'add_photo_alternate'} />
           </span>
         )}

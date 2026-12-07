@@ -446,7 +446,7 @@ function SessionsCard() {
             const d = deviceLabel(s.user_agent);
             return (
               <li key={s.id} className="flex items-center gap-3 py-3" data-testid="account-session">
-                <span className={cx('grid h-10 w-10 shrink-0 place-items-center rounded-lg', s.current ? 'bg-sky text-primary' : 'bg-surface-low text-ink-2')}>
+                <span className={cx('shrink-0', s.current ? 'text-primary' : 'text-ink-2')}>
                   <Icon name={d.icon} />
                 </span>
                 <div className="min-w-0 flex-1">

@@ -222,7 +222,7 @@ export function OwnerDashboardPage() {
           </section>
 
           <section className="flex items-center gap-3 rounded-xl border border-line bg-card p-5 shadow-sm">
-            <span className={cx('grid h-11 w-11 shrink-0 place-items-center rounded-lg', w.accepts_emergency ? 'bg-sky text-primary' : 'bg-surface-low text-ink-3')}>
+            <span className={cx('shrink-0', w.accepts_emergency ? 'text-primary' : 'text-ink-3')}>
               <Icon name="satellite_alt" />
             </span>
             <div className="min-w-0 flex-1">

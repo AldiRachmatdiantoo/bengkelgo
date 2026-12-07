@@ -241,7 +241,7 @@ export function Card({
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
             {icon && (
-              <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg bg-surface-high text-primary">
+              <span className="shrink-0 text-primary">
                 <Icon name={icon} />
               </span>
             )}
@@ -533,7 +533,7 @@ export function SkeletonDetail({ label = 'Memuat bengkel…' }: { label?: string
 export function EmptyState({ children, icon = 'inbox', action }: { children: ReactNode; icon?: string; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-card/60 px-6 py-10 text-center text-ink-2">
-      <span className="grid h-[46px] w-[46px] place-items-center rounded-lg bg-surface-high text-primary">
+      <span className="text-primary">
         <Icon name={icon} />
       </span>
       <div className="max-w-md text-sm">{children}</div>
@@ -618,7 +618,7 @@ export function InfoRow({ icon, label, children }: { icon?: string; label: strin
   return (
     <div className="flex items-start gap-3">
       {icon && (
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-canvas text-primary">
+        <span className="shrink-0 text-primary">
           <Icon name={icon} />
         </span>
       )}

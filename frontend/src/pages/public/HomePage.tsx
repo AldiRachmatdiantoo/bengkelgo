@@ -123,7 +123,7 @@ export default function HomePage() {
           <RevealGroup className="grid gap-3 sm:grid-cols-2">
             {ADVANTAGES.map((a) => (
               <RevealItem key={a.title} className={cx(LANDING_CARD, 'flex items-start gap-4')}>
-                <span className={cx('grid h-[46px] w-[46px] shrink-0 place-items-center rounded-lg', a.tone === 'bg-emergency' ? 'bg-emergency-soft text-emergency-ink' : 'bg-surface-high text-primary')}>
+                <span className={cx('shrink-0', a.tone === 'bg-emergency' ? 'text-emergency-ink' : 'text-primary')}>
                   <Icon name={a.icon} />
                 </span>
                 <span className="min-w-0">
@@ -326,7 +326,7 @@ function HowItWorks({ sectionRef }: { sectionRef: React.RefObject<HTMLElement | 
         {g.steps.map((s, i) => (
           <RevealItem as="li" key={s.title} className={cx(LANDING_CARD, 'flex flex-col')}>
             <div className="flex items-center justify-between gap-3">
-              <span className={cx('grid h-[46px] w-[46px] place-items-center rounded-lg', guide === 'sos' ? 'bg-emergency-soft text-emergency-ink' : 'bg-surface-high text-primary')}>
+              <span className={guide === 'sos' ? 'text-emergency-ink' : 'text-primary'}>
                 <Icon name={s.icon} />
               </span>
               <span className="text-xs font-bold text-ink-2">Langkah {i + 1}</span>
