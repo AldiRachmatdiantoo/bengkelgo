@@ -64,28 +64,33 @@ export function WelcomePrompts() {
       <Modal
         open={askSos}
         onClose={closeSos}
-        icon="e911_emergency"
-        tone="danger"
         title="Kendaraan Anda mogok sekarang?"
         actions={
           <div className="w-full" data-testid="sos-prompt">
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* one list, two rows: the vehicle is the choice, the red label says what happens next */}
+            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
               {(
                 [
-                  ['MOTOR', 'Motor mogok', 'two_wheeler'],
-                  ['MOBIL', 'Mobil mogok', 'directions_car'],
+                  ['MOTOR', 'Motor', 'Roda dua'],
+                  ['MOBIL', 'Mobil', 'Roda empat'],
                 ] as const
-              ).map(([vehicle, label, icon], i) => (
+              ).map(([vehicle, label, sub], i) => (
                 <button
                   key={vehicle}
                   ref={i === 0 ? firstButton : undefined}
                   type="button"
                   onClick={() => goSos(vehicle)}
                   data-testid={`sos-prompt-${vehicle.toLowerCase()}`}
-                  className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl bg-emergency px-3 py-4 text-base font-bold text-white transition hover:bg-emergency-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emergency-ink"
+                  aria-label={`${label} mogok, kirim SOS`}
+                  className="group flex min-h-16 w-full items-center justify-between gap-4 bg-surface-low px-4 py-3 text-left transition hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emergency-ink"
                 >
-                  <Icon name={icon} className="text-[32px]" />
-                  {label}
+                  <span>
+                    <span className="block text-base font-bold text-ink">{label}</span>
+                    <span className="block text-xs text-ink-3">{sub}</span>
+                  </span>
+                  <span className="inline-flex h-9 items-center rounded-md bg-emergency px-3.5 text-sm font-bold text-white transition group-hover:bg-emergency-dark">
+                    Kirim SOS
+                  </span>
                 </button>
               ))}
             </div>
@@ -93,14 +98,14 @@ export function WelcomePrompts() {
               type="button"
               onClick={closeSos}
               data-testid="sos-prompt-close"
-              className="mt-2.5 h-12 w-full rounded-xl border border-line bg-surface-low text-sm font-bold text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="mt-3 h-11 w-full rounded-lg text-sm font-semibold text-ink-2 transition hover:bg-surface-low hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Tidak, saya mau lihat-lihat dulu
             </button>
           </div>
         }
       >
-        Pilih kendaraannya. Anda langsung masuk ke bantuan darurat, dan bengkel siaga terdekat dihubungi lebih dulu.
+        Pilih kendaraannya untuk masuk ke bantuan darurat. Bengkel siaga terdekat dihubungi lebih dulu.
       </Modal>
 
       {!askSos && cookie && (
