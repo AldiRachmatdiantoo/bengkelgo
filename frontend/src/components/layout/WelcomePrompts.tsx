@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { VehicleType } from '@/services/api/types';
 import { useAuth } from '@/services/auth/AuthProvider';
-import { Icon, Modal } from '@/components/ui';
+import { Modal } from '@/components/ui';
 
 const SOS_ASKED_KEY = 'bengkelgo:sos-asked';
 const COOKIE_KEY = 'bengkelgo:cookie-notice';
@@ -138,21 +138,20 @@ export function WelcomePrompts() {
           role="note"
           aria-label="Tentang tombol SOS"
           data-testid="sos-tip"
-          className="fixed right-3 bottom-[4.5rem] z-[960] w-[min(18rem,calc(100vw-1.5rem))] rounded-xl bg-emergency p-4 text-white shadow-float sm:right-6 sm:bottom-[6.25rem]"
+          className="fixed right-3 bottom-[4.5rem] z-[960] flex w-[min(20rem,calc(100vw-1.5rem))] items-center gap-3 rounded-xl border border-line bg-card py-3 pr-3 pl-4 shadow-float sm:right-6 sm:bottom-[6.25rem]"
         >
-          <p className="flex items-center gap-2 text-sm font-bold">
-            <Icon name="e911_emergency" filled className="text-[20px]" /> Ini tombol darurat
+          <p className="text-sm leading-snug text-ink-2">
+            <span className="font-bold text-emergency-ink">Ini tombol darurat.</span> Kendaraan mogok di jalan? Tekan SOS untuk minta bantuan bengkel siaga terdekat.
           </p>
-          <p className="mt-1.5 text-sm leading-snug text-white">Kendaraan mogok di jalan? Tekan tombol SOS di bawah ini untuk minta bantuan bengkel siaga terdekat.</p>
           <button
             type="button"
             onClick={closeTip}
             data-testid="sos-tip-close"
-            className="mt-3 h-11 w-full rounded-lg bg-white px-4 text-sm font-bold text-emergency-dark transition hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="h-11 shrink-0 rounded-lg border border-line-strong px-4 text-sm font-bold text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Oke, mengerti
+            Oke
           </button>
-          <span aria-hidden className="absolute -bottom-2 right-4 h-4 w-4 rotate-45 bg-emergency sm:right-6" />
+          <span aria-hidden className="absolute -bottom-[7px] right-4 h-3.5 w-3.5 rotate-45 border-r border-b border-line bg-card sm:right-6" />
         </div>
       )}
     </>
