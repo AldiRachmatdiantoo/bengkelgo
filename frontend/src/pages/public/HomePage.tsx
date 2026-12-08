@@ -74,13 +74,13 @@ export default function HomePage() {
   }, [hash, navigate]);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col">
+    <div className="mx-auto flex w-full flex-col">
       <WelcomePrompts />
 
       {/* ---------------------------------------------- hero: what the service is, the two ways in, and search */}
       <section aria-labelledby="hero-title" className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
         <div>
-          <h1 id="hero-title" className="font-display text-[36px] leading-[1.08] text-ink sm:text-[48px] lg:text-[52px]">
+          <h1 id="hero-title" className="font-display text-[36px] leading-[1.08] text-ink sm:text-[48px] lg:text-[60px]">
             Servis kendaraan tanpa antre lama, <span className="text-primary">bantuan saat mogok.</span>
           </h1>
           <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-2 sm:text-subtitle">

@@ -200,6 +200,7 @@ Permintaan: redesain beranda mengikuti dua komponen 21st.dev (Floo landing scrol
 | 15 | Pertanyaan "Kendaraan Anda mogok sekarang?" lebih sederhana | Lingkaran ikon dan dua kotak merah besar diganti satu daftar: baris Motor dan Mobil, masing-masing dengan label merah "Kirim SOS"; "lihat-lihat dulu" jadi tombol teks | ✅ live 8 Des |
 | 16 | Pemberitahuan cookie lebih ringkas | Ikon kue dan judul dibuang; satu kalimat dengan tautan kebijakan privasi dan tombol "Oke" bergaris di sebelah kanan, bukan tombol hijau besar | ✅ live 8 Des |
 | 17 | Petunjuk tombol SOS lebih ringkas | Gelembung merah penuh dengan ikon dan tombol putih diganti kartu gelap: satu kalimat diawali "Ini tombol darurat." berwarna merah, tombol "Oke" bergaris, panah tetap menunjuk tombol SOS | ✅ live 8 Des |
+| 18 | Halaman publik lebih lebar (mengikuti naviable.vercel.app) | Wadah header, konten, dan footer publik jadi 1280px dengan jarak tepi 40px di desktop (sebelumnya 1152px dengan jarak 80px, beranda dibatasi 1024px), jadi konten selebar 1200px di layar 1440px. Judul beranda 60px di desktop | 🔧 di branch |
 
 Teknis: GSAP dan komponen scroll story dihapus lagi (8 Des). Animasi tinggal fade halus framer-motion saat section masuk layar, sekali saja; framer-motion `domMax` untuk tab dan akordeon. Tema gelap tetap.
 

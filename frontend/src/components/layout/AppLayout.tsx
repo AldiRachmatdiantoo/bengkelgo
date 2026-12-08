@@ -189,13 +189,13 @@ export function AppLayout() {
       // Sign-in check on first load: the outline of a page (top bar + content), not a spinner.
       <div className="min-h-screen">
         <div className="border-b border-line bg-card">
-          <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-5 sm:h-16 sm:px-8 lg:px-20">
+          <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-5 sm:h-16 sm:px-8 lg:px-10">
             <Skeleton className="h-9 w-9 rounded-lg" />
             <Skeleton className="h-5 w-28" />
             <Skeleton className="ml-auto h-9 w-9 rounded-full" />
           </div>
         </div>
-        <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:px-20">
+        <div className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 lg:px-10">
           <SkeletonPage label="Menyiapkan RodaSiaga…" />
         </div>
       </div>
@@ -241,7 +241,7 @@ function PublicShell() {
     // overflow-x-clip: full-bleed landing bands use 100vw; clip (not hidden) keeps the sticky header working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className={cx('sticky top-0 z-[1000] bg-card shadow-header sm:bg-card/95 sm:backdrop-blur-xl', flow && 'hidden md:block')}>
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-20 sm:px-8 lg:px-20">
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4 sm:h-20 sm:px-8 lg:px-10">
           <Link to="/" aria-label="RodaSiaga beranda" className="shrink-0">
             <Brand />
           </Link>
@@ -365,14 +365,14 @@ function PublicShell() {
       </header>
 
       <VerifyEmailStrip />
-      <main className={cx('mx-auto w-full max-w-6xl flex-1', flow ? 'px-[22px] pt-5 pb-36 sm:px-8 md:pt-10' : 'px-5 py-8 sm:px-8 sm:py-12 lg:px-20')}>
+      <main className={cx('mx-auto w-full max-w-[1280px] flex-1', flow ? 'px-[22px] pt-5 pb-36 sm:px-8 md:pt-10' : 'px-5 py-8 sm:px-8 sm:py-12 lg:px-10')}>
         <PageFade key={pathname}>
           <Outlet />
         </PageFade>
       </main>
 
       <footer className={cx('border-t border-line bg-card', flow && 'hidden')}>
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.6fr_1fr_1fr_1fr] lg:px-20">
+        <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.6fr_1fr_1fr_1fr] lg:px-10">
           <div className="max-w-sm">
             <Brand />
             <p className="mt-4 text-sm leading-relaxed text-ink-2">
@@ -415,7 +415,7 @@ function PublicShell() {
           />
         </div>
         <div className="border-t border-line">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-24 font-label text-xs text-ink-3 sm:px-8 lg:px-20">
+          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-24 font-label text-xs text-ink-3 sm:px-8 lg:px-10">
             <span className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-ink-2">
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="qr_code_2" className="text-success" /> Bayar langsung ke QRIS bengkel
@@ -465,7 +465,7 @@ function VerifyEmailStrip({ wide }: { wide?: boolean }) {
     if (user.phone || pathname === '/akun') return null;
     return (
       <div className="border-b border-warning/30 bg-warning-soft" data-testid="add-phone-strip">
-        <div className={cx('mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-20')}>
+        <div className={cx('mx-auto flex max-w-[1280px] items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-10')}>
           <Icon name="call" className="text-[18px]" />
           <span className="min-w-0 flex-1">Tambahkan nomor WhatsApp agar bengkel bisa menghubungi Anda.</span>
           <Link to="/akun" className="shrink-0 font-bold underline">
@@ -477,7 +477,7 @@ function VerifyEmailStrip({ wide }: { wide?: boolean }) {
   }
   return (
     <div className="border-b border-warning/30 bg-warning-soft" data-testid="verify-email-strip">
-      <div className={cx('mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-20')}>
+      <div className={cx('mx-auto flex max-w-[1280px] items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-10')}>
         <Icon name="mark_email_unread" className="text-[18px]" />
         <span className="min-w-0 flex-1">Email Anda belum diverifikasi. Verifikasi dulu untuk bisa booking.</span>
         <Link to="/verifikasi-email" state={{ from: pathname }} className="shrink-0 font-bold underline">
