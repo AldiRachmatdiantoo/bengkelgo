@@ -113,14 +113,11 @@ export function WelcomePrompts() {
           role="region"
           aria-label="Pemberitahuan cookie"
           data-testid="cookie-notice"
-          className="fixed right-[4.5rem] bottom-3 left-3 z-[960] rounded-xl border border-line bg-card p-4 shadow-float sm:right-auto sm:bottom-6 sm:left-6 sm:max-w-md"
+          className="fixed right-[4.5rem] bottom-3 left-3 z-[960] flex items-center gap-4 rounded-xl border border-line bg-card py-3 pr-3 pl-4 shadow-float sm:right-auto sm:bottom-6 sm:left-6 sm:max-w-md"
         >
-          <p className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="cookie" className="text-primary" /> Cookie di RodaSiaga
-          </p>
-          <p className="mt-1.5 text-sm text-ink-2">
-            Kami hanya memakai cookie yang dibutuhkan agar Anda tetap masuk. Tidak ada cookie iklan atau pelacak.{' '}
-            <Link to="/privasi" className="font-semibold text-primary underline-offset-2 hover:underline">
+          <p className="text-sm leading-snug text-ink-2">
+            Cookie hanya kami pakai agar Anda tetap masuk. Tidak ada cookie iklan atau pelacak.{' '}
+            <Link to="/privasi" className="font-semibold text-ink underline underline-offset-2 hover:text-primary">
               Kebijakan privasi
             </Link>
           </p>
@@ -128,9 +125,9 @@ export function WelcomePrompts() {
             type="button"
             onClick={closeCookie}
             data-testid="cookie-accept"
-            className="mt-3 h-11 w-full rounded-lg bg-primary px-5 text-sm font-bold text-on-primary transition hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
+            className="h-11 shrink-0 rounded-lg border border-line-strong px-4 text-sm font-bold text-ink transition hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
-            Mengerti
+            Oke
           </button>
         </div>
       )}
