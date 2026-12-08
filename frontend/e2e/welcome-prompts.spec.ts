@@ -14,6 +14,8 @@ test('first visit: SOS question, then the cookie notice; both remembered', async
   await page.goto('/');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Kendaraan Anda mogok sekarang?');
+  await expect(page.getByTestId('sos-prompt')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByTestId('sos-prompt-motor')).toBeFocused();
   await expect(page.getByTestId('cookie-notice')).toBeHidden();
   expect(await axe(page)).toEqual([]);

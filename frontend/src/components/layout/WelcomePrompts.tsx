@@ -36,10 +36,11 @@ export function WelcomePrompts() {
   const [askSos, setAskSos] = useState(() => customer && Date.now() - Number(read(SOS_ASKED_KEY) ?? 0) > ASK_AGAIN_MS);
   const [cookie, setCookie] = useState(() => read(COOKIE_KEY) !== '1');
   const [sosTip, setSosTip] = useState(() => customer && read(SOS_TIP_KEY) !== '1');
-  const firstButton = useRef<HTMLButtonElement>(null);
+  const promptBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (askSos) firstButton.current?.focus();
+    // focus lands on the choices group, not on the Motor row, so no focus ring shows before the visitor does anything; Tab reaches Motor next
+    if (askSos) promptBox.current?.focus();
   }, [askSos]);
 
   const closeSos = () => {
@@ -66,23 +67,22 @@ export function WelcomePrompts() {
         onClose={closeSos}
         title="Kendaraan Anda mogok sekarang?"
         actions={
-          <div className="w-full" data-testid="sos-prompt">
-            {/* one list, two rows: the vehicle is the choice, the red label says what happens next */}
-            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+          <div ref={promptBox} tabIndex={-1} className="w-full outline-none" data-testid="sos-prompt">
+            {/* two rows: the vehicle is the choice, the red label says what happens next */}
+            <div className="flex flex-col gap-2">
               {(
                 [
                   ['MOTOR', 'Motor', 'Roda dua'],
                   ['MOBIL', 'Mobil', 'Roda empat'],
                 ] as const
-              ).map(([vehicle, label, sub], i) => (
+              ).map(([vehicle, label, sub]) => (
                 <button
                   key={vehicle}
-                  ref={i === 0 ? firstButton : undefined}
                   type="button"
                   onClick={() => goSos(vehicle)}
                   data-testid={`sos-prompt-${vehicle.toLowerCase()}`}
                   aria-label={`${label} mogok, kirim SOS`}
-                  className="group flex min-h-16 w-full items-center justify-between gap-4 bg-surface-low px-4 py-3 text-left transition hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emergency-ink"
+                  className="group flex min-h-16 w-full items-center justify-between gap-4 rounded-xl border border-line bg-surface-low px-4 py-3 text-left transition hover:border-line-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emergency-ink"
                 >
                   <span>
                     <span className="block text-base font-bold text-ink">{label}</span>
