@@ -110,6 +110,13 @@
 }
 
 @layer base {
+  /* Desktop with a mouse: everything sized in rem (type, spacing, icons, the 73.5rem container) renders at 87.5%,
+     the density of naviable.vercel.app. Phones, tablets and touch laptops keep 16px so tap targets stay 44px. */
+  @media (min-width: 64rem) and (pointer: fine) {
+    html {
+      font-size: 87.5%;
+    }
+  }
   html {
     color-scheme: dark;
   }

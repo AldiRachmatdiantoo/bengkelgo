@@ -28,12 +28,12 @@ export function Brand({ suffix, sub, light, compact }: { suffix?: string; sub?: 
     <span className="flex items-center gap-2.5" role={compact ? 'img' : undefined} aria-label={compact ? `RodaSiaga${suffix ?? ''}` : undefined}>
       <BrandMark className="h-9 w-9" />
       {/* compact: very narrow phones keep only the logo mark so the portal top bar fits in 375px */}
-      <span className={cx('leading-none', compact && 'max-[400px]:hidden')}>
-        <span className={cx('text-[18px] font-bold tracking-tight', light ? 'text-white' : 'text-ink')}>
+      <span className={cx('leading-none', compact && 'max-[25rem]:hidden')}>
+        <span className={cx('text-[1.125rem] font-bold tracking-tight', light ? 'text-white' : 'text-ink')}>
           Roda<span className={light ? 'text-sky' : 'text-primary'}>Siaga</span>
           {suffix && <span className={light ? 'text-sky' : 'text-primary'}>{suffix}</span>}
         </span>
-        {sub && <span className="mt-1 block font-label text-[10px] font-semibold tracking-[0.04em] text-ink-3 uppercase">{sub}</span>}
+        {sub && <span className="mt-1 block font-label text-[0.625rem] font-semibold tracking-[0.04em] text-ink-3 uppercase">{sub}</span>}
       </span>
     </span>
   );
@@ -124,7 +124,7 @@ const isPortalPath = (p: string) => p.startsWith('/owner') || p.startsWith('/adm
 
 function UnreadBadge() {
   const n = useOptionalNotifications();
-  return n && n.unread > 0 ? <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[10px] font-bold text-white">{n.unread}</span> : null;
+  return n && n.unread > 0 ? <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-white">{n.unread}</span> : null;
 }
 
 /** Where each role's notification history lives (inside its own shell). */
@@ -143,7 +143,7 @@ function NotificationBell({ role }: { role: Role }) {
         <span className="relative grid h-10 w-10 place-items-center rounded-lg bg-surface-low text-ink hover:bg-surface" data-testid="notif-bell">
           <Icon name={n.unread ? 'notifications_active' : 'notifications'} />
           {n.unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-emergency px-1 font-label text-[10px] font-bold text-white">{n.unread > 99 ? '99+' : n.unread}</span>
+            <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-emergency px-1 font-label text-[0.625rem] font-bold text-white">{n.unread > 99 ? '99+' : n.unread}</span>
           )}
         </span>
       )}
@@ -189,13 +189,13 @@ export function AppLayout() {
       // Sign-in check on first load: the outline of a page (top bar + content), not a spinner.
       <div className="min-h-screen">
         <div className="border-b border-line bg-card">
-          <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-5 sm:h-16 sm:px-8 lg:px-10">
+          <div className="mx-auto flex h-14 max-w-[73.5rem] items-center gap-3 px-5 sm:h-16 sm:px-8 lg:px-10">
             <Skeleton className="h-9 w-9 rounded-lg" />
             <Skeleton className="h-5 w-28" />
             <Skeleton className="ml-auto h-9 w-9 rounded-full" />
           </div>
         </div>
-        <div className="mx-auto max-w-[1280px] px-5 py-8 sm:px-8 lg:px-10">
+        <div className="mx-auto max-w-[73.5rem] px-5 py-8 sm:px-8 lg:px-10">
           <SkeletonPage label="Menyiapkan RodaSiaga…" />
         </div>
       </div>
@@ -241,12 +241,12 @@ function PublicShell() {
     // overflow-x-clip: full-bleed landing bands use 100vw; clip (not hidden) keeps the sticky header working.
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className={cx('sticky top-0 z-[1000] bg-card shadow-header sm:bg-card/95 sm:backdrop-blur-xl', flow && 'hidden md:block')}>
-        <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4 sm:h-20 sm:px-8 lg:px-10">
+        <div className="mx-auto flex h-14 max-w-[73.5rem] items-center gap-4 px-4 sm:h-20 sm:px-8 lg:px-10">
           <Link to="/" aria-label="RodaSiaga beranda" className="shrink-0">
             <Brand />
           </Link>
           {/* Menu sits on the right, next to the account actions. */}
-          <nav className="ml-auto hidden items-center gap-1 xl:flex">
+          <nav className="ml-auto hidden items-center gap-1 lg:flex">
             {/* SOS is already the red button on the right, so the desktop bar skips it. */}
             {PUBLIC_NAV.filter((l) => l.to !== '/emergency').map((l) => (
               <Link
@@ -266,7 +266,7 @@ function PublicShell() {
               </Link>
             )}
           </nav>
-          <div className="ml-auto flex items-center gap-2 xl:ml-2">
+          <div className="ml-auto flex items-center gap-2 lg:ml-2">
             {portal && (
               <Link to={portal.to} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-navy px-3 font-label text-sm font-semibold whitespace-nowrap text-white shadow-sm hover:bg-navy/90 sm:px-4">
                 <Icon name="space_dashboard" />
@@ -312,13 +312,13 @@ function PublicShell() {
                 <Icon name="person" />
               </Link>
             )}
-            <button className="grid h-10 w-10 place-items-center rounded-lg hover:bg-sky xl:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
+            <button className="grid h-10 w-10 place-items-center rounded-lg hover:bg-sky lg:hidden" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open}>
               <Icon name={open ? 'close' : 'menu'} />
             </button>
           </div>
         </div>
         {open && (
-          <nav className="flex flex-col gap-1 border-t border-line bg-card px-4 py-3 xl:hidden">
+          <nav className="flex flex-col gap-1 border-t border-line bg-card px-4 py-3 lg:hidden">
             {PUBLIC_NAV.map((l) => (
               <Link
                 key={l.label}
@@ -365,14 +365,14 @@ function PublicShell() {
       </header>
 
       <VerifyEmailStrip />
-      <main className={cx('mx-auto w-full max-w-[1280px] flex-1', flow ? 'px-[22px] pt-5 pb-36 sm:px-8 md:pt-10' : 'px-5 py-8 sm:px-8 sm:py-12 lg:px-10')}>
+      <main className={cx('mx-auto w-full max-w-[73.5rem] flex-1', flow ? 'px-[1.375rem] pt-5 pb-36 sm:px-8 md:pt-10' : 'px-5 py-8 sm:px-8 sm:py-12 lg:px-10')}>
         <PageFade key={pathname}>
           <Outlet />
         </PageFade>
       </main>
 
       <footer className={cx('border-t border-line bg-card', flow && 'hidden')}>
-        <div className="mx-auto grid max-w-[1280px] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.6fr_1fr_1fr_1fr] lg:px-10">
+        <div className="mx-auto grid max-w-[73.5rem] gap-10 px-5 py-12 sm:px-8 md:grid-cols-[1.6fr_1fr_1fr_1fr] lg:px-10">
           <div className="max-w-sm">
             <Brand />
             <p className="mt-4 text-sm leading-relaxed text-ink-2">
@@ -415,7 +415,7 @@ function PublicShell() {
           />
         </div>
         <div className="border-t border-line">
-          <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-24 font-label text-xs text-ink-3 sm:px-8 lg:px-10">
+          <div className="mx-auto flex max-w-[73.5rem] flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-24 font-label text-xs text-ink-3 sm:px-8 lg:px-10">
             <span className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-ink-2">
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="qr_code_2" className="text-success" /> Bayar langsung ke QRIS bengkel
@@ -445,8 +445,8 @@ function PublicShell() {
           // Small on phones so it never covers much of the page; full size from tablet up.
           className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[950] flex h-12 w-12 animate-beacon flex-col items-center justify-center rounded-full bg-emergency font-label text-white shadow-float transition hover:-translate-y-0.5 hover:bg-emergency-dark sm:right-6 sm:bottom-6 sm:h-16 sm:w-16"
         >
-          <Icon name="e911_emergency" filled className="text-[20px] sm:text-[24px]" />
-          <span className="text-[9px] leading-none font-extrabold tracking-[0.06em] sm:text-[10px]">SOS</span>
+          <Icon name="e911_emergency" filled className="text-[1.25rem] sm:text-[1.5rem]" />
+          <span className="text-[0.5625rem] leading-none font-extrabold tracking-[0.06em] sm:text-[0.625rem]">SOS</span>
         </Link>
       )}
     </div>
@@ -465,8 +465,8 @@ function VerifyEmailStrip({ wide }: { wide?: boolean }) {
     if (user.phone || pathname === '/akun') return null;
     return (
       <div className="border-b border-warning/30 bg-warning-soft" data-testid="add-phone-strip">
-        <div className={cx('mx-auto flex max-w-[1280px] items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-10')}>
-          <Icon name="call" className="text-[18px]" />
+        <div className={cx('mx-auto flex max-w-[73.5rem] items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-10')}>
+          <Icon name="call" className="text-[1.125rem]" />
           <span className="min-w-0 flex-1">Tambahkan nomor WhatsApp agar bengkel bisa menghubungi Anda.</span>
           <Link to="/akun" className="shrink-0 font-bold underline">
             Tambahkan
@@ -477,8 +477,8 @@ function VerifyEmailStrip({ wide }: { wide?: boolean }) {
   }
   return (
     <div className="border-b border-warning/30 bg-warning-soft" data-testid="verify-email-strip">
-      <div className={cx('mx-auto flex max-w-[1280px] items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-10')}>
-        <Icon name="mark_email_unread" className="text-[18px]" />
+      <div className={cx('mx-auto flex max-w-[73.5rem] items-center gap-2 px-4 py-2 font-label text-xs text-warning-ink sm:px-8', wide ? 'lg:px-12' : 'lg:px-10')}>
+        <Icon name="mark_email_unread" className="text-[1.125rem]" />
         <span className="min-w-0 flex-1">Email Anda belum diverifikasi. Verifikasi dulu untuk bisa booking.</span>
         <Link to="/verifikasi-email" state={{ from: pathname }} className="shrink-0 font-bold underline">
           Verifikasi
@@ -564,8 +564,8 @@ function OwnerShell({ user }: { user: User }) {
           }
         >
           <Icon name={l.icon} /> <span className="flex-1">{l.label}</span>
-          {l.to === '/owner/emergency' && sosCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[10px] font-bold text-white">{sosCount} Baru</span>}
-          {l.to === '/owner/payments' && payCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-bold text-white">{payCount}</span>}
+          {l.to === '/owner/emergency' && sosCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-white">{sosCount} Baru</span>}
+          {l.to === '/owner/payments' && payCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[0.625rem] font-bold text-canvas">{payCount}</span>}
           {l.to === '/owner/notifications' && <UnreadBadge />}
         </NavLink>
       ))}
@@ -573,7 +573,7 @@ function OwnerShell({ user }: { user: User }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[16.25rem_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-line bg-card p-5 lg:flex">
         <Link to="/owner">
           <Brand suffix="Mitra" sub="Portal pemilik bengkel" />
@@ -581,13 +581,13 @@ function OwnerShell({ user }: { user: User }) {
         {w && (
           <div className="rounded-lg bg-surface-low p-3">
             {w.status === 'APPROVED' && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-sky px-1.5 py-0.5 font-label text-[10px] font-bold text-primary uppercase">
-                <Icon name="verified" className="text-[14px]" /> Mitra Resmi
+              <span className="inline-flex items-center gap-1 rounded-md bg-sky px-1.5 py-0.5 font-label text-[0.625rem] font-bold text-primary uppercase">
+                <Icon name="verified" className="text-[0.875rem]" /> Mitra Resmi
               </span>
             )}
             <p className="mt-1.5 truncate text-sm font-bold text-ink">{w.name}</p>
             <p className="mt-0.5 flex items-center gap-1 font-label text-xs text-ink-2">
-              <Icon name="radar" className="text-[16px] text-primary" /> Siaga SOS 5 km {w.accepts_emergency ? 'aktif' : 'nonaktif'}
+              <Icon name="radar" className="text-[1rem] text-primary" /> Siaga SOS 5 km {w.accepts_emergency ? 'aktif' : 'nonaktif'}
             </p>
           </div>
         )}
@@ -624,7 +624,7 @@ function OwnerShell({ user }: { user: User }) {
               >
                 <span className={cx('h-2 w-2 rounded-full', live ? 'bg-success' : 'bg-ink-3')} />
                 <span className="hidden sm:inline">{live ? 'Buka & siaga SOS' : w.is_open ? 'Buka · SOS nonaktif' : 'Tutup'}</span>
-                <Icon name={live ? 'toggle_on' : 'toggle_off'} className="text-[23px]" />
+                <Icon name={live ? 'toggle_on' : 'toggle_off'} className="text-[1.4375rem]" />
               </button>
             )}
             <NotificationBell role={user.role} />
@@ -634,7 +634,7 @@ function OwnerShell({ user }: { user: User }) {
                   <Avatar user={user} />
                   <span className="hidden text-left leading-tight lg:block">
                     <span className="block max-w-36 truncate text-sm font-bold text-ink">{user.name}</span>
-                    <span className="block font-label text-[11px] text-ink-3">{ROLE_LABEL[user.role]}</span>
+                    <span className="block font-label text-[0.6875rem] text-ink-3">{ROLE_LABEL[user.role]}</span>
                   </span>
                   <span className="hidden text-ink-3 lg:block">
                     <Icon name={isOpen ? 'expand_less' : 'expand_more'} />
@@ -704,7 +704,7 @@ function AdminShell({ user }: { user: User }) {
           }
         >
           <Icon name={l.icon} /> <span className="flex-1">{l.label}</span>
-          {l.to === '/admin/workshops' && pendingCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-bold text-white">{pendingCount}</span>}
+          {l.to === '/admin/workshops' && pendingCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[0.625rem] font-bold text-canvas">{pendingCount}</span>}
           {l.to === '/admin/notifications' && <UnreadBadge />}
         </NavLink>
       ))}
@@ -712,18 +712,18 @@ function AdminShell({ user }: { user: User }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[16.25rem_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r border-line bg-card p-5 lg:flex">
         <Link to="/admin">
           <Brand sub="Portal Admin" />
         </Link>
-        <span className="inline-flex items-center gap-1.5 self-start rounded-md bg-sky px-2 py-1 font-label text-[10px] font-bold tracking-[0.06em] text-primary uppercase">
-          <Icon name="admin_panel_settings" className="text-[14px]" /> Admin Platform
+        <span className="inline-flex items-center gap-1.5 self-start rounded-md bg-sky px-2 py-1 font-label text-[0.625rem] font-bold tracking-[0.06em] text-primary uppercase">
+          <Icon name="admin_panel_settings" className="text-[0.875rem]" /> Admin Platform
         </span>
         {nav}
         <div className="mt-auto rounded-lg bg-surface-low p-3 font-label text-xs text-ink-2">
           <p className="flex items-center gap-1.5 font-semibold text-ink">
-            <Icon name="shield" className="text-[16px] text-primary" /> Akses admin
+            <Icon name="shield" className="text-[1rem] text-primary" /> Akses admin
           </p>
           <p className="mt-1">Semua persetujuan tercatat otomatis.</p>
         </div>
@@ -750,7 +750,7 @@ function AdminShell({ user }: { user: User }) {
                   <Avatar user={user} />
                   <span className="hidden text-left leading-tight sm:block">
                     <span className="block max-w-36 truncate text-sm font-bold text-ink">{user.name}</span>
-                    <span className="block font-label text-[11px] text-ink-3">{ROLE_LABEL[user.role]}</span>
+                    <span className="block font-label text-[0.6875rem] text-ink-3">{ROLE_LABEL[user.role]}</span>
                   </span>
                 </span>
               )}

@@ -265,7 +265,7 @@ export default function EmergencyPage() {
           </div>
           {scan.isPending ? (
             <div className="flex flex-col gap-3" aria-busy="true" aria-label="Mencari bengkel siaga">
-              <Skeleton className="h-[220px] w-full rounded-xl" />
+              <Skeleton className="h-[13.75rem] w-full rounded-xl" />
               <Skeleton className="h-16 w-full rounded-xl" />
               <Skeleton className="h-16 w-full rounded-xl" />
             </div>
@@ -448,7 +448,7 @@ export default function EmergencyPage() {
             </ReviewRow>
             <ReviewRow label="Kendaraan" onEdit={() => flow.go(matching.length ? 'kendaraan' : 'bengkel')}>
               <span className="inline-flex items-center gap-2">
-                <Icon name={draft.vehicle === 'MOBIL' ? 'directions_car' : 'two_wheeler'} className="text-[20px] text-primary" />
+                <Icon name={draft.vehicle === 'MOBIL' ? 'directions_car' : 'two_wheeler'} className="text-[1.25rem] text-primary" />
                 {selectedVehicle ? vehicleName(selectedVehicle) : draft.vehicle === 'MOBIL' ? 'Mobil' : 'Motor'}
               </span>
               {draft.plate && <span className="block text-xs font-normal text-ink-2">{draft.plate}</span>}

@@ -164,7 +164,7 @@ export default function WorkshopDetailPage() {
       <form onSubmit={submit}>
         {/* Workshop (the "Pilih bengkel" card): photo or line art, name and rating, address, distance. */}
         <section className="overflow-hidden rounded-2xl border border-line bg-card" aria-label={`Bengkel ${w.name}`}>
-          {w.photos?.length ? <PhotoGallery photos={w.photos} name={w.name} /> : <WorkshopArt className="block h-[84px] w-full" />}
+          {w.photos?.length ? <PhotoGallery photos={w.photos} name={w.name} /> : <WorkshopArt className="block h-[5.25rem] w-full" />}
           <div className="px-4 pt-3.5 pb-4">
             <div className="flex items-start justify-between gap-3">
               <h2 className="min-w-0 text-lg font-bold break-words text-ink">{w.name}</h2>
@@ -185,7 +185,7 @@ export default function WorkshopDetailPage() {
               </p>
             ) : (
               <button type="button" onClick={geo.locate} disabled={geo.locating} className="mt-1 -ml-1 inline-flex min-h-8 items-center gap-1 rounded px-1 text-xs font-bold text-primary hover:underline disabled:opacity-60">
-                <Icon name="my_location" className="text-[14px]" /> {geo.locating ? 'Mencari lokasi…' : 'Hitung jarak dari lokasi saya'}
+                <Icon name="my_location" className="text-[0.875rem]" /> {geo.locating ? 'Mencari lokasi…' : 'Hitung jarak dari lokasi saya'}
               </button>
             )}
             {geo.error && <p className="mt-1 text-xs text-warning-ink">{geo.error.replace(' Pilih lokasi di peta.', '')}</p>}
@@ -210,7 +210,7 @@ export default function WorkshopDetailPage() {
             className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-lg bg-sky px-4 py-3 text-left transition hover:bg-surface"
             data-testid="next-slot"
           >
-            <Icon name="bolt" filled className="text-[20px] text-primary" />
+            <Icon name="bolt" filled className="text-[1.25rem] text-primary" />
             <span className="min-w-0 flex-1 text-sm text-ink-2">
               Slot terdekat: <b className="text-primary">{friendlyDay(nextSlot.data.booking_date)}, {dotTime(nextSlot.data.time_slot)} WIB</b>
             </span>
@@ -225,7 +225,7 @@ export default function WorkshopDetailPage() {
               <VehicleCard
                 name={vehicle ? vehicleName(vehicle) : 'Isi plat nomor sendiri'}
                 plate={vehicle ? vehicle.plate || vehicleLabel(vehicle.vehicle_type) : `${myVehicles.length} kendaraan tersimpan`}
-                icon={vehicle?.vehicle_type === 'MOTOR' ? <Icon name="two_wheeler" className="text-[26px]" /> : <CarGlyph />}
+                icon={vehicle?.vehicle_type === 'MOTOR' ? <Icon name="two_wheeler" className="text-[1.625rem]" /> : <CarGlyph />}
                 action={<span className="text-sm font-bold text-primary">{vehicle ? 'Ubah' : 'Pilih'}</span>}
               />
               <select
@@ -237,7 +237,7 @@ export default function WorkshopDetailPage() {
                   setVehicleId(e.target.value);
                   if (v?.plate) setPlate(v.plate);
                 }}
-                className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[13px] opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary"
+                className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[0.8125rem] opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-primary"
               >
                 <option value="">Isi plat nomor sendiri</option>
                 {myVehicles.map((v) => (
@@ -280,7 +280,7 @@ export default function WorkshopDetailPage() {
                 <ChoiceChip checked={!inStrip} onSelect={() => dateInput.current?.showPicker?.()} aria-label="Pilih tanggal lain di kalender">
                   {inStrip ? (
                     <span className="inline-flex items-center gap-1">
-                      <Icon name="calendar_month" className="text-[16px]" /> Lain
+                      <Icon name="calendar_month" className="text-[1rem]" /> Lain
                     </span>
                   ) : (
                     chipDate(date)
@@ -398,9 +398,9 @@ function PhotoGallery({ photos, name }: { photos: { id: string; url: string; is_
     <div data-testid="workshop-photos">
       <div className="relative aspect-[16/7] w-full overflow-hidden bg-art">
         <img src={apiAsset(current.url)!} alt={current.is_illustration ? 'Foto ilustrasi bengkel' : `Foto ${name}`} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-        {current.is_illustration && <IllustrationTag className="bottom-3 left-3 text-[11px]" />}
+        {current.is_illustration && <IllustrationTag className="bottom-3 left-3 text-[0.6875rem]" />}
         {photos.length > 1 && (
-          <span className="absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white">
+          <span className="absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-1 text-[0.6875rem] font-bold text-white">
             {active + 1}/{photos.length}
           </span>
         )}

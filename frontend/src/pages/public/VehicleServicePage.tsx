@@ -119,12 +119,12 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
 
       <div>
         <Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-ink-2 transition hover:text-primary">
-          <Icon name="arrow_back" className="text-[16px]" /> Kembali ke beranda
+          <Icon name="arrow_back" className="text-[1rem]" /> Kembali ke beranda
         </Link>
 
         <h1 className="flex items-center gap-2.5 text-display text-ink">
           <span className="shrink-0 text-primary">
-            <Icon name={c.icon} className="text-[24px]" />
+            <Icon name={c.icon} className="text-[1.5rem]" />
           </span>
           {c.title}
         </h1>
@@ -251,7 +251,7 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
                       active ? 'border-primary bg-primary/15 text-ink' : 'border-line bg-surface-low text-ink-2 hover:border-line-strong hover:text-ink',
                     )}
                   >
-                    <Icon name={p.icon} className="text-[18px] text-primary" />
+                    <Icon name={p.icon} className="text-[1.125rem] text-primary" />
                     <span>{p.label}</span>
                   </button>
                 );

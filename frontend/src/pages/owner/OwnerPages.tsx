@@ -106,7 +106,7 @@ export function OwnerDashboardPage() {
           value={sos.length}
           aside={
             <span className="inline-flex items-center gap-1 text-success">
-              <Icon name="check_circle" className="text-[14px]" /> {sosDone} selesai
+              <Icon name="check_circle" className="text-[0.875rem]" /> {sosDone} selesai
             </span>
           }
           hint={sosActive.length ? `${sosActive.length} sedang ditangani ${sosActive[0].mechanic?.name ?? ''}` : 'Tidak ada yang sedang ditangani'}
@@ -140,7 +140,7 @@ export function OwnerDashboardPage() {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_25rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -151,7 +151,7 @@ export function OwnerDashboardPage() {
                 <p className="text-sm text-ink-2">Booking tidak akan melebihi kapasitas per jam. Tambah kapasitas agar pelanggan di daftar tunggu ikut terlayani.</p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-low px-3 py-2 font-label text-xs font-bold text-ink">
-                <Icon name="calendar_today" className="text-[16px] text-primary" /> Hari ini: {longDate(today)}
+                <Icon name="calendar_today" className="text-[1rem] text-primary" /> Hari ini: {longDate(today)}
               </span>
             </div>
             {!approved ? (
@@ -182,7 +182,7 @@ export function OwnerDashboardPage() {
               <h3 className="flex items-center gap-2 text-headline-sm text-ink">
                 <Icon name="qr_code_scanner" className="text-primary" /> Verifikasi pembayaran QRIS
               </h3>
-              {toVerify.length > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 font-label text-[11px] font-bold text-warning-ink">{toVerify.length} menunggu validasi</span>}
+              {toVerify.length > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 font-label text-[0.6875rem] font-bold text-warning-ink">{toVerify.length} menunggu validasi</span>}
             </div>
             {toVerify.length ? (
               <div className="rounded-lg bg-surface-low p-3">
@@ -197,7 +197,7 @@ export function OwnerDashboardPage() {
             )}
             <div className="mt-3 flex items-center justify-between font-label text-xs text-ink-2">
               <span className="inline-flex items-center gap-1">
-                <Icon name="history" className="text-[16px]" /> {paidToday.length} struk terverifikasi hari ini
+                <Icon name="history" className="text-[1rem]" /> {paidToday.length} struk terverifikasi hari ini
               </span>
               <Link to="/owner/payments" className="font-bold text-primary hover:underline">
                 Buka semua →
@@ -274,21 +274,21 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
         const now = highlightHour === Number(s.time_slot.slice(0, 2));
         const pct = s.max_slot_per_hour ? (s.current_booked / s.max_slot_per_hour) * 100 : 100;
         return (
-          <div key={s.time_slot} className={cx('grid gap-3 rounded-lg border p-3 sm:grid-cols-[150px_1fr_auto] sm:items-center', now ? 'border-primary/40 bg-sky/50' : 'border-line bg-card')}>
+          <div key={s.time_slot} className={cx('grid gap-3 rounded-lg border p-3 sm:grid-cols-[9.375rem_1fr_auto] sm:items-center', now ? 'border-primary/40 bg-sky/50' : 'border-line bg-card')}>
             <div>
               <p className="flex items-center gap-2 tabular-nums text-sm font-bold text-ink">
                 {slotRange(s.time_slot)}
-                {now && <span className="rounded-md bg-primary px-1.5 py-0.5 font-label text-[10px] text-on-primary">KINI</span>}
+                {now && <span className="rounded-md bg-primary px-1.5 py-0.5 font-label text-[0.625rem] text-on-primary">KINI</span>}
               </p>
               <div className="mt-1.5 flex items-center gap-2">
                 <div className="flex-1">
                   <ProgressBar value={pct} tone={s.remaining === 0 ? 'warning' : 'info'} label={`Kuota terisi jam ${s.time_slot}`} />
                 </div>
-                <span className="font-label text-[11px] font-bold text-ink-2">
+                <span className="font-label text-[0.6875rem] font-bold text-ink-2">
                   {s.current_booked}/{s.max_slot_per_hour}
                 </span>
               </div>
-              {s.waitlisted > 0 && <p className="mt-1 font-label text-[11px] font-bold text-warning-ink">{s.waitlisted} di daftar tunggu</p>}
+              {s.waitlisted > 0 && <p className="mt-1 font-label text-[0.6875rem] font-bold text-warning-ink">{s.waitlisted} di daftar tunggu</p>}
             </div>
             <div className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
               {inSlot.length ? (
@@ -298,7 +298,7 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
                     to={`/orders/${o.id}`}
                     className={cx('min-w-44 shrink-0 rounded-lg border px-3 py-2 transition hover:shadow-sm', CHIP_TONE[o.status] ?? 'border-line bg-card')}
                   >
-                    <p className="flex items-center justify-between gap-2 font-label text-[10px] font-bold text-ink-2 uppercase">
+                    <p className="flex items-center justify-between gap-2 font-label text-[0.625rem] font-bold text-ink-2 uppercase">
                       <span>Antrean #{o.booking?.queue_number}</span>
                       <span>{o.payment.status === 'PENDING_VERIFICATION' ? 'Tunggu verifikasi' : ORDER_STATUS[o.status].label}</span>
                     </p>
@@ -306,12 +306,12 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
                       {o.customer.name}
                       {o.vehicle_plate && <span className="font-normal text-ink-2"> ({o.vehicle_plate})</span>}
                     </p>
-                    <p className="truncate font-label text-[11px] text-ink-2">{o.booking?.service_name}</p>
+                    <p className="truncate font-label text-[0.6875rem] text-ink-2">{o.booking?.service_name}</p>
                   </Link>
                 ))
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line-strong px-3 py-2 font-label text-xs text-ink-3">
-                  <Icon name="add_circle" className="text-[16px] text-success" /> Tersedia {s.remaining} tempat
+                  <Icon name="add_circle" className="text-[1rem] text-success" /> Tersedia {s.remaining} tempat
                 </span>
               )}
             </div>
@@ -323,7 +323,7 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
                 onClick={() => save.mutate({ time_slot: s.time_slot, max: s.max_slot_per_hour - 1 })}
                 aria-label={`Kurangi kapasitas ${s.time_slot}`}
               >
-                <Icon name="remove" className="text-[18px]" />
+                <Icon name="remove" className="text-[1.125rem]" />
               </button>
               <button
                 type="button"
@@ -332,7 +332,7 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
                 onClick={() => save.mutate({ time_slot: s.time_slot, max: s.max_slot_per_hour + 1 })}
                 aria-label={`Tambah kapasitas ${s.time_slot}`}
               >
-                <Icon name="add" className="text-[16px]" /> Kapasitas
+                <Icon name="add" className="text-[1rem]" /> Kapasitas
               </button>
             </div>
           </div>
@@ -363,11 +363,11 @@ function ThroughputChart({ slots }: { slots: SlotAvailability[] }) {
           const now = Number(s.time_slot.slice(0, 2)) === hour;
           return (
             <div key={s.time_slot} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${s.time_slot}: ${s.current_booked}/${s.max_slot_per_hour}`}>
-              <span className="font-label text-[10px] font-bold text-ink-3">{s.current_booked}</span>
+              <span className="font-label text-[0.625rem] font-bold text-ink-3">{s.current_booked}</span>
               <span className="relative w-full overflow-hidden rounded-t-md bg-surface-low" style={{ height: '75%' }}>
                 <span className={cx('absolute inset-x-0 bottom-0 rounded-t-md', now ? 'bg-primary' : 'bg-primary/45')} style={{ height: `${Math.max(pct, 3)}%` }} />
               </span>
-              <span className={cx('tabular-nums text-[10px]', now ? 'font-bold text-primary' : 'text-ink-3')}>
+              <span className={cx('tabular-nums text-[0.625rem]', now ? 'font-bold text-primary' : 'text-ink-3')}>
                 {s.time_slot}
                 {now && ' (Kini)'}
               </span>
@@ -391,7 +391,7 @@ function TeamList({ mechanics, tasks }: { mechanics: Mechanic[]; tasks: Map<stri
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
                 <span className="truncate">{m.name}</span>
-                {m.specializations[0] && <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 font-label text-[10px] font-semibold text-ink-2">{m.specializations[0]}</span>}
+                {m.specializations[0] && <span className="shrink-0 rounded-md bg-card px-1.5 py-0.5 font-label text-[0.625rem] font-semibold text-ink-2">{m.specializations[0]}</span>}
               </p>
               <p className={cx('truncate font-label text-xs', task?.type === 'EMERGENCY' ? 'font-semibold text-emergency-ink' : 'text-ink-2')}>
                 {!m.is_active ? 'Nonaktif' : task ? (task.type === 'EMERGENCY' ? `Menuju SOS: ${splitPriceRange(task.emergency?.problem_description).text}` : `Tugas: ${task.booking?.service_name} (${task.customer.name})`) : 'Siap menerima tugas'}
@@ -401,7 +401,7 @@ function TeamList({ mechanics, tasks }: { mechanics: Mechanic[]; tasks: Map<stri
               <p className="inline-flex items-center gap-0.5 font-label text-xs font-bold text-ink">
                 <StarIcon className="h-3.5 w-3.5 text-star" /> {m.avg_rating > 0 ? m.avg_rating.toFixed(2) : 'Baru'}
               </p>
-              <p className={cx('font-label text-[11px] font-bold', task ? 'text-primary' : m.is_active ? 'text-success' : 'text-ink-3')}>{task ? 'Bertugas' : m.is_active ? 'Tersedia' : '-'}</p>
+              <p className={cx('font-label text-[0.6875rem] font-bold', task ? 'text-primary' : m.is_active ? 'text-success' : 'text-ink-3')}>{task ? 'Bertugas' : m.is_active ? 'Tersedia' : '-'}</p>
             </div>
           </li>
         );
@@ -425,11 +425,11 @@ function IncomingEmergency({ order }: { order: Order }) {
     <section className="relative overflow-hidden rounded-xl border border-emergency/30 bg-emergency-soft p-5 shadow-lift" data-testid="incoming-emergency">
       <div className="grid gap-5 lg:grid-cols-[auto_1fr_auto_auto] lg:items-center">
         <span className="grid h-14 w-14 animate-beacon place-items-center rounded-full bg-emergency text-white">
-          <Icon name="e911_emergency" filled className="text-[24px]" />
+          <Icon name="e911_emergency" filled className="text-[1.5rem]" />
         </span>
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-emergency px-2 py-0.5 font-label text-[11px] font-bold text-white uppercase">Emergency SOS · {distance(e?.distance_meters)}</span>
+            <span className="rounded-md bg-emergency px-2 py-0.5 font-label text-[0.6875rem] font-bold text-white uppercase">Emergency SOS · {distance(e?.distance_meters)}</span>
             <span className="tabular-nums text-xs text-ink-2">#{order.order_number}</span>
           </p>
           <p className="mt-1 inline-flex rounded-md bg-card px-2 py-0.5 font-label text-xs font-semibold text-emergency-ink">{p.text}</p>
@@ -444,12 +444,12 @@ function IncomingEmergency({ order }: { order: Order }) {
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 font-label text-xs text-ink-2">
             {e?.address_note && (
               <span className="inline-flex items-center gap-1">
-                <Icon name="pin_drop" className="text-[16px] text-emergency" /> {e.address_note}
+                <Icon name="pin_drop" className="text-[1rem] text-emergency" /> {e.address_note}
               </span>
             )}
             {order.customer.phone && (
               <a href={`tel:${order.customer.phone}`} className="inline-flex items-center gap-1 font-semibold text-primary">
-                <Icon name="call" className="text-[16px]" /> {order.customer.phone}
+                <Icon name="call" className="text-[1rem]" /> {order.customer.phone}
               </a>
             )}
           </p>
@@ -466,7 +466,7 @@ function IncomingEmergency({ order }: { order: Order }) {
               <p className="tabular-nums text-xl font-bold text-emergency-ink">
                 <ResponseCountdown deadline={e.response_deadline} />
               </p>
-              <p className="font-label text-[10px] text-ink-3">Pengalihan otomatis aktif</p>
+              <p className="font-label text-[0.625rem] text-ink-3">Pengalihan otomatis aktif</p>
             </div>
           </div>
         )}
@@ -779,7 +779,7 @@ export function OwnerServicesPage({ embedded }: { embedded?: boolean } = {}) {
               </Td>
               <Td>
                 <span className="inline-flex items-center gap-1 text-ink-2">
-                  <Icon name={vehicleIcon(s.vehicle_type)} className="text-[18px]" /> {vehicleLabel(s.vehicle_type)}
+                  <Icon name={vehicleIcon(s.vehicle_type)} className="text-[1.125rem]" /> {vehicleLabel(s.vehicle_type)}
                 </span>
               </Td>
               <Td className="font-semibold">{rupiah(s.price)}</Td>
@@ -1349,7 +1349,7 @@ export function OwnerProfilePage() {
 
       {section === 'profil' && (
         <form
-          className="grid gap-6 xl:grid-cols-[1fr_360px]"
+          className="grid gap-6 xl:grid-cols-[1fr_22.5rem]"
           onSubmit={(e) => {
             e.preventDefault();
             if (profileIssues.some(Boolean)) return;
@@ -1521,7 +1521,7 @@ function ReviewReplyCard({ review: r }: { review: Review }) {
         </form>
       ) : (
         <div className="mt-4 rounded-lg border-l-2 border-primary bg-sky/60 px-3 py-2">
-          <p className="font-label text-[11px] font-bold text-primary">Balasan Anda{r.replied_at && ` · ${dateTime(r.replied_at)}`}</p>
+          <p className="font-label text-[0.6875rem] font-bold text-primary">Balasan Anda{r.replied_at && ` · ${dateTime(r.replied_at)}`}</p>
           <p className="text-sm text-ink">{r.owner_reply}</p>
           <div className="mt-2 flex gap-2">
             <Button size="sm" variant="ghost" icon="edit" onClick={() => setEditing(true)}>
@@ -1833,7 +1833,7 @@ function OwnerTodayStrip() {
     <ul className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-line bg-card px-5 py-3 text-sm shadow-sm" data-testid="owner-today">
       {items.map((i) => (
         <li key={i.label} className="flex items-center gap-2">
-          <Icon name={i.icon} className="text-[18px] text-primary" />
+          <Icon name={i.icon} className="text-[1.125rem] text-primary" />
           <span className="text-ink-2">{i.label}:</span>
           <b className="text-ink tabular-nums">{i.value}</b>
         </li>

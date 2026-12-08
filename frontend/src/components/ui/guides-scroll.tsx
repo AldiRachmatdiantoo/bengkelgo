@@ -109,7 +109,7 @@ export function GuidesScroll({ guides, heading }: { guides: ScrollGuide[]; headi
           {heading}
           {tabs}
           <div id="guide-panel" role="tabpanel" aria-labelledby={`guide-tab-${g.id}`} className="mt-4 flex min-h-0 flex-1 flex-col">
-            <figure className="relative min-h-[120px] flex-1 overflow-hidden rounded-2xl bg-surface-low">{photos}</figure>
+            <figure className="relative min-h-[7.5rem] flex-1 overflow-hidden rounded-2xl bg-surface-low">{photos}</figure>
             <div key={`${g.id}-${lit}`} className="animate-guide-in mt-3 rounded-2xl border border-line bg-card p-4">
               <span className="flex items-center justify-between gap-3">
                 <span className={cx('text-xs font-bold', g.accent)}>
@@ -136,7 +136,7 @@ export function GuidesScroll({ guides, heading }: { guides: ScrollGuide[]; headi
   return (
     <div ref={root} style={{ height: `calc(100svh - ${HEADER}px + ${guides.length * PER_GUIDE * 100}svh)` }}>
       <div className={cx('sticky flex flex-col justify-center', tall ? 'py-8' : 'py-4')} style={{ top: HEADER, height: `calc(100svh - ${HEADER}px)` }}>
-        <div className="grid h-full max-h-[660px] grid-cols-[1fr_1.05fr] gap-10">
+        <div className="grid h-full max-h-[41.25rem] grid-cols-[1fr_1.05fr] gap-10">
           <div className="flex min-h-0 flex-col">
             <div className={cx(!tall && '[&_p]:hidden')}>{heading}</div>
             {tabs}
@@ -167,7 +167,7 @@ export function GuidesScroll({ guides, heading }: { guides: ScrollGuide[]; headi
             </div>
           </div>
 
-          <figure className="relative min-h-0 overflow-hidden rounded-[28px] bg-surface-low">
+          <figure className="relative min-h-0 overflow-hidden rounded-[1.75rem] bg-surface-low">
             {photos}
             {/* the step being read, over the photo; the shadow lifts it off the picture */}
             <figcaption key={`${g.id}-${lit}`} className="animate-guide-in absolute right-5 bottom-5 left-5 rounded-2xl border border-line bg-card/95 p-4 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.85)]">

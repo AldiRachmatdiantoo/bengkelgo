@@ -95,12 +95,12 @@ export function NotificationRow({ n, onOpen, compact }: { n: AppNotification; on
   const body = (
     <>
       <span className={cx('grid h-9 w-9 shrink-0 place-items-center rounded-lg', TONE_ICON[n.tone])}>
-        <Icon name={n.icon} className="text-[18px]" />
+        <Icon name={n.icon} className="text-[1.125rem]" />
       </span>
       <span className="min-w-0 flex-1">
         <span className={cx('block text-sm text-ink', n.read ? 'font-semibold' : 'font-bold')}>{n.title}</span>
         {n.text && <span className={cx('block text-xs text-ink-2', compact && 'line-clamp-1')}>{n.text}</span>}
-        <span className="mt-0.5 block font-label text-[11px] text-ink-3">{dateTime(n.at)}</span>
+        <span className="mt-0.5 block font-label text-[0.6875rem] text-ink-3">{dateTime(n.at)}</span>
       </span>
       {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" role="img" aria-label="Belum dibaca" />}
     </>

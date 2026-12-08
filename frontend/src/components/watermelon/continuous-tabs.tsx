@@ -36,7 +36,7 @@ export function ContinuousTabs<T extends string>({
             >
               {on && <m.span layoutId="pill" transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.9 }} className="absolute inset-0 rounded-full bg-primary" />}
               <m.span layout="position" className={cx('relative z-10 inline-flex items-center gap-2 transition-colors', on ? 'text-on-primary' : 'text-ink-2 hover:text-ink')}>
-                {t.icon && <Icon name={t.icon} className="text-[18px]" />}
+                {t.icon && <Icon name={t.icon} className="text-[1.125rem]" />}
                 {t.label}
               </m.span>
             </button>

@@ -73,7 +73,7 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
         featured ? 'border-primary/60' : 'border-line',
       )}
     >
-      <div className="relative h-[84px] overflow-hidden bg-art sm:h-[120px]">
+      <div className="relative h-[5.25rem] overflow-hidden bg-art sm:h-[7.5rem]">
         {workshop.cover_photo_url ? (
           <img
             src={apiAsset(`${workshop.cover_photo_url}?size=sm`)!}
@@ -87,7 +87,7 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
           <WorkshopArt className="absolute inset-0 h-full w-full" />
         )}
         {featured && (
-          <span className="absolute top-2 left-2 rounded-md bg-primary px-2 py-0.5 text-[11px] font-bold text-on-primary">Rekomendasi</span>
+          <span className="absolute top-2 left-2 rounded-md bg-primary px-2 py-0.5 text-[0.6875rem] font-bold text-on-primary">Rekomendasi</span>
         )}
         {workshop.cover_photo_url && workshop.cover_is_illustration && <IllustrationTag />}
       </div>
@@ -114,11 +114,11 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
           <span className="inline-flex items-center gap-1 text-ink-2">
             {(vehicle ? workshop.vehicle_types.filter((v) => v === vehicle) : workshop.vehicle_types).map((v) => (
               <span key={v} title={vehicleLabel(v)} className="inline-flex">
-                <Icon name={vehicleIcon(v)} className="text-[16px]" />
+                <Icon name={vehicleIcon(v)} className="text-[1rem]" />
                 <span className="sr-only">{vehicleLabel(v)}</span>
               </span>
             ))}
-            {workshop.accepts_emergency && <span className="text-[11px] font-bold">SOS</span>}
+            {workshop.accepts_emergency && <span className="text-[0.6875rem] font-bold">SOS</span>}
           </span>
         </div>
       </div>
@@ -153,8 +153,8 @@ export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
         ) : (
           <WorkshopArt className="absolute inset-0 h-full w-full" />
         )}
-        {workshop.accepts_emergency && <span className="absolute top-2 left-2 rounded-md bg-emergency px-2 py-0.5 text-[11px] font-bold text-white">Siaga SOS</span>}
-        <span className="absolute bottom-2 left-2 rounded-md bg-card/95 px-2 py-0.5 text-[11px] font-semibold text-ink">{workshop.vehicle_types.map(vehicleLabel).join(' & ')}</span>
+        {workshop.accepts_emergency && <span className="absolute top-2 left-2 rounded-md bg-emergency px-2 py-0.5 text-[0.6875rem] font-bold text-white">Siaga SOS</span>}
+        <span className="absolute bottom-2 left-2 rounded-md bg-card/95 px-2 py-0.5 text-[0.6875rem] font-semibold text-ink">{workshop.vehicle_types.map(vehicleLabel).join(' & ')}</span>
         {workshop.cover_photo_url && workshop.cover_is_illustration && <IllustrationTag className="right-2 bottom-2" />}
       </div>
       <div className="flex flex-1 flex-col p-3 sm:p-4">
@@ -254,7 +254,7 @@ export function SlotPicker({ slots, value, onChange, durationMinutes }: { slots:
             className="min-h-13"
           >
             <span>{dotTime(s.time_slot)}</span>
-            <span className={cx('text-[11px] font-semibold', value === s.time_slot ? 'text-on-primary/80' : full ? '' : 'text-ink-2')}>{note}</span>
+            <span className={cx('text-[0.6875rem] font-semibold', value === s.time_slot ? 'text-on-primary/80' : full ? '' : 'text-ink-2')}>{note}</span>
           </ChoiceChip>
         );
       })}
@@ -275,7 +275,7 @@ export function MechanicList({ mechanics }: { mechanics: Mechanic[] }) {
             {m.specializations.length > 0 && (
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {m.specializations.map((s) => (
-                  <span key={s} className="rounded-md bg-card px-1.5 py-0.5 font-label text-[11px] font-semibold text-ink-2">
+                  <span key={s} className="rounded-md bg-card px-1.5 py-0.5 font-label text-[0.6875rem] font-semibold text-ink-2">
                     {s}
                   </span>
                 ))}
@@ -305,7 +305,7 @@ export function ReviewList({ reviews }: { reviews: Review[] }) {
             {r.comment && <p className="mt-1 text-sm text-ink-2">{r.comment}</p>}
             {r.owner_reply && (
               <div className="mt-2 rounded-lg border-l-2 border-primary bg-sky/60 px-3 py-2 text-sm" data-testid="review-reply">
-                <p className="font-label text-[11px] font-bold text-primary">Balasan bengkel</p>
+                <p className="font-label text-[0.6875rem] font-bold text-primary">Balasan bengkel</p>
                 <p className="text-ink">{r.owner_reply}</p>
               </div>
             )}
@@ -329,7 +329,7 @@ export function StarRow({ rating, className }: { rating: number; className?: str
 /** Marks a generic workshop picture (demo workshops) so nobody takes it for a photo of that workshop. */
 export function IllustrationTag({ className }: { className?: string }) {
   return (
-    <span className={cx('absolute rounded bg-black/75 px-1.5 py-0.5 text-[10px] leading-tight font-semibold text-white', className ?? 'bottom-1.5 left-1.5')} data-testid="photo-illustration">
+    <span className={cx('absolute rounded bg-black/75 px-1.5 py-0.5 text-[0.625rem] leading-tight font-semibold text-white', className ?? 'bottom-1.5 left-1.5')} data-testid="photo-illustration">
       Foto ilustrasi
     </span>
   );

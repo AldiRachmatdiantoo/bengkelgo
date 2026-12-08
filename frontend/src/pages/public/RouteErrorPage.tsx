@@ -15,7 +15,7 @@ export default function RouteErrorPage() {
     <main className="grid min-h-screen place-items-center bg-canvas px-5 py-10">
       <div className="max-w-md text-center">
         <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-sky text-primary">
-          <Icon name={staleBuild ? 'system_update' : 'error'} className="text-[40px]" />
+          <Icon name={staleBuild ? 'system_update' : 'error'} className="text-[2.5rem]" />
         </span>
         <h1 className="mt-6 text-headline-md text-balance text-ink">{staleBuild ? 'RodaSiaga baru saja diperbarui' : 'Halaman gagal dimuat'}</h1>
         <p className="mt-3 text-ink-2">
@@ -32,7 +32,7 @@ export default function RouteErrorPage() {
           >
             <Icon name="refresh" /> Muat ulang
           </button>
-          <a href="/" className="inline-flex h-12 items-center gap-2 rounded-lg border-[1.5px] border-primary px-6 font-label text-sm font-bold text-primary hover:bg-sky">
+          <a href="/" className="inline-flex h-12 items-center gap-2 rounded-lg border-[0.0938rem] border-primary px-6 font-label text-sm font-bold text-primary hover:bg-sky">
             <Icon name="home" /> Ke Beranda
           </a>
         </div>

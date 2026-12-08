@@ -128,7 +128,7 @@ export function BookingHero({ order }: { order: Order }) {
   return (
     <section data-print-hide>
       <div className={cx('flex items-start gap-3 rounded-lg px-4 py-3.5', HERO_NOTE[h.tone])}>
-        <Icon name={h.icon} filled className="mt-px text-[22px]" />
+        <Icon name={h.icon} filled className="mt-px text-[1.375rem]" />
         <div className="min-w-0 flex-1">
           <p className="text-subtitle font-bold">{h.title}</p>
           <p className="mt-0.5 text-sm text-ink-2" data-testid="booking-hero-text">
@@ -139,15 +139,15 @@ export function BookingHero({ order }: { order: Order }) {
       </div>
       <div className="mt-3 flex gap-2">
         <button type="button" className={chip} onClick={() => window.print()}>
-          <Icon name="download" className="text-[18px] text-primary" /> Nota
+          <Icon name="download" className="text-[1.125rem] text-primary" /> Nota
         </button>
         {order.booking && order.status !== 'CANCELLED' && (
           <a href={`data:text/calendar;charset=utf-8,${encodeURIComponent(icsFor(order).text)}`} download={`${order.order_number}.ics`} className={chip}>
-            <Icon name="event" className="text-[18px] text-primary" /> Kalender
+            <Icon name="event" className="text-[1.125rem] text-primary" /> Kalender
           </a>
         )}
         <button type="button" className={chip} onClick={() => void shareOrder(order)}>
-          <Icon name="share" className="text-[18px] text-primary" /> Bagikan
+          <Icon name="share" className="text-[1.125rem] text-primary" /> Bagikan
         </button>
       </div>
     </section>
@@ -168,7 +168,7 @@ export function BookingPass({ order }: { order: Order }) {
           <p className="text-subtitle font-bold text-ink">Check-in di bengkel</p>
           <p className="mt-0.5 text-xs break-all text-ink-2">{order.order_number}</p>
           <p className="mt-2 text-xs text-ink-2">Nomor antrean</p>
-          <p className="text-[27px] leading-tight font-bold text-primary" data-testid="queue-number">
+          <p className="text-[1.6875rem] leading-tight font-bold text-primary" data-testid="queue-number">
             #{b.queue_number}
           </p>
         </div>
@@ -250,7 +250,7 @@ export function OrderReceipt({ order }: { order: Order }) {
             {paid && order.payment.verified_at ? `, ${dateTime(order.payment.verified_at)}` : ''}
           </p>
         </div>
-        <p className="text-right text-[27px] leading-tight font-bold text-primary">
+        <p className="text-right text-[1.6875rem] leading-tight font-bold text-primary">
           {order.total_amount > 0 ? rupiah(order.total_amount) : order.type === 'EMERGENCY' ? NEGOTIABLE : 'Menunggu harga'}
         </p>
       </div>
@@ -301,7 +301,7 @@ export function EmergencyHeader({ order }: { order: Order }) {
       <div className="min-w-0 flex-1">
         <h1 className="flex flex-wrap items-center gap-2 text-headline-sm text-ink">
           Bantuan darurat
-          <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-[11px] font-bold uppercase', st.tone)}>
+          <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-[0.6875rem] font-bold uppercase', st.tone)}>
             {live && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" />} {st.label}
           </span>
         </h1>
@@ -314,7 +314,7 @@ export function EmergencyHeader({ order }: { order: Order }) {
         <span className="flex items-center gap-2">
           <Icon name="radar" className="text-primary" />
           <span className="leading-tight">
-            <span className="block font-label text-[10px] font-bold text-ink-3 uppercase">Pencarian radius 5 km</span>
+            <span className="block font-label text-[0.625rem] font-bold text-ink-3 uppercase">Pencarian radius 5 km</span>
             <span className="block text-xs font-bold text-ink">Pengalihan otomatis aktif</span>
           </span>
         </span>
@@ -323,7 +323,7 @@ export function EmergencyHeader({ order }: { order: Order }) {
             <Icon name="timer" className="text-warning" /> Batas respons bengkel: <b className=" text-sm text-ink tabular-nums">{countdown}</b>
           </span>
         )}
-        {live && <span className="border-l border-line pl-3 font-label text-[11px] text-ink-3">Diperbarui otomatis setiap 5 detik</span>}
+        {live && <span className="border-l border-line pl-3 font-label text-[0.6875rem] text-ink-3">Diperbarui otomatis setiap 5 detik</span>}
       </div>
     </section>
   );
@@ -353,14 +353,14 @@ export function EmergencyMapCard({ order }: { order: Order }) {
             <Icon name="near_me" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-label text-[10px] font-bold tracking-[0.04em] text-ink-3 uppercase">Lokasi Anda</p>
+            <p className="font-label text-[0.625rem] font-bold tracking-[0.04em] text-ink-3 uppercase">Lokasi Anda</p>
             <p className="truncate text-sm font-bold text-ink">{e.address_note || 'Titik di peta (buka di Google Maps)'}</p>
           </div>
           <a href={`https://www.google.com/maps?q=${e.latitude},${e.longitude}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface-low px-3 font-label text-xs font-bold text-ink hover:bg-surface">
-            <Icon name="open_in_new" className="text-[14px]" /> G-Maps
+            <Icon name="open_in_new" className="text-[0.875rem]" /> G-Maps
           </a>
         </div>
-        <span className="absolute bottom-3 left-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-navy/85 px-3 py-1.5 font-label text-[11px] font-bold text-white backdrop-blur">
+        <span className="absolute bottom-3 left-3 z-[500] inline-flex items-center gap-1.5 rounded-full bg-navy/85 px-3 py-1.5 font-label text-[0.6875rem] font-bold text-white backdrop-blur">
           <span className="h-1.5 w-1.5 rounded-full bg-success" /> Radius 5 km terkunci
         </span>
       </div>
@@ -380,7 +380,7 @@ function MapStat({ icon, label, value }: { icon: string; label: string; value: s
         <Icon name={icon} />
       </span>
       <div className="min-w-0">
-        <p className="font-label text-[10px] font-bold tracking-[0.04em] text-ink-3 uppercase">{label}</p>
+        <p className="font-label text-[0.625rem] font-bold tracking-[0.04em] text-ink-3 uppercase">{label}</p>
         <p className="truncate font-bold text-ink">{value}</p>
       </div>
     </div>
@@ -417,7 +417,7 @@ export function EmergencyTimeline({ order }: { order: Order }) {
           <p className="text-sm text-ink-2">Status diperbarui otomatis oleh bengkel yang menangani.</p>
         </div>
         {live ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 font-label text-[11px] font-bold text-success">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 font-label text-[0.6875rem] font-bold text-success">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" /> Diperbarui otomatis
           </span>
         ) : (
@@ -441,18 +441,18 @@ export function EmergencyTimeline({ order }: { order: Order }) {
           const at = s.at?.(order);
           return (
             <li key={s.key} className="relative flex gap-4 pb-5 last:pb-0">
-              {i < TIMELINE.length - 1 && <span className={cx('absolute top-8 left-[13px] h-[calc(100%-28px)] w-0.5', done ? 'bg-success' : 'bg-line')} />}
+              {i < TIMELINE.length - 1 && <span className={cx('absolute top-8 left-[0.8125rem] h-[calc(100%-1.75rem)] w-0.5', done ? 'bg-success' : 'bg-line')} />}
               <span className={cx('relative z-10 grid h-7 w-7 shrink-0 place-items-center rounded-full', done ? 'bg-success text-on-primary' : active ? 'bg-primary text-on-primary ring-4 ring-primary-fixed' : 'bg-surface-low text-ink-3')}>
-                <Icon name={done ? 'check' : active ? 'more_horiz' : 'radio_button_unchecked'} className="text-[16px]" />
+                <Icon name={done ? 'check' : active ? 'more_horiz' : 'radio_button_unchecked'} className="text-[1rem]" />
               </span>
               <div className={cx('min-w-0 flex-1', active && '-mt-1 rounded-lg border border-primary/30 bg-sky p-3')}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className={cx('text-sm font-bold', done || active ? 'text-ink' : 'text-ink-3')}>
                     {s.title}
-                    {active && <span className="ml-2 rounded-md bg-primary px-1.5 py-0.5 font-label text-[10px] text-on-primary">Sedang berjalan</span>}
+                    {active && <span className="ml-2 rounded-md bg-primary px-1.5 py-0.5 font-label text-[0.625rem] text-on-primary">Sedang berjalan</span>}
                   </p>
                   {(done || active) && at && <span className="tabular-nums text-xs text-ink-3">{timeOnly(at)} WIB</span>}
-                  {!done && !active && <span className="font-label text-[11px] text-ink-3">Menunggu</span>}
+                  {!done && !active && <span className="font-label text-[0.6875rem] text-ink-3">Menunggu</span>}
                 </div>
                 <p className={cx('mt-0.5 text-xs', done || active ? 'text-ink-2' : 'text-ink-3')}>{s.text(order)}</p>
               </div>
@@ -532,7 +532,7 @@ export function EmergencyProblemCard({ order }: { order: Order }) {
           <div className="flex justify-between gap-3">
             <dt className="text-ink-3">Kategori masalah</dt>
             <dd className="inline-flex items-center gap-1 font-semibold text-ink" data-testid="problem-category">
-              <Icon name={category.icon} className="text-[16px] text-emergency-ink" /> {category.label}
+              <Icon name={category.icon} className="text-[1rem] text-emergency-ink" /> {category.label}
             </dd>
           </div>
         )}
@@ -564,7 +564,7 @@ export function EmergencyCostCard({ order }: { order: Order }) {
         <h3 className="flex items-center gap-2 text-headline-sm text-ink">
           <Icon name="receipt_long" className="text-primary" /> {done ? 'Biaya akhir' : 'Estimasi biaya'}
         </h3>
-        <span className="rounded-md bg-success-soft px-1.5 py-0.5 font-label text-[10px] font-bold text-success uppercase">Tanpa biaya platform</span>
+        <span className="rounded-md bg-success-soft px-1.5 py-0.5 font-label text-[0.625rem] font-bold text-success uppercase">Tanpa biaya platform</span>
       </div>
       <dl className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between gap-3">
@@ -583,7 +583,7 @@ export function EmergencyCostCard({ order }: { order: Order }) {
       <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-4">
         <div>
           <p className="font-bold text-ink">{done ? 'Total biaya' : 'Total estimasi'}</p>
-          <p className="font-label text-[11px] text-ink-3">{done ? 'Ditetapkan bengkel saat selesai' : priced ? 'Dapat berubah setelah diagnosa di lokasi' : 'Disepakati dengan mekanik setelah diagnosa'}</p>
+          <p className="font-label text-[0.6875rem] text-ink-3">{done ? 'Ditetapkan bengkel saat selesai' : priced ? 'Dapat berubah setelah diagnosa di lokasi' : 'Disepakati dengan mekanik setelah diagnosa'}</p>
         </div>
         <p className={cx('text-right', priced ? 'text-headline-md text-primary' : 'text-headline-sm text-ink')}>{emergencyPrice(order.total_amount)}</p>
       </div>
@@ -715,7 +715,7 @@ export function QrisPayCard({ order }: { order: Order }) {
             <div className="grid aspect-square w-44 place-items-center px-3 text-center text-sm text-[#102019] sm:w-52">{qris.error ?? 'Memuat QRIS…'}</div>
           )}
         </div>
-        <p className="mt-3 text-center text-[27px] leading-tight font-bold text-ink">{rupiah(amount)}</p>
+        <p className="mt-3 text-center text-[1.6875rem] leading-tight font-bold text-ink">{rupiah(amount)}</p>
         <p className="mt-1 text-center text-xs text-ink-2">Scan dengan m-banking atau e-wallet yang mendukung QRIS.</p>
       </section>
       <div className="mt-3 flex gap-2.5">
@@ -1097,7 +1097,7 @@ export function OwnerOrderActions({ order }: { order: Order }) {
               <Icon name="e911_emergency" filled /> Panggilan darurat menunggu respons Anda
               {order.emergency?.response_deadline && (
                 <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 tabular-nums text-sm text-emergency-ink">
-                  <Icon name="timer" className="text-[16px]" /> <ResponseCountdown deadline={order.emergency.response_deadline} />
+                  <Icon name="timer" className="text-[1rem]" /> <ResponseCountdown deadline={order.emergency.response_deadline} />
                 </span>
               )}
             </p>
@@ -1198,7 +1198,7 @@ export function OwnerOrderActions({ order }: { order: Order }) {
         {canCancel &&
           (order.payment.status === 'PENDING_VERIFICATION' ? (
             <p className="flex items-start gap-2 text-xs text-ink-2" data-testid="cancel-blocked">
-              <Icon name="info" className="text-[16px] text-warning" />
+              <Icon name="info" className="text-[1rem] text-warning" />
               Untuk membatalkan, verifikasi atau tolak bukti bayar di atas dulu, agar tidak ada transfer yang terlewat.
             </p>
           ) : (
@@ -1356,7 +1356,7 @@ export function StatusHistoryCard({ order }: { order: Order }) {
             const bad = h.to_status === 'CANCELLED' || h.to_status === 'REJECTED' || h.to_status === 'UNASSIGNED';
             return (
               <li key={i} className="relative flex gap-4 pb-5 last:pb-0">
-                {!last && <span aria-hidden className="absolute top-4 bottom-0 left-[6.5px] w-[3px] bg-line" />}
+                {!last && <span aria-hidden className="absolute top-4 bottom-0 left-[0.4062rem] w-[0.1875rem] bg-line" />}
                 <span aria-hidden className={cx('relative mt-0.5 h-4 w-4 shrink-0 rounded-full', bad ? 'bg-emergency-ink' : 'bg-primary')} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                   <p className="text-subtitle font-bold text-ink">{(h.kind === 'PAYMENT' ? PAYMENT_HISTORY_LABEL : HISTORY_LABEL)[h.to_status] ?? h.to_status}</p>

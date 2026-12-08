@@ -54,7 +54,7 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
         </ul>
       </div>
       <div className="p-6 sm:p-10">
-        <h1 className="text-[20px] font-bold tracking-[-0.015em]">{title}</h1>
+        <h1 className="text-[1.25rem] font-bold tracking-[-0.015em]">{title}</h1>
         <p className="mt-1 mb-6 text-subtitle text-ink-2">{subtitle}</p>
         {children}
         <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink-2">{footer}</div>

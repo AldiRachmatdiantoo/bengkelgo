@@ -102,7 +102,7 @@ export function PointsMap({
         {!hideOrigin && (
           <CircleMarker center={[origin.lat, origin.lng]} radius={11} pathOptions={{ color: '#0E100F', weight: 3, fillColor: originColor, fillOpacity: 1 }}>
             {labels ? (
-              <Tooltip permanent direction="top" offset={[0, -10]} className="!rounded-md !border-0 !bg-emergency !px-2 !py-1 !font-label !text-[11px] !font-bold !text-white !shadow-md">
+              <Tooltip permanent direction="top" offset={[0, -10]} className="!rounded-md !border-0 !bg-emergency !px-2 !py-1 !font-label !text-[0.6875rem] !font-bold !text-white !shadow-md">
                 {originLabel}
               </Tooltip>
             ) : (
@@ -118,7 +118,7 @@ export function PointsMap({
             pathOptions={{ color: '#0E100F', weight: 2.5, fillColor: p.highlight ? '#27C46B' : '#6F8F7E', fillOpacity: 1 }}
           >
             {labels && p.highlight ? (
-              <Tooltip permanent direction="top" offset={[0, -10]} className="!rounded-md !border-0 !bg-card !px-2 !py-1 !font-label !text-[11px] !font-bold !text-ink !shadow-md">
+              <Tooltip permanent direction="top" offset={[0, -10]} className="!rounded-md !border-0 !bg-card !px-2 !py-1 !font-label !text-[0.6875rem] !font-bold !text-ink !shadow-md">
                 {p.label}
               </Tooltip>
             ) : (

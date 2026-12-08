@@ -107,7 +107,7 @@ export function PlaceSearch({
           className="inline-flex h-9 shrink-0 items-center gap-1 rounded-md bg-primary px-3 font-label text-xs font-semibold text-on-primary hover:bg-primary-dark disabled:opacity-45"
           data-testid="place-search-button"
         >
-          {result.isFetching ? <Spinner small /> : <Icon name="search" className="text-[18px]" />} Cari
+          {result.isFetching ? <Spinner small /> : <Icon name="search" className="text-[1.125rem]" />} Cari
         </button>
       </div>
       {tooShort && <p className="mt-1 text-xs text-ink-3">Ketik minimal 3 huruf, lalu tekan Enter atau Cari.</p>}
@@ -146,7 +146,7 @@ export function PlaceSearch({
           ) : (
             <p className="px-4 py-3 text-sm text-ink-2">Lokasi “{query}” tidak ditemukan. Coba nama jalan, kelurahan, atau kota, atau tandai langsung di peta.</p>
           )}
-          <p className="border-t border-line bg-surface-low px-4 py-1.5 text-[11px] text-ink-3">Data peta © OpenStreetMap contributors</p>
+          <p className="border-t border-line bg-surface-low px-4 py-1.5 text-[0.6875rem] text-ink-3">Data peta © OpenStreetMap contributors</p>
         </div>
       )}
     </div>

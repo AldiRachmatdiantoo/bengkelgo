@@ -212,7 +212,7 @@ export function OrderDetailPage() {
         <ScreenTopBar back="/orders" backLabel="Kembali ke pesanan saya" />
         <EmergencyHeader order={order} />
         {cancel.error && <Alert tone="danger">{errorMessage(cancel.error)}</Alert>}
-        <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+        <div className="grid gap-6 lg:grid-cols-[1fr_25rem]">
           <div className="flex min-w-0 flex-col gap-6">
             <EmergencyMapCard order={order} />
             <EmergencyTimeline order={order} />
@@ -314,13 +314,13 @@ function OwnerOrderView({ order }: { order: Order }) {
             <OrderStatusBadge order={order} /> {order.customer.name}
             {order.customer.phone && (
               <a href={`tel:${order.customer.phone}`} className="inline-flex items-center gap-1 font-label text-sm font-semibold text-primary">
-                <Icon name="call" className="text-[16px]" /> {order.customer.phone}
+                <Icon name="call" className="text-[1rem]" /> {order.customer.phone}
               </a>
             )}
           </span>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_25rem]">
         <div className="flex min-w-0 flex-col gap-6">
           <OwnerOrderActions order={order} />
           {emergency && (

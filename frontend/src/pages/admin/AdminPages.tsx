@@ -184,7 +184,7 @@ export function AdminDashboardPage() {
           <p className="flex flex-wrap items-center gap-2 font-label text-xs font-semibold text-ink-2">
             <span className="rounded-full bg-sky px-2.5 py-1 font-bold text-primary">Pusat kendali admin</span>
           </p>
-          <h1 className="mt-2 text-[21px] leading-tight font-bold tracking-[-0.02em] text-ink sm:text-headline-lg">Ringkasan platform</h1>
+          <h1 className="mt-2 text-[1.3125rem] leading-tight font-bold tracking-[-0.02em] text-ink sm:text-headline-lg">Ringkasan platform</h1>
           <p className="mt-1 max-w-2xl text-subtitle text-ink-2">Pendaftaran bengkel yang perlu diperiksa, transaksi QRIS, dan panggilan darurat dalam periode ini.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -276,7 +276,7 @@ export function AdminDashboardPage() {
               />
               {queue.length > 1 && (
                 <div className="mt-5">
-                  <p className="mb-2 font-label text-[11px] font-bold tracking-[0.04em] text-ink-3 uppercase">Antrean persetujuan berikutnya</p>
+                  <p className="mb-2 font-label text-[0.6875rem] font-bold tracking-[0.04em] text-ink-3 uppercase">Antrean persetujuan berikutnya</p>
                   <ul className="flex flex-col gap-2">
                     {queue.slice(1, 6).map((w) => (
                       <li key={w.id} className="flex items-center gap-3 rounded-lg bg-surface-low p-3">
@@ -450,7 +450,7 @@ function WorkshopApprovalCard({
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_auto]">
         <div className="flex min-w-0 gap-4">
           <span className="shrink-0 text-primary">
-            <Icon name="storefront" className="text-[24px]" />
+            <Icon name="storefront" className="text-[1.5rem]" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -488,7 +488,7 @@ function WorkshopApprovalCard({
           )}
         </div>
       </div>
-      <div className="grid gap-4 border-t border-line bg-surface-low/60 p-5 sm:p-6 lg:grid-cols-[1fr_1fr_260px]">
+      <div className="grid gap-4 border-t border-line bg-surface-low/60 p-5 sm:p-6 lg:grid-cols-[1fr_1fr_16.25rem]">
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
           <InfoRow icon="person" label="Kontak pemilik">
             {w.owner_name}
@@ -505,7 +505,7 @@ function WorkshopApprovalCard({
             <span className="flex flex-wrap gap-2">
               {w.vehicle_types.map((v) => (
                 <span key={v} className="inline-flex items-center gap-1">
-                  <Icon name={vehicleIcon(v)} className="text-[18px] text-ink-2" /> {vehicleLabel(v)}
+                  <Icon name={vehicleIcon(v)} className="text-[1.125rem] text-ink-2" /> {vehicleLabel(v)}
                 </span>
               ))}
             </span>
@@ -516,7 +516,7 @@ function WorkshopApprovalCard({
               {w.latitude.toFixed(4)}, {w.longitude.toFixed(4)}
             </span>
             <span className={cx('mt-1 flex items-center gap-1 text-xs font-semibold', nearby.length ? 'text-warning-ink' : 'text-success')}>
-              <Icon name={nearby.length ? 'info' : 'check'} className="text-[16px]" />
+              <Icon name={nearby.length ? 'info' : 'check'} className="text-[1rem]" />
               {nearby.length ? `${nearby.length} mitra aktif lain dalam radius 5 km` : 'Tidak ada mitra aktif lain dalam radius 5 km'}
             </span>
           </InfoRow>
@@ -535,9 +535,9 @@ function WorkshopApprovalCard({
             href={`https://www.openstreetmap.org/?mlat=${w.latitude}&mlon=${w.longitude}#map=16/${w.latitude}/${w.longitude}`}
             target="_blank"
             rel="noreferrer"
-            className="absolute right-2 bottom-2 z-[500] inline-flex items-center gap-1 rounded-md bg-card/95 px-2 py-1 font-label text-[11px] font-bold text-ink shadow-sm"
+            className="absolute right-2 bottom-2 z-[500] inline-flex items-center gap-1 rounded-md bg-card/95 px-2 py-1 font-label text-[0.6875rem] font-bold text-ink shadow-sm"
           >
-            Coverage 5 km <Icon name="open_in_new" className="text-[14px]" />
+            Coverage 5 km <Icon name="open_in_new" className="text-[0.875rem]" />
           </a>
         </div>
       </div>
@@ -626,11 +626,11 @@ export function AdminReportsPage() {
                 <div className="flex h-56 min-w-full items-end gap-1.5" style={{ width: Math.max(r.daily.length * 28, 0) }}>
                   {r.daily.map((d) => (
                     <div key={d.date} className="group flex h-full min-w-5 flex-1 flex-col items-center justify-end gap-1" title={`${d.date}: ${d.orders} pesanan · ${rupiah(d.verified_revenue)}`}>
-                      <span className="font-label text-[10px] text-ink-3">{d.orders}</span>
+                      <span className="font-label text-[0.625rem] text-ink-3">{d.orders}</span>
                       <span className="relative w-full overflow-hidden rounded-t-md bg-primary-fixed" style={{ height: `${Math.max(4, (d.orders / maxDailyOrders) * 100)}%` }}>
                         <span className="absolute inset-x-0 bottom-0 rounded-t-md bg-primary transition group-hover:bg-navy" style={{ height: `${(d.verified_revenue / maxDaily) * 100}%` }} />
                       </span>
-                      <span className="font-label text-[10px] text-ink-3">{d.date.slice(8)}</span>
+                      <span className="font-label text-[0.625rem] text-ink-3">{d.date.slice(8)}</span>
                     </div>
                   ))}
                 </div>

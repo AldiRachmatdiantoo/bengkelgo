@@ -109,14 +109,14 @@ export function ScreenSection({
 export function BottomBar({ caption, amount, children }: { caption?: ReactNode; amount?: ReactNode; children: ReactNode }) {
   return (
     <div data-print-hide className="fixed inset-x-0 bottom-0 z-[900] border-t border-line bg-surface-low pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex max-w-xl items-center gap-4 px-[22px] py-5">
+      <div className="mx-auto flex max-w-xl items-center gap-4 px-[1.375rem] py-5">
         {amount != null && (
           <div className="min-w-0 flex-1">
             {caption && <p className="truncate text-xs text-ink-2">{caption}</p>}
             <p className="truncate text-2xl font-bold text-ink">{amount}</p>
           </div>
         )}
-        <div className={cx('flex gap-2', amount != null ? 'w-[55%] max-w-[260px] shrink-0' : 'w-full')}>{children}</div>
+        <div className={cx('flex gap-2', amount != null ? 'w-[55%] max-w-[16.25rem] shrink-0' : 'w-full')}>{children}</div>
       </div>
     </div>
   );
@@ -171,7 +171,7 @@ export function ScreenLink({
 /** Radio dot from the option cards: 18px ring, 6px dot when chosen. */
 export function RadioDot({ checked }: { checked: boolean }) {
   return (
-    <span aria-hidden className={cx('grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[3px]', checked ? 'border-primary' : 'border-ink-2')}>
+    <span aria-hidden className={cx('grid h-[1.125rem] w-[1.125rem] shrink-0 place-items-center rounded-full border-[0.1875rem]', checked ? 'border-primary' : 'border-ink-2')}>
       {checked && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
     </span>
   );
@@ -281,7 +281,7 @@ export function VehicleCard({
   className?: string;
 }) {
   return (
-    <div className={cx('flex min-h-[72px] items-center gap-3.5 rounded-[13px] border border-line bg-card px-3 py-3', className)}>
+    <div className={cx('flex min-h-[4.5rem] items-center gap-3.5 rounded-[0.8125rem] border border-line bg-card px-3 py-3', className)}>
       <span className="shrink-0 text-primary">{icon ?? <CarGlyph />}</span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-subtitle font-bold text-ink">{name}</span>
@@ -332,7 +332,7 @@ export function NoteBox({
   } as const;
   return (
     <div className={cx('flex items-start gap-3 rounded-lg border px-4 py-3.5', tones[tone], className)}>
-      {icon && <Icon name={icon} filled className="mt-px text-[22px]" />}
+      {icon && <Icon name={icon} filled className="mt-px text-[1.375rem]" />}
       <div className="min-w-0 flex-1">
         <p className="text-subtitle font-bold">{title}</p>
         {children && <div className="mt-0.5 text-sm text-ink-2">{children}</div>}

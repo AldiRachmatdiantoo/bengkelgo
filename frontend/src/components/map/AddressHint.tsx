@@ -40,7 +40,7 @@ export function AddressHint({
 
   return (
     <div className={cx('flex flex-wrap items-start gap-x-2 gap-y-1 font-label text-xs text-ink-2', className)} aria-live="polite" data-testid="address-hint">
-      <Icon name="home_pin" className="text-[16px] text-primary" />
+      <Icon name="home_pin" className="text-[1rem] text-primary" />
       {q.isFetching ? (
         <span className="inline-flex items-center gap-1.5">
           <Spinner small /> Mencari alamat titik ini…

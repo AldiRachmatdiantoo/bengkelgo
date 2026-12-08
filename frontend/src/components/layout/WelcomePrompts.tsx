@@ -151,7 +151,7 @@ export function WelcomePrompts() {
           >
             Oke
           </button>
-          <span aria-hidden className="absolute -bottom-[7px] right-4 h-3.5 w-3.5 rotate-45 border-r border-b border-line bg-card sm:right-6" />
+          <span aria-hidden className="absolute -bottom-[0.4375rem] right-4 h-3.5 w-3.5 rotate-45 border-r border-b border-line bg-card sm:right-6" />
         </div>
       )}
     </>

@@ -147,7 +147,7 @@ export function MissingFields({ items, className }: { items: (MissingField | fal
   return (
     <div role="status" aria-live="polite" className={cx('rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-3 text-xs text-warning-ink', className)} data-testid="missing-fields">
       <p className="flex items-center gap-1.5 font-label font-bold">
-        <Icon name="checklist" className="text-[18px]" /> Lengkapi dulu ({list.length}):
+        <Icon name="checklist" className="text-[1.125rem]" /> Lengkapi dulu ({list.length}):
       </p>
       <ul className="mt-2 flex flex-wrap gap-1.5">
         {list.map((f) =>
@@ -236,7 +236,7 @@ export function Card({
 }) {
   return (
     <section id={id} className={cx('relative overflow-hidden rounded-2xl border border-line bg-card p-4 sm:p-5', className)}>
-      {accent && <span className={cx('absolute inset-x-0 top-0 h-[3px]', accent === 'primary' ? 'bg-primary' : accent === 'emergency' ? 'bg-emergency' : 'bg-success')} />}
+      {accent && <span className={cx('absolute inset-x-0 top-0 h-[0.1875rem]', accent === 'primary' ? 'bg-primary' : accent === 'emergency' ? 'bg-emergency' : 'bg-success')} />}
       {(title || actions) && (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="flex min-w-0 items-start gap-3">
@@ -269,7 +269,7 @@ const TONES: Record<Tone, { chip: string; dot: string; alert: string; icon: stri
 /** Status chip: uppercase Inter label with a dot indicator. */
 export function Badge({ tone = 'neutral', children, dot = true }: { tone?: Tone; children: ReactNode; dot?: boolean }) {
   return (
-    <span className={cx('inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-label text-[11px] font-bold tracking-[0.04em] whitespace-nowrap uppercase', TONES[tone].chip)}>
+    <span className={cx('inline-flex h-6 items-center gap-1.5 rounded-md px-2 font-label text-[0.6875rem] font-bold tracking-[0.04em] whitespace-nowrap uppercase', TONES[tone].chip)}>
       {dot && <span className={cx('h-1.5 w-1.5 rounded-full', TONES[tone].dot)} />}
       {children}
     </span>
@@ -425,7 +425,7 @@ export function SkeletonTimeline({ rows = 4, label }: { rows?: number; label?: s
     <SkeletonGroup label={label} className="relative flex flex-col gap-5 border-l border-line pl-5">
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="relative space-y-2">
-          <Skeleton className="absolute top-0.5 -left-[27px] h-3 w-3 rounded-full" />
+          <Skeleton className="absolute top-0.5 -left-[1.6875rem] h-3 w-3 rounded-full" />
           <Skeleton className={cx('h-4', i % 2 ? 'w-1/3' : 'w-2/5')} />
           <Skeleton className="h-3 w-1/4" />
         </div>
@@ -503,7 +503,7 @@ export function SkeletonDetail({ label = 'Memuat bengkel…' }: { label?: string
   return (
     <SkeletonGroup label={label} className="flex flex-col gap-6">
       <Skeleton className="h-16 w-full rounded-xl" />
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_23.75rem]">
         <div className="overflow-hidden rounded-xl border border-line bg-card shadow-sm">
           <Skeleton className="aspect-[16/9] w-full rounded-none sm:aspect-[21/8]" />
           <div className="space-y-3 p-5 sm:p-6">
@@ -547,7 +547,7 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <p className="mb-1 text-xs font-bold tracking-[0.04em] text-primary uppercase">{eyebrow}</p>}
-        <h1 className="text-[26px] leading-tight font-bold text-ink sm:text-display">{title}</h1>
+        <h1 className="text-[1.625rem] leading-tight font-bold text-ink sm:text-display">{title}</h1>
         {subtitle && <div className="mt-1.5 text-subtitle text-ink-2">{subtitle}</div>}
       </div>
       {actions}
@@ -649,7 +649,7 @@ export function InfoRow({ icon, label, children }: { icon?: string; label: strin
         </span>
       )}
       <div className="min-w-0">
-        <p className="font-label text-[11px] font-bold tracking-[0.04em] text-ink-3 uppercase">{label}</p>
+        <p className="font-label text-[0.6875rem] font-bold tracking-[0.04em] text-ink-3 uppercase">{label}</p>
         <div className="mt-0.5 font-semibold break-words text-ink">{children}</div>
       </div>
     </div>
@@ -674,7 +674,7 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
               {done ? <Icon name="check" /> : i + 1}
             </span>
             <span className="hidden min-w-0 sm:block">
-              <span className={cx('block font-label text-[10px] font-bold tracking-[0.06em] uppercase', active ? 'text-primary' : 'text-ink-3')}>
+              <span className={cx('block font-label text-[0.625rem] font-bold tracking-[0.06em] uppercase', active ? 'text-primary' : 'text-ink-3')}>
                 Langkah {i + 1}
                 {active && ' • Aktif'}
               </span>
@@ -696,7 +696,7 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
         <thead className="border-b border-line bg-canvas">
           <tr>
             {head.map((h, i) => (
-              <th key={i} className="px-4 py-3 font-label text-[11px] font-bold tracking-[0.04em] whitespace-nowrap text-ink-2 uppercase">
+              <th key={i} className="px-4 py-3 font-label text-[0.6875rem] font-bold tracking-[0.04em] whitespace-nowrap text-ink-2 uppercase">
                 {h}
               </th>
             ))}
@@ -880,7 +880,7 @@ export function Toaster() {
     };
   }, []);
   return (
-    <div className="pointer-events-none fixed top-4 right-4 z-[3000] flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
+    <div className="pointer-events-none fixed top-4 right-4 z-[3000] flex w-[min(92vw,23.75rem)] flex-col gap-2" aria-live="polite">
       {items.map((t) => (
         <div
           key={t.id}
@@ -914,7 +914,7 @@ export function CopyButton({ text, label = 'Salin', className }: { text: string;
       className={cx('inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-3 font-label text-xs font-semibold text-ink hover:bg-sky', className)}
       aria-label={`${label}: ${text}`}
     >
-      <Icon name={done ? 'check' : 'content_copy'} className="text-[16px]" /> {done ? 'Tersalin' : label}
+      <Icon name={done ? 'check' : 'content_copy'} className="text-[1rem]" /> {done ? 'Tersalin' : label}
     </button>
   );
 }

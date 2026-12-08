@@ -154,7 +154,7 @@ export default function WorkshopSearchPage() {
                     active ? 'border-primary bg-primary text-on-primary' : 'border-line bg-card text-ink-2 hover:border-line-strong hover:text-ink',
                   )}
                 >
-                  <Icon name={v.icon} className="text-[16px]" /> {v.label}
+                  <Icon name={v.icon} className="text-[1rem]" /> {v.label}
                 </button>
               );
             })}
@@ -235,20 +235,20 @@ function RadarSection({ workshops, origin }: { workshops: Workshop[]; origin: { 
           className="shadow-sm"
         />
         {top && (
-          <div className="absolute top-4 left-4 z-[500] w-[min(320px,calc(100%-2rem))] rounded-xl bg-card/95 p-4 shadow-lift backdrop-blur">
+          <div className="absolute top-4 left-4 z-[500] w-[min(20rem,calc(100%-2rem))] rounded-xl bg-card/95 p-4 shadow-lift backdrop-blur">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-md bg-emergency px-1.5 py-0.5 font-label text-[10px] font-bold text-white uppercase">{origin ? 'Terdekat terdeteksi' : 'Rekomendasi'}</span>
-              <span className="font-label text-[11px] text-ink-3">{regionOf(top.address)}</span>
+              <span className="rounded-md bg-emergency px-1.5 py-0.5 font-label text-[0.625rem] font-bold text-white uppercase">{origin ? 'Terdekat terdeteksi' : 'Rekomendasi'}</span>
+              <span className="font-label text-[0.6875rem] text-ink-3">{regionOf(top.address)}</span>
             </div>
             <p className="mt-2 font-bold text-ink">{top.name}</p>
             <p className="line-clamp-2 text-xs text-ink-2">{top.description || top.address}</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-lg bg-surface-low px-2.5 py-2">
-                <p className="font-label text-[10px] font-bold text-ink-3 uppercase">{origin ? 'Jarak' : 'Jam buka'}</p>
+                <p className="font-label text-[0.625rem] font-bold text-ink-3 uppercase">{origin ? 'Jarak' : 'Jam buka'}</p>
                 <p className="text-sm font-bold text-ink">{origin ? distance(top.distance_meters) : `${top.open_time}-${top.close_time}`}</p>
               </div>
               <div className="rounded-lg bg-surface-low px-2.5 py-2">
-                <p className="font-label text-[10px] font-bold text-ink-3 uppercase">Rating bengkel</p>
+                <p className="font-label text-[0.625rem] font-bold text-ink-3 uppercase">Rating bengkel</p>
                 <p className="text-sm font-bold text-ink">★ {top.avg_rating > 0 ? `${top.avg_rating.toFixed(1)} / 5.0` : 'Baru'}</p>
               </div>
             </div>

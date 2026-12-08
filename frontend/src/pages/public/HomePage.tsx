@@ -80,7 +80,7 @@ export default function HomePage() {
       {/* ---------------------------------------------- hero: what the service is, the two ways in, and search */}
       <section aria-labelledby="hero-title" className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
         <div>
-          <h1 id="hero-title" className="font-display text-[36px] leading-[1.08] text-ink sm:text-[48px] lg:text-[60px]">
+          <h1 id="hero-title" className="font-display text-[2.25rem] leading-[1.08] text-ink sm:text-[3rem] lg:text-[3.5rem]">
             Servis kendaraan tanpa antre lama, <span className="text-primary">bantuan saat mogok.</span>
           </h1>
           <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-2 sm:text-subtitle">
@@ -94,7 +94,7 @@ export default function HomePage() {
               Servis mobil
             </Link>
             <Link to="/emergency" className="inline-flex h-12 items-center justify-center gap-1.5 px-2 text-sm font-bold text-emergency-ink hover:underline">
-              <Icon name="e911_emergency" className="text-[20px]" /> Mogok? Kirim SOS
+              <Icon name="e911_emergency" className="text-[1.25rem]" /> Mogok? Kirim SOS
             </Link>
           </div>
           <form
@@ -122,10 +122,10 @@ export default function HomePage() {
             width={1600}
             height={1067}
             fetchPriority="high"
-            className="aspect-[4/3] w-full rounded-[28px] object-cover lg:aspect-[4/5]"
+            className="aspect-[4/3] w-full rounded-[1.75rem] object-cover lg:aspect-[4/5]"
           />
           {/* example ticket over the photo: shows what a booking gives you; the shadow lifts it off the picture */}
-          <div aria-hidden className="absolute bottom-0 left-4 w-[250px] rounded-2xl border border-line bg-card p-4 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.85)] lg:-bottom-6 lg:-left-8">
+          <div aria-hidden className="absolute bottom-0 left-4 w-[15.625rem] rounded-2xl border border-line bg-card p-4 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.85)] lg:-bottom-6 lg:-left-8">
             <p className="tabular-nums text-xs text-ink-2">Contoh tiket booking</p>
             <p className="mt-1.5 font-bold text-ink">Servis berkala mobil</p>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
@@ -153,7 +153,7 @@ export default function HomePage() {
             <GuidesScroll
               heading={
                 <div>
-                  <h2 id="cara-title" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+                  <h2 id="cara-title" className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.25rem]">
                     Satu aplikasi, <span className="text-primary">tiga kebutuhan.</span>
                   </h2>
                   <p className="mt-3 text-subtitle text-ink-2 max-lg:hidden">Gulir untuk melihat setiap panduan, atau pilih tabnya.</p>
@@ -224,7 +224,7 @@ export default function HomePage() {
         </section>
 
         {/* ---------------------------------------------- emergency help */}
-        <section aria-labelledby="sos-title" className="grid overflow-hidden rounded-[28px] border border-line bg-surface-low md:grid-cols-2">
+        <section aria-labelledby="sos-title" className="grid overflow-hidden rounded-[1.75rem] border border-line bg-surface-low md:grid-cols-2">
           <img
             src={photoDarurat}
             srcSet={`${photoDaruratSm} 640w, ${photoDarurat} 1600w`}
@@ -235,7 +235,7 @@ export default function HomePage() {
             className="h-60 w-full object-cover sm:h-72 md:h-full"
           />
           <div className="p-7 sm:p-10">
-            <h2 id="sos-title" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+            <h2 id="sos-title" className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.25rem]">
               Mogok di jalan? <span className="text-emergency-ink">Kirim SOS, tanpa akun.</span>
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-subtitle">
@@ -247,7 +247,7 @@ export default function HomePage() {
               <li className="py-3">Bayar lewat QRIS bengkel</li>
             </ul>
             <Link to="/emergency" className={cx(LANDING_BUTTON, DANGER, 'mt-8')}>
-              <Icon name="e911_emergency" className="text-[20px]" /> Minta bantuan darurat
+              <Icon name="e911_emergency" className="text-[1.25rem]" /> Minta bantuan darurat
             </Link>
           </div>
         </section>
@@ -263,7 +263,7 @@ export default function HomePage() {
             }
             description="Empat aturan yang dijalankan sistem di setiap pesanan."
           />
-          <RevealGroup className="grid gap-px overflow-hidden rounded-[28px] border border-line bg-line sm:grid-cols-2">
+          <RevealGroup className="grid gap-px overflow-hidden rounded-[1.75rem] border border-line bg-line sm:grid-cols-2">
             {ADVANTAGES.map((a) => (
               <RevealItem key={a.title} className="bg-canvas p-6 sm:p-8">
                 <h3 className="text-lg font-bold text-ink">{a.title}</h3>
@@ -288,9 +288,9 @@ export default function HomePage() {
         </section>
 
         {/* ---------------------------------------------- partner workshops */}
-        <section aria-labelledby="mitra-title" className="grid overflow-hidden rounded-[28px] border border-line bg-surface-low md:grid-cols-2">
+        <section aria-labelledby="mitra-title" className="grid overflow-hidden rounded-[1.75rem] border border-line bg-surface-low md:grid-cols-2">
           <div className="p-7 sm:p-10">
-            <h2 id="mitra-title" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+            <h2 id="mitra-title" className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.25rem]">
               Punya bengkel? <span className="text-primary">Antrean jadi lebih rapi.</span>
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-subtitle">
@@ -330,7 +330,7 @@ function LandingHeading({ id, title, description, action }: { id?: string; title
   return (
     <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="max-w-2xl">
-        <h2 id={id} className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+        <h2 id={id} className="font-display text-[1.75rem] leading-tight text-ink sm:text-[2.25rem]">
           {title}
         </h2>
         {description && <p className="mt-3 text-sm leading-relaxed text-ink-2 sm:text-subtitle">{description}</p>}
@@ -463,7 +463,7 @@ function PlatformNumbers() {
       <RevealGroup className="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-8 sm:grid-cols-3 lg:mt-20 lg:grid-cols-5">
         {items.map((i) => (
           <RevealItem key={i.label}>
-            <p className="text-[28px] leading-none font-bold text-ink tabular-nums">{i.value}</p>
+            <p className="text-[1.75rem] leading-none font-bold text-ink tabular-nums">{i.value}</p>
             <p className="mt-1.5 text-xs text-ink-2">{i.label}</p>
           </RevealItem>
         ))}
