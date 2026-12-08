@@ -23,7 +23,7 @@ const NOMINATIM_TIMEOUT_MS = 6_000;
 const PHOTON_TIMEOUT_MS = 9_000;
 const CACHE_TTL_MS = 15 * 60_000;
 const CACHE_MAX = 500; // bounded so the cache can never grow without limit
-const userAgent = () => `BengkelGo/1.0 (+${env.APP_URL})`;
+const userAgent = () => `RodaSiaga/1.0 (+${env.APP_URL})`;
 
 const cache = new Map<string, { at: number; places: Place[] }>();
 

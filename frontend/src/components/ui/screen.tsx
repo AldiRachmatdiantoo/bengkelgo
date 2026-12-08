@@ -3,7 +3,7 @@
 // action on the right.
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { cx, Icon, Spinner } from './index';
+import { BrandMark, cx, Icon, Spinner } from './index';
 
 /** Chevron from the Figma back button (icons/back.svg). */
 function BackChevron() {
@@ -40,8 +40,11 @@ export function ScreenTopBar({ back, onBack, backLabel = 'Kembali', action }: { 
           <BackChevron />
         </button>
       )}
-      <Link to="/" className="text-xl font-bold text-primary md:hidden">
-        v90s garage
+      <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink md:hidden">
+        <BrandMark className="h-7 w-7" />
+        <span>
+          Roda<span className="text-primary">Siaga</span>
+        </span>
       </Link>
       {action && <div className="ml-auto">{action}</div>}
     </div>
@@ -343,10 +346,10 @@ export function NoteBox({
 export function WorkshopArt({ className }: { className?: string }) {
   return (
     <svg aria-hidden className={cx('bg-art', className)} viewBox="0 0 394 102" preserveAspectRatio="xMidYMid slice" fill="none">
-      <path d="M22 94L111 25L181 80L259 33L362 89" stroke="#3E5847" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M22 94L111 25L181 80L259 33L362 89" stroke="var(--color-art-line)" strokeWidth="22" strokeLinecap="round" strokeLinejoin="round" />
       <path
         d="M92 70L187 22L263 57.8L289 70M263 57.8V93H114V59M147 91V61H233V91M162 70H217M162 79H217"
-        stroke="#BAF48F"
+        stroke="var(--color-primary)"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"

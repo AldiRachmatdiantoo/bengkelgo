@@ -1,5 +1,5 @@
 /**
- * Shared look of every customer email (booking, payment, cancellation, completion): BengkelGo header, greeting,
+ * Shared look of every customer email (booking, payment, cancellation, completion): RodaSiaga header, greeting,
  * an optional highlighted box, a details table, one main button, tips and a footer. Email clients ignore
  * <style> blocks and modern CSS, so the HTML is table-based with inline styles; every dynamic value is escaped.
  * A plain-text version is always produced alongside.
@@ -46,7 +46,7 @@ export function renderEmail(e: EmailContent) {
     ...(e.link ? [`${e.link.text}: ${e.link.url}`] : []),
     '',
     'Salam,',
-    'Tim BengkelGo',
+    'Tim RodaSiaga',
     '',
     e.footer,
   ].join('\n');
@@ -105,7 +105,7 @@ export function renderEmail(e: EmailContent) {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid ${LINE};border-radius:12px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
         <tr>
           <td style="background:${BRAND};border-radius:12px 12px 0 0;padding:18px 28px;">
-            <span style="color:#FFFFFF;font-size:20px;font-weight:800;letter-spacing:-0.3px;">BengkelGo</span>
+            <span style="color:#FFFFFF;font-size:20px;font-weight:800;letter-spacing:-0.3px;">RodaSiaga</span>
             <span style="color:#DDE3FF;font-size:12px;padding-left:8px;">${esc(e.tag)}</span>
           </td>
         </tr>
@@ -135,7 +135,7 @@ export function renderEmail(e: EmailContent) {
         </tr>${tips}
         <tr>
           <td style="padding:20px 28px 28px;">
-            <p style="margin:0;color:${NAVY};font-size:14px;">Salam,<br><strong>Tim BengkelGo</strong></p>
+            <p style="margin:0;color:${NAVY};font-size:14px;">Salam,<br><strong>Tim RodaSiaga</strong></p>
           </td>
         </tr>
         <tr>

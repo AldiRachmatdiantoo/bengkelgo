@@ -9,7 +9,7 @@ import { PlaceSearch } from '@/components/map/PlaceSearch';
 import { AddressHint } from '@/components/map/AddressHint';
 import { OrderCard, OrderStatusBadge, ProofVerifyPanel, ResponseCountdown } from '@/components/orders/OrderComponents';
 import { DateStrip, StarRow, friendlyDay, slotRange, vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
-import { Alert, Badge, Button, Card, EmptyState, Icon, Input, MissingFields, Modal, PageHeader, ProgressBar, Segmented, Select, StatCard, Stars, Table, Td, TextArea, cx, toast, SkeletonCards, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSlots, SkeletonTable } from '@/components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Icon, Input, MissingFields, Modal, PageHeader, ProgressBar, Segmented, Select, StarIcon, StatCard, Stars, Table, Td, TextArea, cx, toast, SkeletonCards, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSlots, SkeletonTable } from '@/components/ui';
 import { isIdPhone } from '@/utils/formChecks';
 import { ORDER_STATUS, WORKSHOP_STATUS, dateTime, distance, jakartaDate, longDate, rupiah } from '@/utils/format';
 import { NEGOTIABLE, customerRange, splitPriceRange } from '@/utils/priceRange';
@@ -276,7 +276,7 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
         return (
           <div key={s.time_slot} className={cx('grid gap-3 rounded-lg border p-3 sm:grid-cols-[150px_1fr_auto] sm:items-center', now ? 'border-primary/40 bg-sky/50' : 'border-line bg-card')}>
             <div>
-              <p className="flex items-center gap-2 font-mono text-sm font-bold text-ink">
+              <p className="flex items-center gap-2 tabular-nums text-sm font-bold text-ink">
                 {slotRange(s.time_slot)}
                 {now && <span className="rounded-md bg-primary px-1.5 py-0.5 font-label text-[10px] text-on-primary">KINI</span>}
               </p>
@@ -354,7 +354,7 @@ function ThroughputChart({ slots }: { slots: SlotAvailability[] }) {
           <p className="text-sm text-ink-2">Booking terisi dibanding kapasitas di setiap jam operasional hari ini.</p>
         </div>
         {peak && peak.current_booked > 0 && (
-          <span className="rounded-md bg-surface-low px-2 py-1 font-mono text-xs font-bold text-ink">Puncak: {slotRange(peak.time_slot)}</span>
+          <span className="rounded-md bg-surface-low px-2 py-1 tabular-nums text-xs font-bold text-ink">Puncak: {slotRange(peak.time_slot)}</span>
         )}
       </div>
       <div className="flex h-44 items-end gap-2">
@@ -367,7 +367,7 @@ function ThroughputChart({ slots }: { slots: SlotAvailability[] }) {
               <span className="relative w-full overflow-hidden rounded-t-md bg-surface-low" style={{ height: '75%' }}>
                 <span className={cx('absolute inset-x-0 bottom-0 rounded-t-md', now ? 'bg-primary' : 'bg-primary/45')} style={{ height: `${Math.max(pct, 3)}%` }} />
               </span>
-              <span className={cx('font-mono text-[10px]', now ? 'font-bold text-primary' : 'text-ink-3')}>
+              <span className={cx('tabular-nums text-[10px]', now ? 'font-bold text-primary' : 'text-ink-3')}>
                 {s.time_slot}
                 {now && ' (Kini)'}
               </span>
@@ -399,7 +399,7 @@ function TeamList({ mechanics, tasks }: { mechanics: Mechanic[]; tasks: Map<stri
             </div>
             <div className="text-right">
               <p className="inline-flex items-center gap-0.5 font-label text-xs font-bold text-ink">
-                <Icon name="star" filled className="text-[14px] text-warning" /> {m.avg_rating > 0 ? m.avg_rating.toFixed(2) : 'Baru'}
+                <StarIcon className="h-3.5 w-3.5 text-star" /> {m.avg_rating > 0 ? m.avg_rating.toFixed(2) : 'Baru'}
               </p>
               <p className={cx('font-label text-[11px] font-bold', task ? 'text-primary' : m.is_active ? 'text-success' : 'text-ink-3')}>{task ? 'Bertugas' : m.is_active ? 'Tersedia' : '-'}</p>
             </div>
@@ -430,7 +430,7 @@ function IncomingEmergency({ order }: { order: Order }) {
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-emergency px-2 py-0.5 font-label text-[11px] font-bold text-white uppercase">Emergency SOS · {distance(e?.distance_meters)}</span>
-            <span className="font-mono text-xs text-ink-2">#{order.order_number}</span>
+            <span className="tabular-nums text-xs text-ink-2">#{order.order_number}</span>
           </p>
           <p className="mt-1 inline-flex rounded-md bg-card px-2 py-0.5 font-label text-xs font-semibold text-emergency-ink">{p.text}</p>
           <p className="mt-1 ml-2 inline-flex rounded-md bg-card px-2 py-0.5 font-label text-xs font-semibold text-ink">Kisaran biaya: {customerRange(e) ?? NEGOTIABLE}</p>
@@ -463,7 +463,7 @@ function IncomingEmergency({ order }: { order: Order }) {
           <div className="flex items-center gap-2 rounded-lg bg-card px-4 py-3 shadow-sm">
             <Icon name="timer" className="text-emergency" />
             <div>
-              <p className="font-mono text-xl font-bold text-emergency-ink">
+              <p className="tabular-nums text-xl font-bold text-emergency-ink">
                 <ResponseCountdown deadline={e.response_deadline} />
               </p>
               <p className="font-label text-[10px] text-ink-3">Pengalihan otomatis aktif</p>

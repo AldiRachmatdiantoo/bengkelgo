@@ -136,7 +136,7 @@ export function renderBookingEmail(kind: BookingEmailKind, r: BookingEmailData, 
     link: { text: 'Petunjuk arah', url: mapsUrl },
     tips,
     footer:
-      'Email ini dikirim otomatis karena Anda memiliki booking di BengkelGo. Mohon tidak membalas email ini; ' +
+      'Email ini dikirim otomatis karena Anda memiliki booking di RodaSiaga. Mohon tidak membalas email ini; ' +
       (r.workshop_phone ? `hubungi bengkel di ${r.workshop_phone} bila ada pertanyaan.` : 'hubungi bengkel melalui halaman pesanan bila ada pertanyaan.'),
   });
 }

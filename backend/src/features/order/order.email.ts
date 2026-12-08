@@ -45,7 +45,7 @@ export function renderOrderEmail(kind: OrderEmailKind, r: OrderEmailData) {
   const orderUrl = appUrl(`/orders/${r.order_id}`);
   const searchUrl = appUrl('/workshops');
   const contact = r.workshop_phone ? `hubungi bengkel di ${r.workshop_phone} bila ada pertanyaan.` : 'hubungi bengkel melalui halaman pesanan bila ada pertanyaan.';
-  const footer = `Email ini dikirim otomatis karena Anda memiliki pesanan di BengkelGo. Mohon tidak membalas email ini; ${contact}`;
+  const footer = `Email ini dikirim otomatis karena Anda memiliki pesanan di RodaSiaga. Mohon tidak membalas email ini; ${contact}`;
   const base: [string, string][] = [
     ['Pesanan', what],
     ...(r.workshop_name ? ([['Bengkel', r.workshop_name]] as [string, string][]) : []),
@@ -105,11 +105,11 @@ export function renderOrderEmail(kind: OrderEmailKind, r: OrderEmailData) {
     case 'completed': {
       const paid = r.payment_status === 'VERIFIED';
       return renderEmail({
-        subject: `Pesanan selesai: ${r.workshop_name ?? 'BengkelGo'}`,
+        subject: `Pesanan selesai: ${r.workshop_name ?? 'RodaSiaga'}`,
         tag: 'Pesanan selesai',
         preheader: `Pesanan ${r.order_number} sudah selesai. Bagaimana pengalaman Anda?`,
         name: r.customer_name,
-        intro: `Pesanan Anda di ${r.workshop_name ?? 'bengkel'} sudah selesai dikerjakan. Terima kasih sudah memakai BengkelGo!`,
+        intro: `Pesanan Anda di ${r.workshop_name ?? 'bengkel'} sudah selesai dikerjakan. Terima kasih sudah memakai RodaSiaga!`,
         rows: [
           ...base,
           ...(r.total_amount > 0 ? ([['Total biaya', rupiah(r.total_amount)]] as [string, string][]) : []),

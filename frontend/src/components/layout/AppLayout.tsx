@@ -7,7 +7,7 @@ import { useAuth } from '@/services/auth/AuthProvider';
 import { adminApi, orderApi, ownerApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { Role, User } from '@/services/api/types';
-import { Icon, Toaster, cx, toast, Skeleton, SkeletonPage } from '@/components/ui';
+import { BrandMark, Icon, Toaster, cx, toast, Skeleton, SkeletonPage } from '@/components/ui';
 import { PageFade } from '@/components/ui/motion';
 import { useProtectedImage } from '@/hooks/useProtectedImage';
 import { NotificationProvider, useOptionalNotifications } from '@/services/notifications/NotificationCenter';
@@ -25,14 +25,12 @@ const PORTAL_HOME: Partial<Record<Role, { to: string; title: string }>> = {
 
 export function Brand({ suffix, sub, light, compact }: { suffix?: string; sub?: string; light?: boolean; compact?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5" role={compact ? 'img' : undefined} aria-label={compact ? `v90s garage${suffix ?? ''}` : undefined}>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-on-primary shadow-sm">
-        <Icon name="car_repair" filled />
-      </span>
+    <span className="flex items-center gap-2.5" role={compact ? 'img' : undefined} aria-label={compact ? `RodaSiaga${suffix ?? ''}` : undefined}>
+      <BrandMark className="h-9 w-9" />
       {/* compact: very narrow phones keep only the logo mark so the portal top bar fits in 375px */}
       <span className={cx('leading-none', compact && 'max-[400px]:hidden')}>
         <span className={cx('text-[18px] font-bold tracking-tight', light ? 'text-white' : 'text-ink')}>
-          v90s <span className={light ? 'text-sky' : 'text-primary'}>garage</span>
+          Roda<span className={light ? 'text-sky' : 'text-primary'}>Siaga</span>
           {suffix && <span className={light ? 'text-sky' : 'text-primary'}>{suffix}</span>}
         </span>
         {sub && <span className="mt-1 block font-label text-[10px] font-semibold tracking-[0.04em] text-ink-3 uppercase">{sub}</span>}
@@ -198,7 +196,7 @@ export function AppLayout() {
           </div>
         </div>
         <div className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:px-20">
-          <SkeletonPage label="Menyiapkan v90s garage…" />
+          <SkeletonPage label="Menyiapkan RodaSiaga…" />
         </div>
       </div>
     );
@@ -244,7 +242,7 @@ function PublicShell() {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className={cx('sticky top-0 z-[1000] bg-card shadow-header sm:bg-card/95 sm:backdrop-blur-xl', flow && 'hidden md:block')}>
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-20 sm:px-8 lg:px-20">
-          <Link to="/" aria-label="v90s garage beranda" className="shrink-0">
+          <Link to="/" aria-label="RodaSiaga beranda" className="shrink-0">
             <Brand />
           </Link>
           {/* Menu sits on the right, next to the account actions. */}
@@ -387,14 +385,14 @@ function PublicShell() {
               </span>
               <span className="min-w-0">
                 <span className="block font-label text-label-sm text-emergency-ink uppercase">Kendaraan mogok?</span>
-                <span className="block text-sm font-bold text-ink">Kirim SOS dari v90s garage</span>
+                <span className="block text-sm font-bold text-ink">Kirim SOS dari RodaSiaga</span>
               </span>
             </Link>
           </div>
           <FooterCol
             title="Layanan"
             links={[
-              ['Cara kerja v90s garage', '/#cara-kerja'],
+              ['Cara kerja RodaSiaga', '/#cara-kerja'],
               ['Booking servis terjadwal', '/workshops?tab=booking'],
               ['Cari bengkel terdekat', '/workshops?tab=cari'],
               ['Bantuan darurat (radius 5 km)', '/emergency'],
@@ -430,7 +428,7 @@ function PublicShell() {
               <Link to="/privasi" className="font-semibold text-ink-2 hover:text-primary hover:underline">
                 Kebijakan Privasi
               </Link>
-              <span>© {new Date().getFullYear()} v90s garage.</span>
+              <span>© {new Date().getFullYear()} RodaSiaga.</span>
             </span>
           </div>
         </div>

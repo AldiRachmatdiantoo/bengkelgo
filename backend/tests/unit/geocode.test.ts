@@ -32,7 +32,7 @@ describe('geocodeService.search', () => {
     const [url] = calls(fetchMock);
     expect(url).toContain('nominatim.openstreetmap.org/search');
     expect(url).toContain('countrycodes=id');
-    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toMatchObject({ 'User-Agent': expect.stringMatching(/^BengkelGo\//) });
+    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toMatchObject({ 'User-Agent': expect.stringMatching(/^RodaSiaga\//) });
 
     await geocodeService.search({ q: 'stasiun bogor', limit: 5 }); // same query, different case: cache hit
     expect(fetchMock).toHaveBeenCalledTimes(1);

@@ -21,7 +21,7 @@ function loadWith<T>(vars: Record<string, string>, load: () => T): T {
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('Gmail API mail transport', () => {
-  const vars = { GMAIL_CLIENT_ID: 'cid', GMAIL_CLIENT_SECRET: 'csecret', GMAIL_REFRESH_TOKEN: 'rtoken', MAIL_FROM: 'BengkelGo <sender@gmail.com>' };
+  const vars = { GMAIL_CLIENT_ID: 'cid', GMAIL_CLIENT_SECRET: 'csecret', GMAIL_REFRESH_TOKEN: 'rtoken', MAIL_FROM: 'RodaSiaga <sender@gmail.com>' };
   afterEach(() => jest.restoreAllMocks());
 
   it('refreshes an access token once, then sends a base64url MIME message', async () => {
@@ -45,7 +45,7 @@ describe('Gmail API mail transport', () => {
     expect(String(calls[0][1].body)).toContain('refresh_token=rtoken');
     expect((calls[1][1].headers as Record<string, string>).Authorization).toBe('Bearer at-1');
     const raw = Buffer.from(JSON.parse(String(calls[1][1].body)).raw, 'base64url').toString();
-    expect(raw).toMatch(/^From: BengkelGo <sender@gmail\.com>/m);
+    expect(raw).toMatch(/^From: RodaSiaga <sender@gmail\.com>/m);
     expect(raw).toMatch(/^To: budi@bengkelgo\.id/m);
     expect(raw).toMatch(/^Subject: Booking terkonfirmasi: Ganti Oli/m);
   });

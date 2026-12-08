@@ -118,7 +118,7 @@ export function useGeolocation() {
         open
         onClose={close}
         icon="my_location"
-        title="Izinkan v90s garage memakai lokasi Anda"
+        title="Izinkan RodaSiaga memakai lokasi Anda"
         actions={
           <>
             <Button variant="ghost" className="bg-surface-low" onClick={close}>
@@ -209,7 +209,7 @@ function InAppDialog({ onClose, onTryAnyway }: { onClose: () => void; onTryAnywa
       }
     >
       <p className="mt-2">
-        Anda membuka v90s garage dari dalam aplikasi (mis. WhatsApp atau Instagram). Browser bawaan aplikasi sering memblokir lokasi.
+        Anda membuka RodaSiaga dari dalam aplikasi (mis. WhatsApp atau Instagram). Browser bawaan aplikasi sering memblokir lokasi.
       </p>
       <p className="mt-3 text-sm">
         Ketuk menu <b>⋮</b> atau <b>…</b> lalu <b>Buka di browser</b>, atau salin link dan tempel di Chrome/Safari. Anda juga bisa menutup ini dan memilih lokasi di peta.

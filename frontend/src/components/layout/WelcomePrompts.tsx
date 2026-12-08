@@ -1,5 +1,5 @@
 // Shown on the landing page: first "Kendaraan Anda mogok sekarang?" (a shortcut into the SOS flow with the vehicle
-// type chosen), then, once that is closed, a one-time cookie notice. BengkelGo only sets the login cookie, which
+// type chosen), then, once that is closed, a one-time cookie notice. RodaSiaga only sets the login cookie, which
 // the site cannot work without, so the notice informs instead of offering a refusal that would do nothing.
 // Last, a one-time pointer to the floating SOS button (bottom right) saying what it is for.
 import { useEffect, useRef, useState } from 'react';
@@ -111,7 +111,7 @@ export function WelcomePrompts() {
           className="fixed right-[4.5rem] bottom-3 left-3 z-[960] rounded-xl border border-line bg-card p-4 shadow-float sm:right-auto sm:bottom-6 sm:left-6 sm:max-w-md"
         >
           <p className="flex items-center gap-2 text-sm font-bold text-ink">
-            <Icon name="cookie" className="text-primary" /> Cookie di v90s garage
+            <Icon name="cookie" className="text-primary" /> Cookie di RodaSiaga
           </p>
           <p className="mt-1.5 text-sm text-ink-2">
             Kami hanya memakai cookie yang dibutuhkan agar Anda tetap masuk. Tidak ada cookie iklan atau pelacak.{' '}

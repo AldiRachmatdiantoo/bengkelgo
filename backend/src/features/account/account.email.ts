@@ -17,16 +17,16 @@ export function emailChangeCodeEmail(to: string, name: string, code: string, min
     to,
     ...renderEmail({
       // The code stays out of the subject: subjects end up in server logs when a send fails.
-      subject: 'Kode untuk mengganti email BengkelGo',
+      subject: 'Kode untuk mengganti email RodaSiaga',
       tag: 'Ganti email',
       preheader: `Masukkan kode ini di halaman Akun Saya dalam ${minutes} menit.`,
       name,
-      intro: 'Anda meminta mengganti email akun BengkelGo ke alamat ini. Masukkan kode di bawah pada halaman Akun Saya.',
+      intro: 'Anda meminta mengganti email akun RodaSiaga ke alamat ini. Masukkan kode di bawah pada halaman Akun Saya.',
       highlight: { label: 'Kode verifikasi', title: code, subtitle: `Berlaku ${minutes} menit` },
       rows: [['Email baru', to]],
       button: { text: 'Buka Akun Saya', url: appUrl('/akun') },
       tips: ['Bukan Anda yang meminta? Abaikan email ini; email akun tidak akan berubah tanpa kode ini.'],
-      footer: 'Email ini dikirim otomatis karena ada permintaan ganti email untuk akun BengkelGo. Mohon tidak membalas email ini.',
+      footer: 'Email ini dikirim otomatis karena ada permintaan ganti email untuk akun RodaSiaga. Mohon tidak membalas email ini.',
     }),
   };
 }
@@ -36,17 +36,17 @@ export function emailChangedEmail(to: string, name: string, newEmail: string): M
   return {
     to,
     ...renderEmail({
-      subject: 'Email akun BengkelGo Anda sudah diganti',
+      subject: 'Email akun RodaSiaga Anda sudah diganti',
       tag: 'Keamanan akun',
-      preheader: 'Email akun BengkelGo Anda baru saja diganti.',
+      preheader: 'Email akun RodaSiaga Anda baru saja diganti.',
       name,
-      intro: 'Email akun BengkelGo Anda baru saja diganti. Mulai sekarang masuk dan semua pemberitahuan memakai email baru.',
+      intro: 'Email akun RodaSiaga Anda baru saja diganti. Mulai sekarang masuk dan semua pemberitahuan memakai email baru.',
       rows: [
         ['Email baru', maskEmail(newEmail)],
         ['Waktu', now()],
       ],
-      button: { text: 'Masuk ke BengkelGo', url: appUrl('/login') },
-      tips: ['Bukan Anda yang mengganti? Segera hubungi admin BengkelGo agar akun bisa diamankan.'],
+      button: { text: 'Masuk ke RodaSiaga', url: appUrl('/login') },
+      tips: ['Bukan Anda yang mengganti? Segera hubungi admin RodaSiaga agar akun bisa diamankan.'],
       footer: 'Email ini dikirim otomatis untuk menjaga keamanan akun Anda. Mohon tidak membalas email ini.',
     }),
   };
@@ -57,15 +57,15 @@ export function accountDeletedEmail(to: string, name: string): Mail {
   return {
     to,
     ...renderEmail({
-      subject: 'Akun BengkelGo Anda sudah dihapus',
+      subject: 'Akun RodaSiaga Anda sudah dihapus',
       tag: 'Akun dihapus',
-      preheader: 'Data pribadi Anda sudah dihapus dari BengkelGo.',
+      preheader: 'Data pribadi Anda sudah dihapus dari RodaSiaga.',
       name,
       intro:
-        'Sesuai permintaan Anda, akun BengkelGo sudah dihapus. Nama, email, nomor WhatsApp, foto, password, dan kendaraan tersimpan sudah dihapus. Riwayat pesanan tetap disimpan tanpa data diri Anda untuk catatan bengkel.',
+        'Sesuai permintaan Anda, akun RodaSiaga sudah dihapus. Nama, email, nomor WhatsApp, foto, password, dan kendaraan tersimpan sudah dihapus. Riwayat pesanan tetap disimpan tanpa data diri Anda untuk catatan bengkel.',
       rows: [['Waktu', now()]],
-      button: { text: 'Kunjungi BengkelGo', url: appUrl('/') },
-      tips: ['Anda bisa mendaftar lagi kapan saja dengan email yang sama.', 'Bukan Anda yang menghapus? Hubungi admin BengkelGo.'],
+      button: { text: 'Kunjungi RodaSiaga', url: appUrl('/') },
+      tips: ['Anda bisa mendaftar lagi kapan saja dengan email yang sama.', 'Bukan Anda yang menghapus? Hubungi admin RodaSiaga.'],
       footer: 'Email ini dikirim otomatis sebagai bukti penghapusan akun. Mohon tidak membalas email ini.',
     }),
   };

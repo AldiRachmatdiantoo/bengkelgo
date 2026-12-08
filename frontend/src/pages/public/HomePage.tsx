@@ -1,29 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { apiAsset, statsApi, workshopApi } from '@/services/api/endpoints';
+import { statsApi, workshopApi } from '@/services/api/endpoints';
 import { useAuth } from '@/services/auth/AuthProvider';
 import { WelcomePrompts } from '@/components/layout/WelcomePrompts';
 import type { Workshop } from '@/services/api/types';
-import { IllustrationTag, StarRow } from '@/components/workshop/WorkshopComponents';
-import { Icon, Segmented, cx, SkeletonList } from '@/components/ui';
-import { WorkshopArt } from '@/components/ui/screen';
-import { ScrollHero, type ScrollHeroSection } from '@/components/ui/landing-page';
-import photoServis from '@/assets/landing/servis.webp';
-import photoServisSm from '@/assets/landing/servis-sm.webp';
+import { StarRow, WorkshopFeatureCard } from '@/components/workshop/WorkshopComponents';
+import { Icon, cx, SkeletonCards } from '@/components/ui';
+import { ContinuousTabs } from '@/components/watermelon/continuous-tabs';
+import { SplitAccordion } from '@/components/watermelon/split-accordion';
+import { Reveal, RevealGroup, RevealItem } from '@/components/ui/motion';
+import { GuidesScroll, GUIDES_SCROLL_QUERY, type ScrollGuide } from '@/components/ui/guides-scroll';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import photoBengkel from '@/assets/landing/bengkel.webp';
 import photoBengkelSm from '@/assets/landing/bengkel-sm.webp';
 import photoDarurat from '@/assets/landing/darurat.webp';
 import photoDaruratSm from '@/assets/landing/darurat-sm.webp';
 import photoMitra from '@/assets/landing/mitra.webp';
 import photoMitraSm from '@/assets/landing/mitra-sm.webp';
-import { Reveal, RevealGroup, RevealItem } from '@/components/ui/motion';
 
 const ADVANTAGES = [
-  { icon: 'hourglass_disabled', tone: 'bg-primary', title: 'Jadwal tidak bentrok', text: 'Setiap jam punya batas jumlah pelanggan. Begitu Anda konfirmasi, jam itu langsung jadi milik Anda dan tidak bisa diambil orang lain.', foot: 'Diuji 100 pemesan sekaligus, tidak ada yang bentrok', footIcon: 'check_circle', footTone: 'text-primary' },
-  { icon: 'location_on', tone: 'bg-emergency', title: 'Bantuan darurat 5 km', text: 'Bengkel aktif terdekat yang punya mekanik siaga dihubungi lebih dulu. Jika tidak merespons dalam 2 menit, dialihkan otomatis.', foot: 'Pengalihan otomatis 2 menit', footIcon: 'bolt', footTone: 'text-emergency-ink' },
-  { icon: 'qr_code_2', tone: 'bg-success', title: 'Bayar ke QRIS bengkel', text: 'Bayar langsung ke QRIS milik bengkel, lalu unggah bukti. Bengkel memverifikasi dan status langsung terlihat di aplikasi.', foot: 'Setiap bukti bayar tercatat', footIcon: 'check_circle', footTone: 'text-success' },
-  { icon: 'shield', tone: 'bg-navy', title: 'Rating mekanik dari ulasan', text: 'Setiap ulasan pelanggan memperbarui rating mekanik. Rating ini ikut menentukan prioritas penugasan panggilan darurat.', foot: 'Berdasarkan ulasan asli', footIcon: 'verified', footTone: 'text-ink' },
+  { tone: 'bg-primary', title: 'Jadwal tidak bentrok', text: 'Setiap jam punya batas jumlah pelanggan. Begitu Anda konfirmasi, jam itu langsung jadi milik Anda dan tidak bisa diambil orang lain.', foot: 'Diuji 100 pemesan sekaligus, tidak ada yang bentrok', footTone: 'text-primary' },
+  { tone: 'bg-emergency', title: 'Bantuan darurat 5 km', text: 'Bengkel aktif terdekat yang punya mekanik siaga dihubungi lebih dulu. Jika tidak merespons dalam 2 menit, dialihkan otomatis.', foot: 'Pengalihan otomatis 2 menit', footTone: 'text-emergency-ink' },
+  { tone: 'bg-success', title: 'Bayar ke QRIS bengkel', text: 'Bayar langsung ke QRIS milik bengkel, lalu unggah bukti. Bengkel memverifikasi dan status langsung terlihat di aplikasi.', foot: 'Setiap bukti bayar tercatat', footTone: 'text-success' },
+  { tone: 'bg-navy', title: 'Rating mekanik dari ulasan', text: 'Setiap ulasan pelanggan memperbarui rating mekanik. Rating ini ikut menentukan prioritas penugasan panggilan darurat.', foot: 'Berdasarkan ulasan asli', footTone: 'text-ink' },
 ];
 
 const FAQ = [
@@ -52,16 +52,20 @@ const FAQ = [
 export default function HomePage() {
   const navigate = useNavigate();
   const { hash } = useLocation();
-  const howRef = useRef<HTMLElement>(null);
   const { user } = useAuth();
   const [q, setQ] = useState('');
-  // Verified list on the page, and real reviews for the testimonials section.
+  const [guide, setGuide] = useState<Guide>('booking');
+  // Verified list for the workshop cards, and real reviews for the testimonials section.
   const workshops = useQuery({ queryKey: ['workshops', {}], queryFn: () => workshopApi.list({}) });
+  const list = workshops.data ?? [];
+  const firstName = user?.name.split(' ')[0];
+  const g = GUIDES[guide];
+  const scrollGuide = useMediaQuery(GUIDES_SCROLL_QUERY);
+  const accent = guide === 'sos' ? 'text-emergency-ink' : 'text-primary';
 
   useEffect(() => {
     if (hash === '#cara-kerja') {
-      // Let the page lay out first, otherwise the smooth scroll stops short.
-      const t = setTimeout(() => howRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      const t = setTimeout(() => document.getElementById('cara-kerja')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
       return () => clearTimeout(t);
     }
     // Old links (/#booking, /#cari, /#sos) now live on the search page.
@@ -71,117 +75,264 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col">
-      {/* ------------------------------------------------ scroll photo hero */}
       <WelcomePrompts />
-      <ScrollHero sections={heroSections(user?.name.split(' ')[0])} />
 
-      {/* Everything below follows the hero sections: lime badge, big left-aligned heading, muted body,
-          translucent bordered cards on the canvas. No coloured bands or shadows. */}
-      <div className="flex flex-col gap-20 pt-16 pb-6 sm:gap-28 sm:pt-24">
+      {/* ---------------------------------------------- hero: what the service is, the two ways in, and search */}
+      <section aria-labelledby="hero-title" className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
+        <div>
+          <h1 id="hero-title" className="font-display text-[36px] leading-[1.08] text-ink sm:text-[48px] lg:text-[52px]">
+            Servis kendaraan tanpa antre lama, <span className="text-primary">bantuan saat mogok.</span>
+          </h1>
+          <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-2 sm:text-subtitle">
+            {firstName ? `Halo, ${firstName}. ` : ''}Booking jam servis di bengkel terverifikasi, atau minta mekanik datang saat kendaraan mogok di jalan.
+          </p>
+          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <Link to="/servis/motor" data-testid="hero-booking" className={cx(LANDING_BUTTON, PRIMARY)}>
+              Servis motor
+            </Link>
+            <Link to="/servis/mobil" className={cx(LANDING_BUTTON, SECONDARY)}>
+              Servis mobil
+            </Link>
+            <Link to="/emergency" className="inline-flex h-12 items-center justify-center gap-1.5 px-2 text-sm font-bold text-emergency-ink hover:underline">
+              <Icon name="e911_emergency" className="text-[20px]" /> Mogok? Kirim SOS
+            </Link>
+          </div>
+          <form
+            role="search"
+            className="mt-8 flex h-12 max-w-lg items-center gap-2 rounded-xl border border-line bg-card pr-1.5 pl-4 focus-within:border-primary"
+            onSubmit={(e) => {
+              e.preventDefault();
+              navigate(`/workshops?tab=cari${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`);
+            }}
+          >
+            <Icon name="search" className="text-ink-2" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama bengkel" aria-label="Cari bengkel" className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-2/70 focus:outline-none" />
+            <button type="submit" className="h-9 shrink-0 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark">
+              Cari
+            </button>
+          </form>
+        </div>
+
+        <figure className="relative pb-8 lg:pb-0">
+          <img
+            src={photoBengkel}
+            srcSet={`${photoBengkelSm} 640w, ${photoBengkel} 1600w`}
+            sizes="(min-width: 1024px) 440px, 100vw"
+            alt="Beberapa mobil sedang diservis di bengkel"
+            width={1600}
+            height={1067}
+            fetchPriority="high"
+            className="aspect-[4/3] w-full rounded-[28px] object-cover lg:aspect-[4/5]"
+          />
+          {/* example ticket over the photo: shows what a booking gives you; the shadow lifts it off the picture */}
+          <div aria-hidden className="absolute bottom-0 left-4 w-[250px] rounded-2xl border border-line bg-card p-4 shadow-[0_20px_40px_-18px_rgb(0_0_0/0.85)] lg:-bottom-6 lg:-left-8">
+            <p className="tabular-nums text-xs text-ink-2">Contoh tiket booking</p>
+            <p className="mt-1.5 font-bold text-ink">Servis berkala mobil</p>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="tabular-nums text-xs text-ink-2">Jadwal</dt>
+                <dd className="font-bold text-ink">Sabtu, 09.00</dd>
+              </div>
+              <div>
+                <dt className="tabular-nums text-xs text-ink-2">Status</dt>
+                <dd className="font-bold text-primary">
+                  Dikonfirmasi
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </figure>
+      </section>
+
+      <PlatformNumbers />
+
+      <div className="flex flex-col gap-24 pt-20 pb-6 sm:gap-28 sm:pt-24">
+        {/* ---------------------------------------------- how it works: one guide per need, four numbered steps */}
+        <section id="cara-kerja" aria-labelledby="cara-title" className="scroll-mt-24">
+          {scrollGuide ? (
+            <GuidesScroll
+              heading={
+                <div>
+                  <h2 id="cara-title" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+                    Satu aplikasi, <span className="text-primary">tiga kebutuhan.</span>
+                  </h2>
+                  <p className="mt-3 text-subtitle text-ink-2 max-lg:hidden">Gulir untuk melihat setiap panduan, atau pilih tabnya.</p>
+                </div>
+              }
+              guides={scrollGuides()}
+            />
+          ) : (
+            <>
+            <LandingHeading
+              id="cara-title"
+              title={
+                <>
+                  Satu aplikasi, <span className="text-primary">tiga kebutuhan.</span>
+                </>
+              }
+              description="Pilih kebutuhan Anda. Setiap panduan terdiri dari 4 langkah."
+            />
+            <div className="no-scrollbar -mx-4 overflow-x-auto px-4">
+              <ContinuousTabs label="Panduan" tabs={(Object.keys(GUIDES) as Guide[]).map((k) => ({ id: k, label: GUIDES[k].label }))} active={guide} onChange={setGuide} />
+            </div>
+            <p className="mt-4 max-w-2xl text-sm text-ink-2 sm:text-subtitle">{g.intro}</p>
+            <RevealGroup key={guide} as="ol" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {g.steps.map((s, i) => (
+                <RevealItem as="li" key={s.title} className="flex flex-col rounded-2xl border border-line bg-card p-5">
+                  <span className={cx('text-sm tabular-nums', accent)}>0{i + 1}</span>
+                  <h3 className="mt-3 text-subtitle font-bold text-ink">{s.title}</h3>
+                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-2">{s.text}</p>
+                  <p className="mt-4 border-t border-line pt-3 text-xs font-bold text-ink-3">{s.note}</p>
+                </RevealItem>
+              ))}
+            </RevealGroup>
+            <Link to={g.cta.to} className={cx(LANDING_BUTTON, 'mt-6', guide === 'sos' ? DANGER : guide === 'booking' ? PRIMARY : SECONDARY)}>
+              {g.cta.label}
+            </Link>
+            </>
+          )}
+        </section>
+
         {/* ---------------------------------------------- verified workshops */}
-        <section>
+        <section aria-labelledby="bengkel-title">
           <LandingHeading
-            badge="Bengkel terverifikasi"
-            title="Pilih dari bengkel yang sudah diperiksa"
+            id="bengkel-title"
+            title={
+              <>
+                Bengkel yang <span className="text-primary">sudah diperiksa.</span>
+              </>
+            }
             description="Data dan lokasi setiap bengkel dicek admin sebelum tampil di pencarian."
             action={
-              <Link to="/workshops?tab=cari" className={cx(LANDING_BUTTON, 'border border-line bg-card text-ink hover:border-primary/60 [&_.material-symbols-outlined]:text-primary')}>
-                Lihat semua <Icon name="arrow_forward" className="text-[18px]" />
+              <Link to="/workshops?tab=cari" className={cx(LANDING_BUTTON, SECONDARY)}>
+                Lihat semua bengkel
               </Link>
             }
           />
-          <Reveal once={false}>
-            <form
-              role="search"
-              className="flex h-12 max-w-xl items-center gap-2 rounded-full border border-line bg-card/80 pr-1.5 pl-4 backdrop-blur-sm focus-within:border-primary"
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigate(`/workshops?tab=cari${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`);
-              }}
-            >
-              <Icon name="search" className="text-ink-2" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama bengkel" aria-label="Cari bengkel" className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-2/70 focus:outline-none" />
-              <button type="submit" className="h-9 shrink-0 rounded-full bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark">
-                Cari
-              </button>
-            </form>
-          </Reveal>
           {workshops.isLoading ? (
-            <div className="mt-5">
-              <SkeletonList rows={3} label="Memuat bengkel…" />
-            </div>
+            <SkeletonCards media count={8} label="Memuat bengkel…" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4" />
           ) : (
-            <RevealGroup once={false} className="mt-5 grid gap-3 lg:grid-cols-2">
-              {(workshops.data ?? []).slice(0, 6).map((w) => (
-                <RevealItem key={w.id}>
-                  <WorkshopRow workshop={w} />
+            <RevealGroup className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {/* eight on desktop (two rows of four), four on phones so the section stays short */}
+              {list.slice(0, 8).map((w, i) => (
+                <RevealItem key={w.id} className={cx('flex [&>*]:w-full', i >= 4 && 'max-sm:hidden')}>
+                  <WorkshopFeatureCard workshop={w} />
                 </RevealItem>
               ))}
             </RevealGroup>
           )}
-          <PlatformNumbers />
         </section>
 
-        {/* ---------------------------------------------- how it works */}
-        <HowItWorks sectionRef={howRef} />
+        {/* ---------------------------------------------- emergency help */}
+        <section aria-labelledby="sos-title" className="grid overflow-hidden rounded-[28px] border border-line bg-surface-low md:grid-cols-2">
+          <img
+            src={photoDarurat}
+            srcSet={`${photoDaruratSm} 640w, ${photoDarurat} 1600w`}
+            sizes="(min-width: 768px) 500px, 100vw"
+            alt="Mekanik memperbaiki bagian bawah mobil"
+            loading="lazy"
+            decoding="async"
+            className="h-60 w-full object-cover sm:h-72 md:h-full"
+          />
+          <div className="p-7 sm:p-10">
+            <h2 id="sos-title" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+              Mogok di jalan? <span className="text-emergency-ink">Kirim SOS, tanpa akun.</span>
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-subtitle">
+              Tentukan lokasi lewat GPS atau peta, pilih masalahnya, lalu kirim. Bengkel aktif terdekat yang punya mekanik siaga dihubungi lebih dulu.
+            </p>
+            <ul className="mt-6 divide-y divide-line border-y border-line text-sm text-ink">
+              <li className="py-3">Cukup nama dan nomor WhatsApp</li>
+              <li className="py-3">Dialihkan otomatis setelah 2 menit</li>
+              <li className="py-3">Bayar lewat QRIS bengkel</li>
+            </ul>
+            <Link to="/emergency" className={cx(LANDING_BUTTON, DANGER, 'mt-8')}>
+              <Icon name="e911_emergency" className="text-[20px]" /> Minta bantuan darurat
+            </Link>
+          </div>
+        </section>
 
-        {/* ---------------------------------------------- advantages */}
-        <section data-testid="advantages">
-          <LandingHeading badge="Kenapa v90s garage" title="Aturan yang berlaku di semua bengkel mitra" description="Empat aturan yang dijalankan sistem di setiap pesanan." />
-          <RevealGroup once={false} className="grid gap-3 sm:grid-cols-2">
+        {/* ---------------------------------------------- the rules every order follows */}
+        <section data-testid="advantages" aria-labelledby="adv-title">
+          <LandingHeading
+            id="adv-title"
+            title={
+              <>
+                Aturan yang berlaku di <span className="text-primary">semua bengkel mitra.</span>
+              </>
+            }
+            description="Empat aturan yang dijalankan sistem di setiap pesanan."
+          />
+          <RevealGroup className="grid gap-px overflow-hidden rounded-[28px] border border-line bg-line sm:grid-cols-2">
             {ADVANTAGES.map((a) => (
-              <RevealItem key={a.title} className={cx(LANDING_CARD, 'flex items-start gap-4')}>
-                <span className={cx('shrink-0', a.tone === 'bg-emergency' ? 'text-emergency-ink' : 'text-primary')}>
-                  <Icon name={a.icon} />
-                </span>
-                <span className="min-w-0">
-                  <h3 className="text-subtitle font-bold text-ink">{a.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-2">{a.text}</p>
-                  <p className={cx('mt-3 flex items-center gap-1.5 text-xs font-bold', a.footTone)}>
-                    <Icon name={a.footIcon} className="text-[16px]" /> {a.foot}
-                  </p>
-                </span>
+              <RevealItem key={a.title} className="bg-canvas p-6 sm:p-8">
+                <h3 className="text-lg font-bold text-ink">{a.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{a.text}</p>
+                <p className={cx('mt-4 text-xs font-bold', a.footTone)}>
+                  {a.foot}
+                </p>
               </RevealItem>
             ))}
           </RevealGroup>
         </section>
 
         {/* ---------------------------------------------- real reviews */}
-        <ReviewsSection workshops={workshops.data ?? []} />
+        <ReviewsSection workshops={list} />
 
         {/* ---------------------------------------------- FAQ */}
-        <section>
-          <LandingHeading badge="FAQ" title="Pertanyaan yang sering diajukan" description="Cara kerja bantuan darurat, antrean, dan pembayaran." />
-          <RevealGroup once={false} className="flex max-w-3xl flex-col gap-3">
-            {FAQ.map((f) => (
-              <RevealItem key={f.q}>
-              <details className="group rounded-2xl border border-line bg-card/80 px-5 py-4 backdrop-blur-sm open:border-primary/40">
-                  <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-ink sm:text-subtitle [&::-webkit-details-marker]:hidden">
-                    {f.q}
-                    <Icon name="expand_more" className="shrink-0 text-primary transition group-open:rotate-180" />
-                  </summary>
-                  <p className="mt-3 text-sm leading-relaxed text-ink-2">{f.a}</p>
-              </details>
-              </RevealItem>
-            ))}
-          </RevealGroup>
+        <section aria-labelledby="faq-title" className="grid gap-8 md:grid-cols-[0.8fr_1.2fr] md:gap-12">
+          <LandingHeading id="faq-title" title="Pertanyaan yang sering diajukan" description="Cara kerja bantuan darurat, antrean, dan pembayaran." />
+          <Reveal>
+            <SplitAccordion items={FAQ.map((f, i) => ({ id: String(i), title: f.q, content: f.a }))} />
+          </Reveal>
+        </section>
+
+        {/* ---------------------------------------------- partner workshops */}
+        <section aria-labelledby="mitra-title" className="grid overflow-hidden rounded-[28px] border border-line bg-surface-low md:grid-cols-2">
+          <div className="p-7 sm:p-10">
+            <h2 id="mitra-title" className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+              Punya bengkel? <span className="text-primary">Antrean jadi lebih rapi.</span>
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-ink-2 sm:text-subtitle">
+              Atur kapasitas per jam, mekanik, panggilan darurat dalam radius 5 km, dan verifikasi pembayaran QRIS dari satu dashboard.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Link to="/register/workshop" className={cx(LANDING_BUTTON, PRIMARY)}>
+                Daftarkan bengkel
+              </Link>
+              <Link to="/login" className={cx(LANDING_BUTTON, SECONDARY)}>
+                Masuk portal mitra
+              </Link>
+            </div>
+          </div>
+          <img
+            src={photoMitra}
+            srcSet={`${photoMitraSm} 640w, ${photoMitra} 1600w`}
+            sizes="(min-width: 768px) 500px, 100vw"
+            alt="Mekanik berdiri di depan bengkel motor"
+            loading="lazy"
+            decoding="async"
+            className="h-60 w-full object-cover sm:h-72 md:h-full"
+          />
         </section>
       </div>
     </div>
   );
 }
 
-/** Same button and card shapes as the hero sections above (components/ui/landing-page.tsx). */
 const LANDING_BUTTON = 'inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-sm font-bold transition';
-const LANDING_CARD = 'rounded-2xl border border-line bg-card/80 p-5 backdrop-blur-sm';
+const PRIMARY = 'bg-primary text-on-primary hover:bg-primary-dark';
+const SECONDARY = 'border border-line bg-card text-ink hover:border-primary/60 [&_.material-symbols-outlined]:text-primary';
+const DANGER = 'bg-emergency text-white hover:brightness-110';
 
-/** Section heading in the hero sections' voice: lime badge, large heading, muted line, optional action on the right. */
-function LandingHeading({ badge, title, description, action }: { badge: string; title: string; description?: string; action?: React.ReactNode }) {
+/** Section heading: large title (the key words in the accent), muted line, optional action on the right. */
+function LandingHeading({ id, title, description, action }: { id?: string; title: React.ReactNode; description?: string; action?: React.ReactNode }) {
   return (
-    <Reveal once={false} className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
+    <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-8">
       <div className="max-w-2xl">
-        <p className="text-sm font-bold text-primary">{badge}</p>
-        <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-ink sm:text-[34px]">{title}</h2>
+        <h2 id={id} className="font-display text-[28px] leading-tight text-ink sm:text-[36px]">
+          {title}
+        </h2>
         {description && <p className="mt-3 text-sm leading-relaxed text-ink-2 sm:text-subtitle">{description}</p>}
       </div>
       {action}
@@ -189,180 +340,62 @@ function LandingHeading({ badge, title, description, action }: { badge: string; 
   );
 }
 
-/** The four sections of the landing hero, each with its own workshop photo; every claim here is something the app really does. */
-function heroSections(firstName?: string): ScrollHeroSection[] {
-  return [
-    {
-      id: 'mulai',
-      photo: { src: photoServis, srcSm: photoServisSm },
-      badge: 'Beranda',
-      title: `Halo${firstName ? `, ${firstName}` : ''}!`,
-      subtitle: 'Mau servis apa hari ini?',
-      description: 'Booking jam servis di bengkel terverifikasi tanpa antre lama, atau minta bantuan saat kendaraan mogok di jalan.',
-      actions: [
-        { label: 'Servis motor', to: '/servis/motor', variant: 'primary', icon: 'two_wheeler', testId: 'hero-booking' },
-        { label: 'Servis mobil', to: '/servis/mobil', variant: 'secondary', icon: 'directions_car' },
-      ],
-    },
-    {
-      id: 'bengkel',
-      photo: { src: photoBengkel, srcSm: photoBengkelSm },
-      badge: 'Bengkel terverifikasi',
-      title: 'Bengkel di sekitar Anda',
-      description: 'Setiap bengkel diperiksa admin sebelum tampil. Bandingkan rating, jam buka, dan sisa tempat di tiap jam sebelum berangkat.',
-      align: 'right',
-      actions: [{ label: 'Cari bengkel', to: '/workshops?tab=cari', variant: 'secondary', icon: 'search' }],
-    },
-    {
-      id: 'darurat',
-      photo: { src: photoDarurat, srcSm: photoDaruratSm },
-      badge: 'Bantuan darurat',
-      title: 'Mogok di jalan?',
-      subtitle: 'Bengkel dalam radius 5 km dihubungi otomatis',
-      description: 'Tentukan lokasi lewat GPS, pilih masalahnya, lalu kirim.',
-      features: [
-        { icon: 'person_off', title: 'Tanpa akun pun bisa', description: 'Cukup isi nama dan nomor WhatsApp.' },
-        { icon: 'timer', title: 'Dialihkan otomatis', description: 'Bengkel punya 2 menit untuk merespons, kalau tidak permintaan pindah ke bengkel berikutnya.' },
-        { icon: 'qr_code_2', title: 'Bayar lewat QRIS bengkel', description: 'Setelah selesai, scan QRIS dan unggah bukti bayar.' },
-      ],
-      actions: [{ label: 'Kirim SOS', to: '/emergency', variant: 'danger', icon: 'e911_emergency' }],
-    },
-    {
-      id: 'mitra',
-      photo: { src: photoMitra, srcSm: photoMitraSm },
-      badge: 'Untuk pemilik bengkel',
-      title: 'Punya bengkel?',
-      subtitle: 'Kelola antrean lebih rapi',
-      description: 'Atur kapasitas per jam, mekanik, panggilan darurat dalam radius 5 km, dan verifikasi pembayaran QRIS dari satu dashboard.',
-      align: 'center',
-      actions: [
-        { label: 'Daftarkan bengkel', to: '/register/workshop', variant: 'primary', icon: 'app_registration' },
-        { label: 'Masuk portal mitra', to: '/login', variant: 'secondary', icon: 'login' },
-      ],
-    },
-  ];
-}
+const GUIDE_PHOTOS: Record<Guide, { src: string; srcSm: string; alt: string }> = {
+  booking: { src: photoBengkel, srcSm: photoBengkelSm, alt: 'Beberapa mobil sedang diservis di bengkel' },
+  sos: { src: photoDarurat, srcSm: photoDaruratSm, alt: 'Mekanik memperbaiki bagian bawah mobil' },
+  mitra: { src: photoMitra, srcSm: photoMitraSm, alt: 'Mekanik berdiri di depan bengkel motor' },
+};
 
-/** Verified workshop row (Figma list): photo on the left, name, one-line description, rating. */
-function WorkshopRow({ workshop: w }: { workshop: Workshop }) {
-  return (
-    <Link to={`/workshops/${w.id}`} className="flex min-h-[76px] items-stretch overflow-hidden rounded-2xl border border-line bg-card/80 backdrop-blur-sm transition hover:border-primary/60">
-      <span className="relative w-28 shrink-0 overflow-hidden bg-art sm:w-32">
-        {w.cover_photo_url ? (
-          <>
-            <img src={apiAsset(`${w.cover_photo_url}?size=sm`)!} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-            {w.cover_is_illustration && <IllustrationTag />}
-          </>
-        ) : (
-          <WorkshopArt className="absolute inset-0 h-full w-full" />
-        )}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col justify-center px-3.5 py-2.5">
-        <span className="truncate text-subtitle font-bold text-ink">{w.name}</span>
-        <span className="truncate text-xs text-ink-2">{w.description || w.address}</span>
-        <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-ink">
-          <Icon name="star" filled className="text-[14px] text-star" />
-          {w.avg_rating > 0 ? `${w.avg_rating.toFixed(1)}/5` : 'Belum ada ulasan'}
-        </span>
-      </span>
-    </Link>
-  );
+function scrollGuides(): ScrollGuide[] {
+  return (Object.keys(GUIDES) as Guide[]).map((k) => ({
+    id: k,
+    label: GUIDES[k].label,
+    intro: GUIDES[k].intro,
+    steps: GUIDES[k].steps,
+    cta: { ...GUIDES[k].cta, className: k === 'sos' ? DANGER : k === 'booking' ? PRIMARY : SECONDARY },
+    photo: GUIDE_PHOTOS[k],
+    accent: k === 'sos' ? 'text-emergency-ink' : 'text-primary',
+  }));
 }
 
 type Guide = 'booking' | 'sos' | 'mitra';
-type Step = { icon: string; title: string; text: string; note: string };
+type Step = { title: string; text: string; note: string };
 
-const GUIDES: Record<Guide, { label: string; icon: string; tone: string; intro: string; steps: Step[]; cta: { label: string; to: string; icon: string } }> = {
+const GUIDES: Record<Guide, { label: string; intro: string; steps: Step[]; cta: { label: string; to: string } }> = {
   booking: {
     label: 'Booking servis',
-    icon: 'calendar_month',
-    tone: 'bg-primary text-on-primary',
     intro: 'Untuk servis rutin tanpa antre lama. Pilih jam kedatangan, datang sesuai jadwal.',
     steps: [
-      { icon: 'storefront', title: 'Cari bengkel', text: 'Pilih Servis motor atau Servis mobil, atau cari nama bengkel terdekat dengan GPS. Bandingkan rating, jam buka, dan jenis kendaraan yang dilayani.', note: 'Halaman Servis & Cari bengkel' },
-      { icon: 'event_available', title: 'Pilih paket & jadwal', text: 'Pilih paket servis, tanggal, lalu jam kedatangan. Sisa tempat tampil di setiap jam; jika penuh, Anda masuk daftar tunggu otomatis.', note: 'Halaman detail bengkel' },
-      { icon: 'qr_code_2', title: 'Konfirmasi & bayar QRIS', text: 'Masuk atau daftar akun, tekan konfirmasi untuk mendapat nomor antrean. Lalu scan QRIS bengkel dan unggah bukti bayar.', note: 'Halaman Pembayaran' },
-      { icon: 'confirmation_number', title: 'Datang & servis', text: 'Tunjukkan kode QR atau nomor pesanan ke petugas bengkel. Setelah selesai, beri ulasan untuk mekanik.', note: 'Menu “Pesanan saya”' },
+      { title: 'Cari bengkel', text: 'Pilih Servis motor atau Servis mobil, atau cari nama bengkel terdekat dengan GPS. Bandingkan rating, jam buka, dan jenis kendaraan yang dilayani.', note: 'Halaman Servis & Cari bengkel' },
+      { title: 'Pilih paket & jadwal', text: 'Pilih paket servis, tanggal, lalu jam kedatangan. Sisa tempat tampil di setiap jam; jika penuh, Anda masuk daftar tunggu otomatis.', note: 'Halaman detail bengkel' },
+      { title: 'Konfirmasi & bayar QRIS', text: 'Masuk atau daftar akun, tekan konfirmasi untuk mendapat nomor antrean. Lalu scan QRIS bengkel dan unggah bukti bayar.', note: 'Halaman Pembayaran' },
+      { title: 'Datang & servis', text: 'Tunjukkan kode QR atau nomor pesanan ke petugas bengkel. Setelah selesai, beri ulasan untuk mekanik.', note: 'Menu “Pesanan saya”' },
     ],
-    cta: { label: 'Mulai booking', to: '/workshops?tab=booking', icon: 'calendar_month' },
+    cta: { label: 'Mulai booking', to: '/workshops?tab=booking' },
   },
   sos: {
     label: 'Bantuan darurat',
-    icon: 'e911_emergency',
-    tone: 'bg-emergency text-white',
     intro: 'Untuk kendaraan yang mogok di jalan. Bisa dipakai tanpa akun.',
     steps: [
-      { icon: 'e911_emergency', title: 'Tekan SOS', text: 'Tekan tombol bulat oranye “SOS” di kanan bawah layar. Belum punya akun? Cukup isi nama dan nomor WhatsApp, Anda masuk sebagai tamu.', note: 'Tombol SOS di kanan bawah' },
-      { icon: 'my_location', title: 'Tentukan lokasi & kendala', text: 'Gunakan GPS atau klik titik di peta, lalu pilih masalahnya: aki, ban, mesin mogok, atau kehabisan bensin.', note: 'Halaman Bantuan darurat' },
-      { icon: 'radar', title: 'Bengkel terdekat dihubungi', text: 'Kami mencari bengkel aktif dalam radius 5 km. Bengkel punya 2 menit untuk merespons; jika tidak, otomatis dialihkan ke bengkel berikutnya.', note: 'Otomatis, tanpa perlu menelepon' },
-      { icon: 'engineering', title: 'Mekanik datang', text: 'Pantau status secara langsung, hubungi mekanik lewat telepon atau WhatsApp. Setelah selesai, bayar via QRIS dan beri ulasan.', note: 'Halaman tracking SOS' },
+      { title: 'Tekan SOS', text: 'Tekan tombol bulat oranye “SOS” di kanan bawah layar. Belum punya akun? Cukup isi nama dan nomor WhatsApp, Anda masuk sebagai tamu.', note: 'Tombol SOS di kanan bawah' },
+      { title: 'Tentukan lokasi & kendala', text: 'Gunakan GPS atau klik titik di peta, lalu pilih masalahnya: aki, ban, mesin mogok, atau kehabisan bensin.', note: 'Halaman Bantuan darurat' },
+      { title: 'Bengkel terdekat dihubungi', text: 'Kami mencari bengkel aktif dalam radius 5 km. Bengkel punya 2 menit untuk merespons; jika tidak, otomatis dialihkan ke bengkel berikutnya.', note: 'Otomatis, tanpa perlu menelepon' },
+      { title: 'Mekanik datang', text: 'Pantau status secara langsung, hubungi mekanik lewat telepon atau WhatsApp. Setelah selesai, bayar via QRIS dan beri ulasan.', note: 'Halaman tracking SOS' },
     ],
-    cta: { label: 'Minta bantuan darurat', to: '/emergency', icon: 'e911_emergency' },
+    cta: { label: 'Minta bantuan darurat', to: '/emergency' },
   },
   mitra: {
     label: 'Untuk pemilik bengkel',
-    icon: 'handshake',
-    tone: 'bg-navy text-white',
     intro: 'Untuk UMKM bengkel yang ingin antrean lebih rapi dan dijangkau pelanggan baru.',
     steps: [
-      { icon: 'app_registration', title: 'Daftarkan bengkel', text: 'Isi data pemilik dan bengkel, jam buka, kapasitas booking per jam, lalu tandai lokasi bengkel di peta.', note: 'Menu Gabung mitra' },
-      { icon: 'verified', title: 'Diverifikasi admin', text: 'Admin memeriksa data bengkel. Setelah disetujui, bengkel tampil di pencarian dan bisa menerima panggilan darurat.', note: 'Status tampil di portal mitra' },
-      { icon: 'tune', title: 'Atur layanan & tim', text: 'Tambahkan layanan dan harga, daftarkan mekanik beserta keahliannya, atur kapasitas per jam, dan unggah QRIS bengkel.', note: 'Menu Pengaturan bengkel dan Teknisi' },
-      { icon: 'space_dashboard', title: 'Terima pesanan & SOS', text: 'Pantau antrean hari ini, terima panggilan darurat dalam 2 menit, kerjakan pesanan, dan verifikasi bukti bayar pelanggan.', note: 'Ringkasan di portal mitra' },
+      { title: 'Daftarkan bengkel', text: 'Isi data pemilik dan bengkel, jam buka, kapasitas booking per jam, lalu tandai lokasi bengkel di peta.', note: 'Menu Gabung mitra' },
+      { title: 'Diverifikasi admin', text: 'Admin memeriksa data bengkel. Setelah disetujui, bengkel tampil di pencarian dan bisa menerima panggilan darurat.', note: 'Status tampil di portal mitra' },
+      { title: 'Atur layanan & tim', text: 'Tambahkan layanan dan harga, daftarkan mekanik beserta keahliannya, atur kapasitas per jam, dan unggah QRIS bengkel.', note: 'Menu Pengaturan bengkel dan Teknisi' },
+      { title: 'Terima pesanan & SOS', text: 'Pantau antrean hari ini, terima panggilan darurat dalam 2 menit, kerjakan pesanan, dan verifikasi bukti bayar pelanggan.', note: 'Ringkasan di portal mitra' },
     ],
-    cta: { label: 'Daftarkan bengkel', to: '/register/workshop', icon: 'app_registration' },
+    cta: { label: 'Daftarkan bengkel', to: '/register/workshop' },
   },
 };
-
-/** Step-by-step guide for first-time visitors (requested by the team). */
-function HowItWorks({ sectionRef }: { sectionRef: React.RefObject<HTMLElement | null> }) {
-  const [guide, setGuide] = useState<Guide>('booking');
-  const g = GUIDES[guide];
-  return (
-    <section ref={sectionRef} id="cara-kerja" className="scroll-mt-24">
-      <LandingHeading badge="Cara kerja" title="Cara pakai v90s garage" description="Pilih kebutuhan Anda. Setiap panduan terdiri dari 4 langkah." />
-      <Reveal once={false} className="no-scrollbar max-w-full overflow-x-auto">
-        <Segmented
-          nowrap
-          label="Panduan"
-          value={guide}
-          onChange={setGuide}
-          options={(Object.keys(GUIDES) as Guide[]).map((k) => ({ value: k, label: GUIDES[k].label, icon: GUIDES[k].icon }))}
-        />
-      </Reveal>
-      <p className="mt-4 mb-5 max-w-2xl text-sm text-ink-2 sm:text-subtitle">{g.intro}</p>
-      {/* keyed by guide: switching tabs remounts the list so the new steps animate in (a once-only reveal would leave them hidden) */}
-      <RevealGroup key={guide} once={false} as="ol" className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        {g.steps.map((s, i) => (
-          <RevealItem as="li" key={s.title} className={cx(LANDING_CARD, 'flex flex-col')}>
-            <div className="flex items-center justify-between gap-3">
-              <span className={guide === 'sos' ? 'text-emergency-ink' : 'text-primary'}>
-                <Icon name={s.icon} />
-              </span>
-              <span className="text-xs font-bold text-ink-2">Langkah {i + 1}</span>
-            </div>
-            <h3 className="mt-4 text-subtitle font-bold text-ink">{s.title}</h3>
-            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-2">{s.text}</p>
-            <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-primary">
-              <Icon name="touch_app" className="text-[16px]" /> {s.note}
-            </p>
-          </RevealItem>
-        ))}
-      </RevealGroup>
-      <Reveal once={false} className="mt-6">
-        <Link
-          to={g.cta.to}
-          className={cx(
-            LANDING_BUTTON,
-            guide === 'sos' ? 'bg-emergency text-white hover:brightness-110' : guide === 'booking' ? 'bg-primary text-on-primary hover:bg-primary-dark' : 'border border-line bg-card text-ink hover:border-primary/60 [&_.material-symbols-outlined]:text-primary',
-          )}
-        >
-          <Icon name={g.cta.icon} className="text-[20px]" /> {g.cta.label}
-        </Link>
-      </Reveal>
-    </section>
-  );
-}
 
 /** Testimonials from real customer reviews of the best-rated workshops (nothing invented). */
 function ReviewsSection({ workshops }: { workshops: Workshop[] }) {
@@ -378,19 +411,18 @@ function ReviewsSection({ workshops }: { workshops: Workshop[] }) {
   return (
     <section data-testid="real-reviews">
       <LandingHeading
-        badge="Cerita pengendara"
         title="Ulasan dari pelanggan"
         action={
           <span className="flex items-center gap-2">
-            <StarRow rating={Math.round(avg)} className="[&_span]:text-[20px]" />
+            <StarRow rating={Math.round(avg)} className="[&_svg]:h-5 [&_svg]:w-5" />
             <span className="text-subtitle font-bold text-ink">{avg.toFixed(1)} / 5</span>
           </span>
         }
       />
-      <RevealGroup once={false} className="grid gap-3 md:grid-cols-3">
+      <RevealGroup className="grid gap-3 md:grid-cols-3">
         {reviews.map((r) => (
           <RevealItem key={r.id} className="flex">
-            <figure className={cx(LANDING_CARD, 'flex w-full flex-col gap-4')}>
+            <figure className={'flex w-full flex-col gap-4 rounded-2xl border border-line bg-card p-5'}>
               <StarRow rating={r.rating} />
               <blockquote className="flex-1 text-sm leading-relaxed text-ink">“{r.comment}”</blockquote>
               <figcaption className="flex items-center gap-3">
@@ -427,8 +459,8 @@ function PlatformNumbers() {
     s.avg_emergency_response_minutes != null ? { value: `${Number(s.avg_emergency_response_minutes).toLocaleString('id-ID')} mnt`, label: 'rata-rata bengkel merespons SOS' } : null,
   ].filter((x): x is { value: string; label: string } => !!x);
   return (
-    <div role="group" aria-label="v90s garage dalam angka" data-testid="platform-numbers">
-      <RevealGroup once={false} className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-line pt-6 sm:grid-cols-3 lg:grid-cols-5">
+    <div role="group" aria-label="RodaSiaga dalam angka" data-testid="platform-numbers">
+      <RevealGroup className="mt-14 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-8 sm:grid-cols-3 lg:mt-20 lg:grid-cols-5">
         {items.map((i) => (
           <RevealItem key={i.label}>
             <p className="text-[28px] leading-none font-bold text-ink tabular-nums">{i.value}</p>

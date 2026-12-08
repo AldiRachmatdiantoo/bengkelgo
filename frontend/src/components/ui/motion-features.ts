@@ -1,4 +1,5 @@
 // Loaded on demand by <LazyMotion> in main.tsx, so the animation engine is not part of the first download.
-import { domAnimation } from 'framer-motion';
+// domMax (not domAnimation): the landing's tabs and accordion use layout animations.
+import { domMax } from 'framer-motion';
 
-export default domAnimation;
+export default domMax;

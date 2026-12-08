@@ -177,6 +177,29 @@ Permintaan tim: beranda terasa sepi kalau pengunjung langsung disuguhi landing p
 
 Tes: `e2e/welcome-prompts.spec.ts` (urutan, posisi penunjuk di atas tombol SOS, fokus, Escape, aksesibilitas, jenis kendaraan terbawa ke SOS). Tes lain mulai sebagai pengunjung lama (`storageState` di `playwright.config.ts`) supaya tidak tertutup modal.
 
+## Redesign beranda dari 21st.dev (7 Des 2026, branch `redesign-21st`)
+
+Permintaan: redesain beranda mengikuti dua komponen 21st.dev (Floo landing scroll dan Daytake photo landing), dengan komponen Watermelon UI. Komponen tidak disalin apa adanya: merek, logo, foto, angka, dan nama kreator milik contoh itu tidak dipakai. Polanya dibangun ulang dengan isi v90s garage, tema gelap tetap. Ikon tetap Material Symbols (tidak menambah lucide) agar satu set ikon di seluruh aplikasi.
+
+| # | Bagian | Isi | Status |
+|---|---|---|---|
+| 1 | Hero statis dua kolom | Kiri: judul, penjelasan, tombol Servis motor, Servis mobil, dan SOS, plus kolom cari bengkel. Kanan: foto bengkel yang terang dengan contoh tiket booking (berlabel "Contoh"). Di bawahnya baris angka platform dari API. Menggantikan scroll story sepanjang 3000 px (8 Des: dinilai kurang profesional dibanding template bisnis seperti Weblium) | 🔧 di branch |
+| 2 | Cara kerja dengan scroll (pola Floo) | Section "Satu aplikasi, tiga kebutuhan" menempel di bawah header selama di-scroll. Tiap panduan (Booking servis, Bantuan darurat, Untuk pemilik bengkel) punya garis progres di tabnya, fotonya berganti, dan 4 langkahnya menyala satu per satu dengan kartu "Langkah X dari 4" di atas foto. Tab bisa diklik untuk melompat. Dibuat dengan CSS sticky + framer-motion useScroll (tanpa GSAP, scroll tetap normal). Desktop (lebar 1024px ke atas) memakai dua kolom, versi rapat bila tinggi jendela di bawah 760px; HP dan tablet memakai tumpukan foto, kartu langkah, dan tombol. Hanya layar setinggi kurang dari 520px (HP landscape) dan "kurangi gerakan" yang memakai tab Watermelon "Continuous Tabs" dan grid 4 langkah | 🔧 di branch |
+| 3 | Bengkel terverifikasi | 6 kartu bengkel asli (komponen kartu yang sama dengan halaman pencarian) dan tombol "Lihat semua bengkel". Menggantikan baris foto yang bergeser | 🔧 di branch |
+| 4 | Panel bantuan darurat | Foto dan teks berdampingan, tiga poin dan tombol "Minta bantuan darurat", tanpa animasi scroll | 🔧 di branch |
+| 5 | Empat aturan | Grid 2×2 dengan garis pemisah tipis, ikon dalam kotak | 🔧 di branch |
+| 6 | FAQ akordeon terbelah | Watermelon "Card Split Accordion" | 🔧 di branch |
+| 7 | Ajakan mitra | Panel teks dan foto bengkel motor berdampingan. Menggantikan mosaik foto 3D | 🔧 di branch |
+| 8 | Satu font: Inter | Seluruh situs memakai Inter (menggantikan Montserrat), judul tebal dengan spasi huruf rapat. Newsreader dan JetBrains Mono sempat dipakai lalu dihapus (8 Des) agar konsisten; ID, plat, dan jam memakai angka tabular Inter. Laporan cetak admin juga Inter. Dipasang lewat fontsource (satu origin) | 🔧 di branch |
+| 9 | Kartu bengkel gaya katalog di beranda | Pola kartu kursus yang simpel: foto 16:10 (label "Siaga SOS" di kiri atas, jenis kendaraan di kiri bawah), nama, rating dan jumlah ulasan, jam dan status Buka/Tutup, tombol penuh "Lihat jadwal". 4 kolom × 2 baris di desktop, 2 kolom × 2 baris di HP | 🔧 di branch |
+| 10 | Ikon dikurangi | Beranda tinggal 3 ikon: cari di kolom pencarian dan SOS di dua tombol darurat | 🔧 di branch |
+| 11 | Merah SOS baru | Semua merah (tombol SOS, tombol darurat, progres SOS, pin peta, cincin denyut) memakai #b7252c dari tim; teks putih di atasnya 6,3:1. Teks merah di latar gelap memakai tint #f0767c (5,8:1) karena #b7252c sendiri hanya 2,9:1 | 🔧 di branch |
+| 12 | Palet graphite + emerald | Setelah membandingkan Spotify, Gojek, dan Wise: permukaan gelap netral (#0e100f, kartu #181c1a) dengan sedikit sekali hijau, satu aksen emerald #27c46b menggantikan lime pastel #baf48f. Peta jadi abu-abu gelap netral, warna pin dan gambar garis bengkel ikut token. Kontras: aksen 7,5:1 di kartu, teks di atas aksen 8,3:1, ink-3 6,7:1 | 🔧 di branch |
+| 13 | Bintang rating SVG | Bintang ikon font (sudut membulat) diganti `StarIcon` SVG bersudut tajam seperti di Google Maps dan Airbnb, warna amber #f2b01e, ukuran mengikuti teks. Dipakai di kartu bengkel, detail bengkel, ulasan, rating mekanik, dan form beri ulasan. Bengkel tanpa ulasan tidak lagi menampilkan bintang kosong | 🔧 di branch |
+| 14 | Nama dan logo RodaSiaga | Nama "v90s garage" (frontend) dan "BengkelGo" (email backend, User-Agent geocode, data demo) diganti RodaSiaga. Logo: ban emerald terbuka di kanan atas dengan titik siaga merah SOS (`BrandMark`, file di `frontend/src/assets/brand/`), dipakai di header, login, top bar HP, dan favicon. Kunci localStorage `bengkelgo:*` sengaja tidak diubah agar pilihan pengguna tidak hilang | 🔧 di branch |
+
+Teknis: GSAP dan komponen scroll story dihapus lagi (8 Des). Animasi tinggal fade halus framer-motion saat section masuk layar, sekali saja; framer-motion `domMax` untuk tab dan akordeon. Tema gelap tetap.
+
 ## Foto bengkel demo (15 Nov 2026)
 
 Permintaan tim: semua bengkel punya foto, dan data demo diganti bengkel asli dari Google Maps Surabaya.

@@ -82,7 +82,7 @@ export function AdminSearchPage() {
               <ul className="divide-y divide-line">
                 {data.orders.map((o) => (
                   <li key={o.id} className="flex items-center justify-between gap-3 py-2">
-                    <Link to={`/orders/${o.id}`} className="font-mono text-sm font-bold text-primary hover:underline">
+                    <Link to={`/orders/${o.id}`} className="tabular-nums text-sm font-bold text-primary hover:underline">
                       {o.order_number}
                     </Link>
                     <span className="text-right text-xs text-ink-2">
@@ -96,7 +96,7 @@ export function AdminSearchPage() {
               <ul className="divide-y divide-line">
                 {data.payments.map((p) => (
                   <li key={p.order_id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-                    <Link to={`/orders/${p.order_id}`} className="font-mono font-bold text-primary hover:underline">
+                    <Link to={`/orders/${p.order_id}`} className="tabular-nums font-bold text-primary hover:underline">
                       {p.invoice_number ?? p.order_number}
                     </Link>
                     <span className="text-xs text-ink-2">{[p.payer_name, p.payer_reference && `Ref ${p.payer_reference}`].filter(Boolean).join(' · ')}</span>
@@ -271,17 +271,17 @@ export function AdminHealthPage() {
               <Card title="Versi" icon="info">
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                   <dt className="text-ink-3">API</dt>
-                  <dd className="font-mono text-ink">{h.version}</dd>
+                  <dd className="tabular-nums text-ink">{h.version}</dd>
                   <dt className="text-ink-3">Node.js</dt>
-                  <dd className="font-mono text-ink">{h.node}</dd>
+                  <dd className="tabular-nums text-ink">{h.node}</dd>
                   <dt className="text-ink-3">Berjalan</dt>
                   <dd className="text-ink">{Math.floor(h.uptime_seconds / 3600)} jam {Math.floor((h.uptime_seconds % 3600) / 60)} menit</dd>
                   <dt className="text-ink-3">Migrasi</dt>
-                  <dd className="font-mono text-xs text-ink">{h.migrations.join(', ')}</dd>
+                  <dd className="tabular-nums text-xs text-ink">{h.migrations.join(', ')}</dd>
                   {h.client_ip && (
                     <>
                       <dt className="text-ink-3">IP Anda menurut server</dt>
-                      <dd className="font-mono text-ink" data-testid="health-client-ip">{h.client_ip}</dd>
+                      <dd className="tabular-nums text-ink" data-testid="health-client-ip">{h.client_ip}</dd>
                     </>
                   )}
                   {h.proxy_headers &&
@@ -289,8 +289,8 @@ export function AdminHealthPage() {
                       .filter(([, v]) => v)
                       .map(([k, v]) => (
                         <Fragment key={k}>
-                          <dt className="text-ink-3 font-mono text-xs">{k}</dt>
-                          <dd className="font-mono text-xs text-ink break-all">{v}</dd>
+                          <dt className="text-ink-3 tabular-nums text-xs">{k}</dt>
+                          <dd className="tabular-nums text-xs text-ink break-all">{v}</dd>
                         </Fragment>
                       ))}
                 </dl>

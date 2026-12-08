@@ -64,7 +64,7 @@ export default function VehiclesPage() {
                   <p className="font-bold text-ink">{vehicleName(v)}</p>
                   <p className="font-label text-xs text-ink-3">{vehicleLabel(v.vehicle_type)}</p>
                 </div>
-                {v.plate && <span className="rounded-md bg-navy px-2 py-0.5 font-mono text-xs font-bold text-white">{v.plate}</span>}
+                {v.plate && <span className="rounded-md bg-navy px-2 py-0.5 tabular-nums text-xs font-bold text-white">{v.plate}</span>}
               </div>
               <div className="flex gap-2 border-t border-line pt-3">
                 <Button size="sm" variant="ghost" icon="edit" className="bg-surface-low" onClick={() => setEditing(v)}>

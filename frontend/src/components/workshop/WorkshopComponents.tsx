@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Mechanic, Review, Service, SlotAvailability, VehicleType, Workshop } from '@/services/api/types';
-import { Alert, EmptyState, Icon, Pagination, SkeletonCards, Stars, cx } from '@/components/ui';
+import { Alert, EmptyState, Icon, Pagination, SkeletonCards, StarIcon, Stars, cx } from '@/components/ui';
 import { dateTime, distance, jakartaDate, rupiah } from '@/utils/format';
 import { apiAsset } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
@@ -95,7 +95,7 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
           <h3 className="line-clamp-2 min-w-0 text-sm leading-snug font-bold text-ink sm:text-lg">{workshop.name}</h3>
           <span className="inline-flex shrink-0 items-center gap-0.5 self-start text-sm font-bold text-primary sm:text-subtitle" aria-label={workshop.avg_rating > 0 ? `Rating ${rating} dari 5` : 'Belum ada rating'}>
-            <Icon name="star" filled className="text-[14px] text-star sm:text-[16px]" />
+            <StarIcon className="h-3.5 w-3.5 text-star" />
             {rating}
           </span>
         </div>
@@ -121,6 +121,63 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
             {workshop.accepts_emergency && <span className="text-[11px] font-bold">SOS</span>}
           </span>
         </div>
+      </div>
+    </Link>
+  );
+}
+
+/**
+ * Landing workshop card, simple catalogue style: photo with what the workshop serves on it, name, rating with the
+ * review count, hours with the open state, and a full-width button. The whole card is one link; the "button" is
+ * a styled label so there is no control nested inside the link.
+ */
+export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
+  const hhmm = (t: string) => t.slice(0, 5).replace(':', '.');
+  const rated = workshop.avg_rating > 0;
+  return (
+    <Link
+      to={`/workshops/${workshop.id}`}
+      data-testid="workshop-card"
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    >
+      <div className="relative aspect-[16/10] overflow-hidden bg-art">
+        {workshop.cover_photo_url ? (
+          <img
+            src={apiAsset(`${workshop.cover_photo_url}?size=sm`)!}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+            data-testid="workshop-card-photo"
+          />
+        ) : (
+          <WorkshopArt className="absolute inset-0 h-full w-full" />
+        )}
+        {workshop.accepts_emergency && <span className="absolute top-2 left-2 rounded-md bg-emergency px-2 py-0.5 text-[11px] font-bold text-white">Siaga SOS</span>}
+        <span className="absolute bottom-2 left-2 rounded-md bg-card/95 px-2 py-0.5 text-[11px] font-semibold text-ink">{workshop.vehicle_types.map(vehicleLabel).join(' & ')}</span>
+        {workshop.cover_photo_url && workshop.cover_is_illustration && <IllustrationTag className="right-2 bottom-2" />}
+      </div>
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <h3 className="line-clamp-2 text-sm leading-snug font-bold text-ink sm:text-subtitle">{workshop.name}</h3>
+        <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-2">
+          {rated ? (
+            <>
+              <StarIcon className="h-3.5 w-3.5 text-star" />
+              <span className="font-bold text-ink">{workshop.avg_rating.toFixed(1).replace('.', ',')}</span> ({workshop.total_reviews} ulasan)
+            </>
+          ) : (
+            'Belum ada ulasan'
+          )}
+        </p>
+        <p className="mt-auto flex items-baseline justify-between gap-2 pt-3 text-xs">
+          <span className="text-ink-2 tabular-nums">
+            {hhmm(workshop.open_time)}-{hhmm(workshop.close_time)}
+          </span>
+          <span className={cx('font-bold', workshop.is_open ? 'text-primary' : 'text-ink-3')}>{workshop.is_open ? 'Buka' : 'Tutup'}</span>
+        </p>
+        <span className="mt-3 flex h-11 items-center justify-center rounded-lg bg-surface-high text-sm font-bold text-ink transition group-hover:bg-primary group-hover:text-on-primary">
+          Lihat jadwal
+        </span>
       </div>
     </Link>
   );
@@ -261,9 +318,9 @@ export function ReviewList({ reviews }: { reviews: Review[] }) {
 
 export function StarRow({ rating, className }: { rating: number; className?: string }) {
   return (
-    <span className={cx('flex text-warning', className)} role="img" aria-label={`${rating} dari 5 bintang`}>
+    <span className={cx('flex gap-0.5', className)} role="img" aria-label={`${rating} dari 5 bintang`}>
       {Array.from({ length: 5 }, (_, i) => (
-        <Icon key={i} name="star" filled={i < rating} className={cx('text-[16px]', i >= rating && 'text-line-strong')} />
+        <StarIcon key={i} className={cx('h-4 w-4', i < rating ? 'text-star' : 'text-line-strong')} />
       ))}
     </span>
   );
@@ -272,7 +329,7 @@ export function StarRow({ rating, className }: { rating: number; className?: str
 /** Marks a generic workshop picture (demo workshops) so nobody takes it for a photo of that workshop. */
 export function IllustrationTag({ className }: { className?: string }) {
   return (
-    <span className={cx('absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] leading-tight font-semibold text-white', className)} data-testid="photo-illustration">
+    <span className={cx('absolute rounded bg-black/75 px-1.5 py-0.5 text-[10px] leading-tight font-semibold text-white', className ?? 'bottom-1.5 left-1.5')} data-testid="photo-illustration">
       Foto ilustrasi
     </span>
   );

@@ -13,12 +13,12 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl py-6 sm:py-10">
       <p className="font-label text-label-sm text-primary uppercase">Kebijakan</p>
-      <h1 className="mt-2 text-headline-lg text-balance text-ink">Kebijakan Privasi v90s garage</h1>
+      <h1 className="mt-2 text-headline-lg text-balance text-ink">Kebijakan Privasi RodaSiaga</h1>
       <p className="mt-3 text-sm text-ink-3">Berlaku sejak 20 Oktober 2026 · Versi draf, akan disempurnakan</p>
 
       <div className="mt-8 space-y-8 text-[15px] leading-relaxed text-ink-2">
         <p>
-          v90s garage menghubungkan pengendara dengan bengkel UMKM untuk booking servis dan bantuan darurat di jalan. Halaman ini menjelaskan data apa yang kami
+          RodaSiaga menghubungkan pengendara dengan bengkel UMKM untuk booking servis dan bantuan darurat di jalan. Halaman ini menjelaskan data apa yang kami
           simpan, untuk apa, dengan siapa dibagikan, dan hak Anda atas data tersebut sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.
         </p>
 

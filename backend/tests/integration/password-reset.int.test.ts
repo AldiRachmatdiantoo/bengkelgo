@@ -30,7 +30,7 @@ describeDb('Password reset (integration)', () => {
   const forgot = (email: string) => request(app).post(`${API}/auth/password/forgot`).send({ email });
   /** The token from the last reset email's link. */
   const lastToken = () => {
-    const mail = send.mock.calls.map((c) => c[0]).filter((m) => m.subject === 'Buat password baru BengkelGo').pop();
+    const mail = send.mock.calls.map((c) => c[0]).filter((m) => m.subject === 'Buat password baru RodaSiaga').pop();
     return decodeURIComponent(/reset-password\?token=([^\s"&]+)/.exec(mail.text)![1]);
   };
   const login = (email: string, password: string) => request(app).post(`${API}/auth/login`).send({ email, password });
@@ -44,7 +44,7 @@ describeDb('Password reset (integration)', () => {
 
     await request(app).post(`${API}/auth/password/reset`).send({ token, password: 'Baru12345' }).expect(200);
     await settle();
-    expect(send.mock.calls.some((c) => c[0].subject === 'Password BengkelGo Anda sudah diganti')).toBe(true);
+    expect(send.mock.calls.some((c) => c[0].subject === 'Password RodaSiaga Anda sudah diganti')).toBe(true);
     expect((await login(u.email, 'Baru12345')).status).toBe(200);
     expect((await login(u.email, 'Lama12345')).status).toBe(401);
     expect((await request(app).post(`${API}/auth/refresh`).send({ refresh_token: u.refresh })).status).toBe(401);
@@ -71,7 +71,7 @@ describeDb('Password reset (integration)', () => {
 
     await forgot(u.email).expect(200);
     await settle();
-    expect(send.mock.calls.filter((c) => c[0].subject === 'Buat password baru BengkelGo')).toHaveLength(1);
+    expect(send.mock.calls.filter((c) => c[0].subject === 'Buat password baru RodaSiaga')).toHaveLength(1);
 
     await pool.query(`UPDATE password_resets SET expires_at = NOW() - interval '1 second'`);
     expect((await request(app).post(`${API}/auth/password/reset`).send({ token, password: 'Baru12345' })).body.error.code).toBe('RESET_TOKEN_INVALID');

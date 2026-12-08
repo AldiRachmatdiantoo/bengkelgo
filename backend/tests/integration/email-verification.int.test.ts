@@ -30,7 +30,7 @@ describeDb('Email verification (integration)', () => {
   };
   /** The code from the last verification email. */
   const lastCode = () => {
-    const mail = send.mock.calls.map((c) => c[0]).filter((m) => m.subject === 'Kode verifikasi email BengkelGo').pop();
+    const mail = send.mock.calls.map((c) => c[0]).filter((m) => m.subject === 'Kode verifikasi email RodaSiaga').pop();
     return /kode verifikasi email Anda: (\d{6})/i.exec(mail.text)![1];
   };
 

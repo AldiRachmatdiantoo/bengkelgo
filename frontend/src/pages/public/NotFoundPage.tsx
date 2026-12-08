@@ -14,7 +14,7 @@ export default function NotFoundPage() {
       <p className="mt-6 font-label text-label-sm text-primary uppercase">Halaman tidak ditemukan</p>
       <h1 className="mt-2 text-headline-lg text-ink">Sepertinya Anda salah belok</h1>
       <p className="mt-3 text-subtitle text-ink-2">
-        Alamat <code className="rounded bg-surface-low px-1.5 py-0.5 font-mono text-xs text-ink">{pathname}</code> tidak ada atau sudah dipindahkan. Pilih tujuan di bawah untuk melanjutkan.
+        Alamat <code className="rounded bg-surface-low px-1.5 py-0.5 tabular-nums text-xs text-ink">{pathname}</code> tidak ada atau sudah dipindahkan. Pilih tujuan di bawah untuk melanjutkan.
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/" className="inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-6 font-label text-sm font-bold text-on-primary shadow-sm hover:bg-primary-dark" data-testid="notfound-home">

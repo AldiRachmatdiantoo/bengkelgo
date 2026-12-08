@@ -22,7 +22,7 @@ import {
   slotRange,
   vehicleLabel,
 } from '@/components/workshop/WorkshopComponents';
-import { Alert, Icon, Input, MissingFields, TextArea, cx, SkeletonDetail, SkeletonList, SkeletonSlots } from '@/components/ui';
+import { Alert, Icon, Input, StarIcon, MissingFields, TextArea, cx, SkeletonDetail, SkeletonList, SkeletonSlots } from '@/components/ui';
 import { BottomBar, CarGlyph, ChoiceChip, NoteBox, ScreenAction, ScreenHeader, ScreenSection, VehicleCard, WorkshopArt } from '@/components/ui/screen';
 import { distance, jakartaDate, rupiah, vehicleName } from '@/utils/format';
 import { isIdPhone } from '@/utils/formChecks';
@@ -169,7 +169,7 @@ export default function WorkshopDetailPage() {
             <div className="flex items-start justify-between gap-3">
               <h2 className="min-w-0 text-lg font-bold break-words text-ink">{w.name}</h2>
               <span className="inline-flex shrink-0 items-center gap-1 text-subtitle font-bold text-primary" aria-label={w.avg_rating > 0 ? `Rating ${w.avg_rating.toFixed(1)} dari 5, ${w.total_reviews} ulasan` : 'Belum ada rating'}>
-                <Icon name="star" filled className="text-[16px] text-star" />
+                <StarIcon className="h-4 w-4 text-star" />
                 {w.avg_rating > 0 ? w.avg_rating.toFixed(1).replace('.', ',') : 'Baru'}
               </span>
             </div>

@@ -8,7 +8,7 @@ test('GPS: explanation before the browser prompt, unblock steps after a refusal'
   await page.goto('/emergency');
 
   await page.getByTestId('sos-gps').click();
-  await expect(page.getByRole('heading', { name: 'Izinkan v90s garage memakai lokasi Anda' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Izinkan RodaSiaga memakai lokasi Anda' })).toBeVisible();
   await page.getByTestId('geo-explain-continue').click();
 
   await expect(page.getByRole('heading', { name: 'Izin lokasi sedang diblokir' })).toBeVisible();
@@ -18,7 +18,7 @@ test('GPS: explanation before the browser prompt, unblock steps after a refusal'
 
   // The explanation is shown only once per browser.
   await page.getByTestId('sos-gps').click();
-  await expect(page.getByRole('heading', { name: 'Izinkan v90s garage memakai lokasi Anda' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Izinkan RodaSiaga memakai lokasi Anda' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Izin lokasi sedang diblokir' })).toBeVisible();
   await ctx.close();
 });

@@ -2,50 +2,52 @@
 @import "leaflet/dist/leaflet.css";
 
 /*
- * BengkelGo design tokens, taken from the Figma file (design/figma/SPEC.md). Dark only, by the team's decision
- * (14 Nov 2026): one lime accent on deep green-black surfaces, Montserrat throughout.
- * Contrast (WCAG AA): ink 14.9:1 and ink-2 8.9:1 on cards, accent 12.5:1 on cards, on-primary 13.2:1 on the
- * accent, white on the SOS orange 4.8:1, ink-3 >= 4.5:1 on every surface up to surface-high.
+ * RodaSiaga design tokens. Dark only, by the team's decision (14 Nov 2026). Palette revised 8 Des 2026 after
+ * comparing professional green brands (Spotify, Gojek, Wise): near-neutral graphite surfaces with only a trace of
+ * green, and one emerald accent (#27c46b) used for actions and key words; Inter throughout.
+ * Contrast (WCAG AA): ink-2 8.9:1 and ink-3 6.7:1 on cards, accent 7.5:1 on cards, on-primary 8.3:1 on the
+ * accent, white on the SOS red 6.3:1.
  * Names are kept from the earlier theme so every page picks the palette up: bg-primary is the accent fill (text
- * on it is text-on-primary), text-ink is body text, bg-navy is a deep green fill for white text.
+ * on it is text-on-primary), text-ink is body text, bg-navy is a deep fill for white text.
  */
 @theme {
-  --color-primary: #baf48f;
-  --color-primary-dark: #a6e07a;
-  --color-primary-container: #a6e07a;
-  --color-primary-bright: #d2f9b4;
-  --color-primary-fixed: #304132;
-  --color-on-primary: #142014;
-  --color-secondary: #a6e07a;
-  --color-navy: #304132;
-  --color-ink: #f5f8f3;
-  --color-sky: #202d22;
-  --color-canvas: #101310;
-  --color-card: #1c241d;
-  --color-surface-low: #181e18;
-  --color-surface: #263528;
-  --color-surface-high: #304132;
-  --color-art: #263d33;
-  --color-art-line: #3e5847;
-  /* SOS / emergency: Warm Safety Orange, white bold text on the fill; -ink is the readable shade on dark surfaces. */
-  --color-emergency: #d92d20;
-  --color-emergency-dark: #b42318;
-  --color-emergency-soft: #3d1a18;
-  --color-emergency-ink: #ff8a80;
-  --color-success: #baf48f;
-  --color-success-soft: #263c2b;
+  --color-primary: #27c46b;
+  --color-primary-dark: #1fa95b;
+  --color-primary-container: #1fa95b;
+  --color-primary-bright: #5fe39a;
+  --color-primary-fixed: #173d28;
+  --color-on-primary: #06140c;
+  --color-secondary: #1fa95b;
+  --color-navy: #1f2a24;
+  --color-ink: #f2f4f3;
+  --color-sky: #161a18;
+  --color-canvas: #0e100f;
+  --color-card: #181c1a;
+  --color-surface-low: #141716;
+  --color-surface: #1f2421;
+  --color-surface-high: #272d2a;
+  --color-art: #1d2723;
+  --color-art-line: #33443c;
+  /* SOS / emergency red (#b7252c, chosen by the team 8 Des 2026), white bold text on the fill (6.3:1).
+     -ink is a lighter tint of the same red for text on dark surfaces, where #b7252c itself only reaches 2.9:1. */
+  --color-emergency: #b7252c;
+  --color-emergency-dark: #951d23;
+  --color-emergency-soft: #3a1517;
+  --color-emergency-ink: #f0767c;
+  --color-success: #5fe39a;
+  --color-success-soft: #15301f;
   --color-warning: #ffd19b;
   --color-warning-soft: #382b1b;
   --color-warning-ink: #ffd19b;
   --color-warning-line: #7d5b32;
-  --color-line: #364438;
-  --color-line-strong: #4a5e4f;
-  --color-ink-2: #bac5ba;
-  --color-ink-3: #a7b2a7;
-  --color-star: #ffcb5c;
+  --color-line: #2a302d;
+  --color-line-strong: #3b4440;
+  --color-ink-2: #b4bcb8;
+  --color-ink-3: #9aa39e;
+  --color-star: #f2b01e;
 
-  --font-sans: "Montserrat", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-label: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-label: "Inter", ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale from the Figma screens: body 13-15px, section titles 19px, page titles 32px. */
   --text-xs: 0.75rem;
@@ -172,7 +174,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  box-shadow: 0 0 0 7px rgb(217 45 32 / 0.45);
+  box-shadow: 0 0 0 7px rgb(183 37 44 / 0.45);
   opacity: 0;
   pointer-events: none;
   animation: beacon-ring 1.8s ease-out infinite;
@@ -183,18 +185,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-beacon::after { animation: none; }
-}
-
-/* Section label beside the landing dot nav: shows, then fades out. */
-.animate-label-out { animation: label-out 2.4s ease forwards; }
-/* stays fully opaque (contrast), then slides a little and disappears instead of fading */
-@keyframes label-out {
-  0%, 85% { visibility: visible; transform: translateX(0) scale(1); }
-  100% { visibility: hidden; transform: translateX(0.5rem) scale(0.95); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-label-out { animation: none; }
-  .animate-label-out { visibility: hidden; }
 }
 
 /* Leaflet sits below the sticky header */
@@ -209,7 +199,7 @@
  * other panes and keep their own colours.
  */
 .leaflet-tile-pane {
-  filter: grayscale(1) invert(1) brightness(0.85) contrast(0.85) sepia(1) hue-rotate(55deg) saturate(1.4) brightness(0.8);
+  filter: grayscale(1) invert(1) brightness(0.88) contrast(0.88);
 }
 .leaflet-bar a,
 .leaflet-bar a:hover {
@@ -281,4 +271,21 @@
   [data-print-hide] {
     display: none !important;
   }
+}
+
+/* Large landing headings: Inter bold with tight tracking (one typeface across the site). */
+@utility font-display {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* Scroll guide (components/ui/guides-scroll.tsx): new copy fades up once when it appears. */
+.animate-guide-in { animation: guide-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes guide-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-guide-in { animation: none; }
 }

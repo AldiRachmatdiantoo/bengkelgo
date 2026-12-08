@@ -17,7 +17,7 @@ export default function RouteErrorPage() {
         <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-sky text-primary">
           <Icon name={staleBuild ? 'system_update' : 'error'} className="text-[40px]" />
         </span>
-        <h1 className="mt-6 text-headline-md text-balance text-ink">{staleBuild ? 'v90s garage baru saja diperbarui' : 'Halaman gagal dimuat'}</h1>
+        <h1 className="mt-6 text-headline-md text-balance text-ink">{staleBuild ? 'RodaSiaga baru saja diperbarui' : 'Halaman gagal dimuat'}</h1>
         <p className="mt-3 text-ink-2">
           {staleBuild
             ? 'Muat ulang halaman untuk memakai versi terbaru. Bila tetap muncul, periksa koneksi internet Anda.'
@@ -36,7 +36,7 @@ export default function RouteErrorPage() {
             <Icon name="home" /> Ke Beranda
           </a>
         </div>
-        {!staleBuild && <p className="mt-6 font-mono text-xs break-all text-ink-3">{message}</p>}
+        {!staleBuild && <p className="mt-6 tabular-nums text-xs break-all text-ink-3">{message}</p>}
       </div>
     </main>
   );

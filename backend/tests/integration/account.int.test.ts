@@ -31,7 +31,7 @@ describeDb('Account / profile (integration)', () => {
   };
   const login = (email: string, password: string) => request(app).post(`${API}/auth/login`).send({ email, password });
   const mails = (subject: string) => send.mock.calls.map((c) => c[0]).filter((m) => m.subject === subject);
-  const lastChangeCode = () => /Kode verifikasi\s*: (\d{6})/.exec(mails('Kode untuk mengganti email BengkelGo').pop().text)![1];
+  const lastChangeCode = () => /Kode verifikasi\s*: (\d{6})/.exec(mails('Kode untuk mengganti email RodaSiaga').pop().text)![1];
 
   it('GET /auth/me describes the account; name and WhatsApp number can be changed', async () => {
     const u = await register();
@@ -61,7 +61,7 @@ describeDb('Account / profile (integration)', () => {
     const ok = await request(app).put(`${API}/auth/me/password`).set(u.auth).set(cookie(u.refresh)).send({ current_password: 'Lama12345', new_password: 'Baru12345' }).expect(200);
     expect(ok.body.data.signed_out_devices).toBe(1);
     await settle();
-    expect(mails('Password BengkelGo Anda sudah diganti')).toHaveLength(1);
+    expect(mails('Password RodaSiaga Anda sudah diganti')).toHaveLength(1);
     expect((await login(u.email, 'Baru12345')).status).toBe(200);
     expect((await login(u.email, 'Lama12345')).status).toBe(401);
     expect((await request(app).post(`${API}/auth/refresh`).send({ refresh_token: other })).status).toBe(401);
@@ -74,7 +74,7 @@ describeDb('Account / profile (integration)', () => {
     const res = await request(app).put(`${API}/auth/me/password`).set(g.auth).send({ new_password: 'Pertama123' }).expect(200);
     expect(res.body.data.user.has_password).toBe(true);
     await settle();
-    expect(mails('Password BengkelGo Anda sudah dibuat')).toHaveLength(1);
+    expect(mails('Password RodaSiaga Anda sudah dibuat')).toHaveLength(1);
   });
 
   it('an account without a phone number (Google sign-up) adds one before booking or sending an SOS', async () => {
@@ -108,7 +108,7 @@ describeDb('Account / profile (integration)', () => {
     const newEmail = `sari.baru${seq}@mail.local`;
     expect((await ask({ email: newEmail.toUpperCase(), password: 'Lama12345' }).expect(200)).body.data).toEqual({ new_email: newEmail, expires_in_minutes: 15 });
     await settle();
-    expect(mails('Kode untuk mengganti email BengkelGo').pop().to).toBe(newEmail);
+    expect(mails('Kode untuk mengganti email RodaSiaga').pop().to).toBe(newEmail);
     expect((await ask({ email: newEmail, password: 'Lama12345' })).body.error.code).toBe('VERIFICATION_RESEND_TOO_SOON');
     expect((await request(app).get(`${API}/auth/me/email-change`).set(u.auth)).body.data.new_email).toBe(newEmail);
 
@@ -120,7 +120,7 @@ describeDb('Account / profile (integration)', () => {
     const done = await request(app).post(`${API}/auth/me/email-change/confirm`).set(u.auth).send({ code }).expect(200);
     expect(done.body.data.user).toMatchObject({ email: newEmail, email_verified: true }); // also confirms an unverified account
     await settle();
-    expect(mails('Email akun BengkelGo Anda sudah diganti').pop().to).toBe(u.email);
+    expect(mails('Email akun RodaSiaga Anda sudah diganti').pop().to).toBe(u.email);
     expect((await login(newEmail, 'Lama12345')).status).toBe(200);
     expect((await login(u.email, 'Lama12345')).status).toBe(401);
     expect((await request(app).get(`${API}/auth/me/email-change`).set(u.auth)).body.data).toBeNull();
@@ -200,7 +200,7 @@ describeDb('Account / profile (integration)', () => {
     expect((await request(app).post(`${API}/auth/me/delete`).set(u.auth).send({ confirm: 'HAPUS' })).body.error.code).toBe('PASSWORD_REQUIRED');
     await request(app).post(`${API}/auth/me/delete`).set(u.auth).send({ password: 'Lama12345' }).expect(200);
     await settle();
-    expect(mails('Akun BengkelGo Anda sudah dihapus').pop().to).toBe(u.email);
+    expect(mails('Akun RodaSiaga Anda sudah dihapus').pop().to).toBe(u.email);
 
     const row = (await pool.query('SELECT name, email, phone, password_hash, is_active, deleted_at FROM users WHERE id = $1', [u.id])).rows[0];
     expect(row).toMatchObject({ name: 'Pengguna dihapus', email: null, phone: null, password_hash: null, is_active: false });

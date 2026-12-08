@@ -2,7 +2,7 @@
 
 Background photos of the landing hero (`components/ui/landing-page.tsx`), copies of the demo workshop photos in
 `backend/assets/demo-photos`. Unsplash License: free to use, no attribution required. They show workshops in general,
-not a BengkelGo partner.
+not a RodaSiaga partner.
 
 | File | From | Source |
 |---|---|---|

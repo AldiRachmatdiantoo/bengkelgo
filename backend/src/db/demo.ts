@@ -133,7 +133,7 @@ async function addDemoData(password: string) {
       const w = await workshopRepository.create(client, {
         ownerId: owner.id,
         name: s.name,
-        description: `${s.about} Data contoh untuk demo BengkelGo.`,
+        description: `${s.about} Data contoh untuk demo RodaSiaga.`,
         address: s.address,
         phone: phone('0812', i + 1),
         latitude: s.lat,
@@ -200,7 +200,7 @@ async function addDemoData(password: string) {
 function writeAccounts(file: string, admin: string, password: string, accounts: ReturnType<typeof demoAccounts>) {
   const rows = accounts.map((a) => `| ${a.role} | ${a.name} | ${a.email} | ${a.workshop ?? '-'} |`);
   const text = [
-    '# Akun demo BengkelGo',
+    '# Akun demo RodaSiaga',
     '',
     `Dibuat ${new Date().toISOString()} di database \`${host}\`. File ini tidak masuk git; jangan dibagikan ke publik.`,
     '',

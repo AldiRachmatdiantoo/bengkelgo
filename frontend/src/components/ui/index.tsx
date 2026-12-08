@@ -558,10 +558,36 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
 export function Stars({ value, count }: { value: number; count?: number }) {
   return (
     <span className="inline-flex items-center gap-1 font-label text-sm font-semibold text-ink" role="img" aria-label={value > 0 ? `Rating ${value.toFixed(1)} dari 5` : 'Belum ada rating'}>
-      <Icon name="star" filled className="text-[18px] text-warning" />
+      <StarIcon className="h-4 w-4 text-star" />
       {value > 0 ? value.toFixed(1) : 'Baru'}
       {count != null && <span className="font-normal text-ink-3">({count})</span>}
     </span>
+  );
+}
+
+/**
+ * RodaSiaga logo mark: a tyre left open at the top right, where the red standby signal sits. Colours come from the
+ * theme tokens; sized by the caller with h-/w- classes. Source files: src/assets/brand/.
+ */
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 48 48" fill="none" className={cx('shrink-0', className)}>
+      <path d="M39.04 18.53A16 16 0 1 1 29.47 8.96" stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="24" cy="24" r="5.5" stroke="var(--color-primary)" strokeWidth="3.5" />
+      <circle cx="35.3" cy="12.7" r="4" fill="var(--color-emergency)" />
+    </svg>
+  );
+}
+
+/**
+ * Rating star: a sharp five-point star drawn as SVG (the icon font's star has soft, rounded points that look toy-like
+ * at small sizes). Sized by the caller with h-/w- classes, coloured with text-*.
+ */
+export function StarIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 20 20" fill="currentColor" className={cx('inline-block shrink-0', className)}>
+      <path d="M10 1.5l2.6 5.36 5.9.82-4.3 4.13 1.05 5.86L10 14.86 4.75 17.67 5.8 11.81 1.5 7.68l5.9-.82z" />
+    </svg>
   );
 }
 

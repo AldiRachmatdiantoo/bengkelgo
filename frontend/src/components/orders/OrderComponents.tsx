@@ -10,7 +10,7 @@ import { ACCEPT_IMAGES, fileSize } from '@/utils/imageUpload';
 import { PointsMap, directionsUrl } from '@/components/map/Maps';
 import { BottomBar, ScreenAction } from '@/components/ui/screen';
 import { DateStrip, SlotPicker, addMinutes, dotTime, shortDate, vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
-import { Alert, Badge, Button, Card, Icon, Input, MissingFields, Modal, QrCode, Select, TextArea, cx, toast, SkeletonSlots, SkeletonTimeline } from '@/components/ui';
+import { Alert, Badge, Button, Card, Icon, Input, StarIcon, MissingFields, Modal, QrCode, Select, TextArea, cx, toast, SkeletonSlots, SkeletonTimeline } from '@/components/ui';
 import { ORDER_STATUS, PAYMENT_STATUS, PROBLEM_CATEGORY, dateTime, distance, longDate, rupiah, vehicleName } from '@/utils/format';
 import { NEGOTIABLE, customerRange, emergencyPrice, splitPriceRange } from '@/utils/priceRange';
 
@@ -83,13 +83,13 @@ function icsFor(order: Order) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//v90s garage//Booking//ID',
+    'PRODID:-//RodaSiaga//Booking//ID',
     'BEGIN:VEVENT',
-    `UID:${order.id}@v90sgarage`,
+    `UID:${order.id}@rodasiaga`,
     `DTSTAMP:${f(new Date())}`,
     `DTSTART:${f(start)}`,
     `DTEND:${f(end)}`,
-    `SUMMARY:Servis ${b.service_name} di ${order.workshop?.name ?? 'v90s garage'}`,
+    `SUMMARY:Servis ${b.service_name} di ${order.workshop?.name ?? 'RodaSiaga'}`,
     `DESCRIPTION:No. pesanan ${order.order_number} · Antrean #${b.queue_number}`,
     `LOCATION:${(order.workshop?.address ?? '').replace(/[,;]/g, ' ')}`,
     'BEGIN:VALARM',
@@ -105,7 +105,7 @@ function icsFor(order: Order) {
 
 async function shareOrder(order: Order) {
   const url = window.location.href;
-  const title = `${order.order_number} · ${order.workshop?.name ?? 'v90s garage'}`;
+  const title = `${order.order_number} · ${order.workshop?.name ?? 'RodaSiaga'}`;
   try {
     if (navigator.share) await navigator.share({ title, url });
     else {
@@ -173,7 +173,7 @@ export function BookingPass({ order }: { order: Order }) {
           </p>
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-[#253627] px-4 py-3">
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-lg bg-surface-high px-4 py-3">
         <div className="min-w-0">
           <p className="text-xs text-ink-2">Jadwal servis</p>
           <p className="text-lg font-bold text-primary">
@@ -306,7 +306,7 @@ export function EmergencyHeader({ order }: { order: Order }) {
           </span>
         </h1>
         <p className="font-label text-xs text-ink-2">
-          ID Laporan: <b className="font-mono text-ink">{order.order_number}</b> • Waktu panggil: {timeOnly(order.created_at)} WIB
+          ID Laporan: <b className="tabular-nums text-ink">{order.order_number}</b> • Waktu panggil: {timeOnly(order.created_at)} WIB
           {e.routing_attempts > 1 && <> • Percobaan pengalihan ke-{e.routing_attempts}</>}
         </p>
       </div>
@@ -320,7 +320,7 @@ export function EmergencyHeader({ order }: { order: Order }) {
         </span>
         {countdown && (
           <span className="flex items-center gap-1.5 border-l border-line pl-3 font-label text-xs text-ink-2">
-            <Icon name="timer" className="text-warning" /> Batas respons bengkel: <b className="font-mono text-sm text-ink tabular-nums">{countdown}</b>
+            <Icon name="timer" className="text-warning" /> Batas respons bengkel: <b className=" text-sm text-ink tabular-nums">{countdown}</b>
           </span>
         )}
         {live && <span className="border-l border-line pl-3 font-label text-[11px] text-ink-3">Diperbarui otomatis setiap 5 detik</span>}
@@ -451,7 +451,7 @@ export function EmergencyTimeline({ order }: { order: Order }) {
                     {s.title}
                     {active && <span className="ml-2 rounded-md bg-primary px-1.5 py-0.5 font-label text-[10px] text-on-primary">Sedang berjalan</span>}
                   </p>
-                  {(done || active) && at && <span className="font-mono text-xs text-ink-3">{timeOnly(at)} WIB</span>}
+                  {(done || active) && at && <span className="tabular-nums text-xs text-ink-3">{timeOnly(at)} WIB</span>}
                   {!done && !active && <span className="font-label text-[11px] text-ink-3">Menunggu</span>}
                 </div>
                 <p className={cx('mt-0.5 text-xs', done || active ? 'text-ink-2' : 'text-ink-3')}>{s.text(order)}</p>
@@ -477,13 +477,13 @@ export function MechanicCard({ order }: { order: Order }) {
   return (
     <section className="rounded-xl border border-line bg-card px-4 py-3.5">
       <div className="flex items-center gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#3B553C] text-xs font-bold text-ink">{initials}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-high text-xs font-bold text-ink">{initials}</span>
         <p className="min-w-0 flex-1">
           <span className="block truncate text-subtitle font-bold text-ink">{m.name}</span>
           <span className="block text-xs text-ink-2">Mekanik {order.workshop?.name}</span>
         </p>
         <span className="inline-flex shrink-0 items-center gap-1 text-subtitle font-bold text-primary">
-          <Icon name="star" filled className="text-[16px] text-star" />
+          <StarIcon className="h-4 w-4 text-star" />
           {m.avg_rating > 0 ? m.avg_rating.toFixed(2).replace('.', ',') : 'Baru'}
         </span>
       </div>
@@ -521,7 +521,7 @@ export function EmergencyProblemCard({ order }: { order: Order }) {
         <h3 className="flex items-center gap-2 text-headline-sm text-ink">
           <Icon name={vehicleIcon(order.vehicle_type)} className="text-primary" /> Kendaraan &amp; Kendala
         </h3>
-        {order.vehicle_plate && <span className="rounded-md bg-navy px-2 py-0.5 font-mono text-xs font-bold text-white">{order.vehicle_plate}</span>}
+        {order.vehicle_plate && <span className="rounded-md bg-navy px-2 py-0.5 tabular-nums text-xs font-bold text-white">{order.vehicle_plate}</span>}
       </div>
       <dl className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between gap-3">
@@ -944,7 +944,7 @@ export function ReviewForm({ order }: { order: Order }) {
         <div className="flex gap-1" role="radiogroup" aria-label="Rating">
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} bintang`} onClick={() => setRating(n)} className="rounded-full p-1 transition hover:scale-110">
-              <Icon name="star" filled={n <= rating} className={cx('text-[36px]', n <= rating ? 'text-warning' : 'text-line-strong')} />
+              <StarIcon className={cx('h-9 w-9', n <= rating ? 'text-star' : 'text-line-strong')} />
             </button>
           ))}
         </div>
@@ -989,12 +989,12 @@ export function ProofVerifyPanel({ order, compact }: { order: Order; compact?: b
         <dl className="min-w-0 flex-1 space-y-1 text-sm">
           <div className="flex justify-between gap-2">
             <dt className="text-ink-3">{order.payment.invoice_number ? 'Invoice' : 'Pesanan'}</dt>
-            <dd className="font-mono text-xs font-bold text-ink">{order.payment.invoice_number ?? order.order_number}</dd>
+            <dd className="tabular-nums text-xs font-bold text-ink">{order.payment.invoice_number ?? order.order_number}</dd>
           </div>
           {order.payment.payer_reference && (
             <div className="flex justify-between gap-2">
               <dt className="text-ink-3">No. referensi</dt>
-              <dd className="font-mono text-xs font-bold text-ink" data-testid="proof-payer-reference">{order.payment.payer_reference}</dd>
+              <dd className="tabular-nums text-xs font-bold text-ink" data-testid="proof-payer-reference">{order.payment.payer_reference}</dd>
             </div>
           )}
           {order.payment.payer_name && (
@@ -1096,7 +1096,7 @@ export function OwnerOrderActions({ order }: { order: Order }) {
             <p className="mb-3 flex items-center gap-2 font-semibold text-emergency-ink">
               <Icon name="e911_emergency" filled /> Panggilan darurat menunggu respons Anda
               {order.emergency?.response_deadline && (
-                <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 font-mono text-sm text-emergency-ink">
+                <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-card px-2 py-0.5 tabular-nums text-sm text-emergency-ink">
                   <Icon name="timer" className="text-[16px]" /> <ResponseCountdown deadline={order.emergency.response_deadline} />
                 </span>
               )}
