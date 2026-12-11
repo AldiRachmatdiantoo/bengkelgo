@@ -1,3 +1,5 @@
+// BengkelGo CI/CD Pipeline — Express API + React Web + PostgreSQL/PostGIS + Redis
+// Dipicu otomatis melalui GitHub Webhook pada branch bengkelgo
 pipeline {
     agent any
 
