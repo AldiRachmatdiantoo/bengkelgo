@@ -518,7 +518,7 @@ export function ReviewList({ reviews }: { reviews: Review[] }) {
     <ul className="divide-y divide-line">
       {reviews.map((r) => (
         <li key={r.id} className="flex gap-3 py-4 first:pt-0 last:pb-0">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky font-semibold text-primary">{r.customer_name.charAt(0).toUpperCase()}</span>
+          <img src="/default-avatar.svg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span className="font-semibold text-ink">{r.customer_name}</span>

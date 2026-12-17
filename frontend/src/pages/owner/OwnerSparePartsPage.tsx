@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, m } from 'framer-motion';
-import { ownerApi, sparePartApi } from '@/services/api/endpoints';
+import { orderApi, ownerApi, sparePartApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
-import type { SparePart, SparePartCategory, SparePartTemplate, SparePartVehicleType } from '@/services/api/types';
+import type { Order, SparePart, SparePartCategory, SparePartTemplate, SparePartVehicleType } from '@/services/api/types';
+import { OrderStatusBadge } from '@/components/orders/OrderComponents';
 import { Alert, Badge, Button, EmptyState, Icon, Input, MissingFields, Modal, PageHeader, Pagination, Select, SkeletonList, cx, toast } from '@/components/ui';
-import { SPARE_PART_CATEGORY, SPARE_PART_VEHICLE_LABEL, WORKSHOP_STATUS, rupiah, sparePartDummyPhoto } from '@/utils/format';
+import { SPARE_PART_CATEGORY, SPARE_PART_VEHICLE_LABEL, WORKSHOP_STATUS, dateTime, rupiah, sparePartDummyPhoto } from '@/utils/format';
 
 const OWNER_PAGE_SIZE = 8;
 
@@ -28,7 +29,9 @@ export default function OwnerSparePartsPage() {
   const qc = useQueryClient();
   const ws = useQuery({ queryKey: ['my-workshop'], queryFn: ownerApi.me });
   const list = useQuery({ queryKey: ['owner-spare-parts'], queryFn: sparePartApi.mine });
+  const orders = useQuery({ queryKey: ['owner-orders', 'recent'], queryFn: () => orderApi.workshop({ limit: 100 }) });
 
+  const [tab, setTab] = useState<'catalog' | 'history'>('catalog');
   const [search, setSearch] = useState('');
   const [availFilter, setAvailFilter] = useState<AvailabilityFilter>('ALL');
   const [catFilter, setCatFilter] = useState<'' | SparePartCategory>('');
@@ -102,30 +105,86 @@ export default function OwnerSparePartsPage() {
   };
 
   const w = ws.data;
+  const catalogOrders = useMemo(
+    () => (orders.data ?? []).filter((o) => (o.spare_parts?.length ?? 0) > 0),
+    [orders.data],
+  );
+  const catalogSoldTotal = useMemo(
+    () =>
+      catalogOrders
+        .filter((o) => o.payment.status === 'VERIFIED')
+        .reduce((sum, o) => sum + (o.spare_parts ?? []).reduce((s, p) => s + p.price, 0), 0),
+    [catalogOrders],
+  );
+  const catalogItemsCount = useMemo(
+    () => catalogOrders.reduce((sum, o) => sum + (o.spare_parts?.length ?? 0), 0),
+    [catalogOrders],
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Katalog Mitra"
         title="Katalog Barang Bengkel"
-        subtitle="Tampilkan oli, aki, ban, dan spare part yang dijual di bengkel Anda. Pelanggan bisa langsung pesan sekalian pasang saat servis."
+        subtitle="Kelola oli, aki, ban, dan spare part bengkel Anda serta pantau riwayat pesanan katalog."
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button icon="library_add" onClick={() => setOpenTemplates(true)} data-testid="btn-open-templates">
-              + Ambil dari Daftar Umum
-            </Button>
-            <Button variant="secondary" icon="add_circle" onClick={() => setOpenManual(true)} data-testid="btn-open-manual">
-              + Tulis Barang Sendiri
-            </Button>
-          </div>
+          tab === 'catalog' ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button onClick={() => setOpenTemplates(true)} data-testid="btn-open-templates">
+                Ambil dari Daftar Umum
+              </Button>
+              <Button variant="secondary" onClick={() => setOpenManual(true)} data-testid="btn-open-manual">
+                Tulis Barang Sendiri
+              </Button>
+            </div>
+          ) : undefined
         }
       />
+
+      {/* Tab switcher: Daftar Barang vs Riwayat Pesanan Katalog */}
+      <div className="inline-flex w-fit gap-1 rounded-xl border border-line bg-card p-1" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'catalog'}
+          onClick={() => setTab('catalog')}
+          className={cx(
+            'rounded-lg px-4 py-2 text-sm font-bold transition',
+            tab === 'catalog' ? 'bg-primary text-on-primary' : 'text-ink-2 hover:text-ink',
+          )}
+        >
+          Daftar Barang ({parts.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'history'}
+          onClick={() => setTab('history')}
+          className={cx(
+            'rounded-lg px-4 py-2 text-sm font-bold transition',
+            tab === 'history' ? 'bg-primary text-on-primary' : 'text-ink-2 hover:text-ink',
+          )}
+        >
+          Riwayat Pesanan Katalog ({catalogOrders.length})
+        </button>
+      </div>
 
       {w && w.status !== 'APPROVED' && (
         <Alert tone={WORKSHOP_STATUS[w.status].tone}>
           Status bengkel: <b>{WORKSHOP_STATUS[w.status].label}</b>. Anda tetap bisa menyiapkan katalog barang sekarang; barang akan tampil ke pelanggan setelah bengkel aktif.
         </Alert>
       )}
+
+      {tab === 'history' ? (
+        <CatalogOrderHistorySection
+          orders={catalogOrders}
+          isLoading={orders.isLoading}
+          error={orders.error}
+          soldTotal={catalogSoldTotal}
+          itemsCount={catalogItemsCount}
+        />
+      ) : (
+      <>
 
       {/* Ringkasan super simpel */}
       <div className="grid gap-3 sm:grid-cols-3">
@@ -145,7 +204,7 @@ export default function OwnerSparePartsPage() {
             <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{outCount} barang</p>
           </div>
           <Link to="/katalog" className="mt-2 inline-flex items-center gap-1 font-label text-xs font-bold text-primary hover:underline">
-            Lihat di Katalog Publik <Icon name="open_in_new" className="text-[0.9rem]" />
+            Lihat di Katalog Publik →
           </Link>
         </div>
       </div>
@@ -264,6 +323,8 @@ export default function OwnerSparePartsPage() {
             onChange={goToPage}
           />
         </div>
+      )}
+      </>
       )}
 
       {/* Modal 1: Ambil dari Daftar Umum (Template Admin) */}
@@ -454,9 +515,9 @@ function OwnerSparePartRow({
                   type="button"
                   onClick={() => setEditingPrice(true)}
                   data-testid="quick-price-edit"
-                  className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-low px-2 py-0.5 text-xs font-semibold text-ink-2 transition hover:border-primary/40 hover:text-primary"
+                  className="inline-flex items-center rounded-md border border-line bg-surface-low px-2.5 py-0.5 text-xs font-semibold text-ink-2 transition hover:border-primary/40 hover:text-primary"
                 >
-                  <Icon name="edit" className="text-[0.875rem]" /> Ubah harga
+                  Ubah harga
                 </button>
               </>
             )}
@@ -479,19 +540,17 @@ function OwnerSparePartRow({
               : 'border-line-strong bg-surface-low text-ink-2 hover:bg-surface hover:text-ink',
           )}
         >
-          <span className={cx('h-2.5 w-2.5 rounded-full', part.is_available ? 'bg-success' : 'border-2 border-ink-3 bg-transparent')} />
+          <span className={cx('h-2 w-2 rounded-full', part.is_available ? 'bg-success' : 'border border-ink-3 bg-transparent')} />
           <span>{part.is_available ? 'Tersedia' : 'Habis'}</span>
-          <Icon name={part.is_available ? 'toggle_on' : 'toggle_off'} className="text-[1.5rem]" />
         </button>
 
         <div className="flex items-center gap-1">
-          <Button size="sm" variant="ghost" icon="tune" onClick={onEditDetail} aria-label={`Ubah detail ${part.name}`} title="Ubah nama & kategori">
+          <Button size="sm" variant="ghost" onClick={onEditDetail} aria-label={`Ubah detail ${part.name}`} title="Ubah nama & kategori">
             Edit
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            icon="delete"
             className="text-emergency-ink hover:bg-emergency-soft"
             onClick={onDelete}
             aria-label={`Hapus ${part.name}`}
@@ -890,5 +949,86 @@ function ManualSparePartModal({
         </button>
       </form>
     </Modal>
+  );
+}
+
+/** Clean, flat catalog order history for workshop owners (orders that include spare-part add-ons). */
+function CatalogOrderHistorySection({
+  orders,
+  isLoading,
+  error,
+  soldTotal,
+  itemsCount,
+}: {
+  orders: Order[];
+  isLoading: boolean;
+  error: unknown;
+  soldTotal: number;
+  itemsCount: number;
+}) {
+  if (isLoading) return <SkeletonList rows={4} />;
+  if (error) return <Alert tone="danger">{errorMessage(error)}</Alert>;
+
+  return (
+    <div className="flex flex-col gap-6" data-testid="owner-catalog-history">
+      {/* 3-column flat summary strip */}
+      <div className="grid grid-cols-1 divide-y divide-line border-y border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="py-4 sm:pr-5">
+          <p className="text-xs text-ink-2">Uang spare part lunas</p>
+          <p className="mt-1 text-2xl font-bold text-primary tabular-nums">{rupiah(soldTotal)}</p>
+        </div>
+        <div className="py-4 sm:px-5">
+          <p className="text-xs text-ink-2">Pesanan dengan katalog</p>
+          <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{orders.length} pesanan</p>
+        </div>
+        <div className="py-4 sm:pl-5">
+          <p className="text-xs text-ink-2">Total barang dipesan</p>
+          <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{itemsCount} item</p>
+        </div>
+      </div>
+
+      {orders.length === 0 ? (
+        <EmptyState icon="inventory_2">
+          Belum ada riwayat pesanan katalog. Saat pelanggan memilih spare part tambahan di halaman booking, riwayatnya tampil di sini.
+        </EmptyState>
+      ) : (
+        <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+          {orders.map((o) => {
+            const parts = o.spare_parts ?? [];
+            const partSubtotal = parts.reduce((s, p) => s + p.price, 0);
+            return (
+              <li key={o.id}>
+                <Link to={`/orders/${o.id}`} className="flex flex-col gap-3 p-4 transition hover:bg-surface-low sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-ink">{o.order_number}</span>
+                      <OrderStatusBadge order={o} />
+                      <span className="text-xs text-ink-3">
+                        {o.customer?.name ?? 'Pelanggan'}
+                        {o.vehicle_plate ? ` · ${o.vehicle_plate}` : ''} · {dateTime(o.created_at)}
+                      </span>
+                    </div>
+                    {o.booking && <p className="mt-1 text-xs text-ink-2">Layanan: {o.booking.service_name}</p>}
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {parts.map((p) => (
+                        <span key={p.id} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-low px-2.5 py-1 text-xs text-ink">
+                          <span className="font-semibold">{p.name}</span>
+                          <span className="font-mono text-ink-2 tabular-nums">{rupiah(p.price)}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-left sm:text-right">
+                    <p className="text-xs text-ink-3">Subtotal barang</p>
+                    <p className="font-mono text-base font-bold text-primary tabular-nums">{rupiah(partSubtotal)}</p>
+                    <p className="mt-0.5 text-xs text-ink-3 tabular-nums">Total pesanan {rupiah(o.total_amount)}</p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }

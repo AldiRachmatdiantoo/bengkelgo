@@ -62,7 +62,11 @@ function Avatar({ user, size = 'md' }: { user: User; size?: 'sm' | 'md' }) {
         size === 'sm' ? 'h-8 w-8 text-xs' : 'h-9 w-9 text-sm',
       )}
     >
-      {user.photo_url && img.url ? <img src={img.url} alt="" className="h-full w-full object-cover" data-testid="header-avatar-photo" /> : user.name.trim().charAt(0).toUpperCase() || '?'}
+      {user.photo_url && img.url ? (
+        <img src={img.url} alt="" className="h-full w-full object-cover" data-testid="header-avatar-photo" />
+      ) : (
+        <img src="/default-avatar.svg" alt="" className="h-full w-full object-cover" />
+      )}
     </m.span>
   );
 }
@@ -517,7 +521,6 @@ const OWNER_NAV: NavItem[] = [
   { to: '/owner/quotas', label: 'Jadwal & Antrean', icon: 'calendar_month' },
   { to: '/owner/mechanics', label: 'Daftar Montir', icon: 'engineering' },
   { to: '/owner/reviews', label: 'Ulasan Pelanggan', icon: 'reviews' },
-  { to: '/owner/profile', label: 'Atur Bengkel', icon: 'settings' },
   { to: '/owner/notifications', label: 'Notifikasi', icon: 'notifications' },
   { to: '/owner/akun', label: 'Akun Saya', icon: 'account_circle' },
 ];
@@ -531,6 +534,7 @@ function OwnerShell({ user }: { user: User }) {
   }, [pathname]);
   const qc = useQueryClient();
   const ws = useQuery({ queryKey: ['my-workshop'], queryFn: ownerApi.me });
+  const services = useQuery({ queryKey: ['owner-services'], queryFn: ownerApi.services });
   // Same keys as the dashboard, so the polling is shared rather than doubled.
   const sos = useQuery({
     queryKey: ['owner-orders', 'pending-emergency'],
@@ -542,6 +546,10 @@ function OwnerShell({ user }: { user: User }) {
   const payCount = (recent.data ?? []).filter((o) => o.payment.status === 'PENDING_VERIFICATION').length;
 
   const w = ws.data;
+  const hasServices = (services.data?.length ?? 0) > 0;
+  // Newly created workshop accounts must complete Pengaturan Bengkel (at least 1 service + QRIS) before accessing other sidebar menus.
+  const needsSetup = !!w && services.isSuccess && (!w.has_qris || !hasServices);
+  const allowedDuringSetup = pathname.startsWith('/owner/profile') || pathname.startsWith('/owner/akun');
   const live = !!w && w.is_open && w.accepts_emergency;
   const toggle = useMutation({
     mutationFn: (on: boolean) => ownerApi.updateProfile({ is_open: on, accepts_emergency: on }),
@@ -554,45 +562,90 @@ function OwnerShell({ user }: { user: User }) {
 
   const nav = (
     <nav className="flex flex-col gap-1" aria-label="Menu portal mitra">
-      {OWNER_NAV.map((l) => (
-        <NavLink
-          key={l.to}
-          to={l.to}
-          end={l.end}
-          className={({ isActive }) =>
-            cx(
-              'flex items-center gap-3 rounded-lg px-3 py-2.5 font-label text-sm font-semibold transition',
-              isActive ? 'bg-primary text-on-primary shadow-sm' : 'text-ink-2 hover:bg-surface-low hover:text-ink',
-            )
-          }
-        >
-          <Icon name={l.icon} /> <span className="flex-1">{l.label}</span>
-          {l.to === '/owner/emergency' && sosCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-on-emergency">{sosCount} Baru</span>}
-          {l.to === '/owner/payments' && payCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[0.625rem] font-bold text-canvas">{payCount}</span>}
-          {l.to === '/owner/notifications' && <UnreadBadge />}
-        </NavLink>
-      ))}
+      {OWNER_NAV.map((l) => {
+        const locked = needsSetup && l.to !== '/owner/akun';
+        if (locked) {
+          return (
+            <span
+              key={l.to}
+              aria-disabled="true"
+              title="Lengkapi Pengaturan Bengkel terlebih dahulu"
+              className="flex cursor-not-allowed items-center justify-between gap-2 rounded-lg px-3 py-2.5 font-label text-sm font-semibold text-ink-3 opacity-45 select-none"
+            >
+              <span className="truncate">{l.label}</span>
+              <span className="text-[0.625rem] font-bold uppercase tracking-wide">Terkunci</span>
+            </span>
+          );
+        }
+        return (
+          <NavLink
+            key={l.to}
+            to={l.to}
+            end={l.end}
+            className={({ isActive }) =>
+              cx(
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 font-label text-sm font-semibold transition',
+                isActive ? 'bg-primary text-on-primary shadow-sm' : 'text-ink-2 hover:bg-surface-low hover:text-ink',
+              )
+            }
+          >
+            <span className="flex-1">{l.label}</span>
+            {l.to === '/owner/emergency' && sosCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-on-emergency">{sosCount} Baru</span>}
+            {l.to === '/owner/payments' && payCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[0.625rem] font-bold text-canvas">{payCount}</span>}
+            {l.to === '/owner/notifications' && <UnreadBadge />}
+          </NavLink>
+        );
+      })}
+      {needsSetup && (
+        <p className="mt-2 rounded-lg border border-primary/30 bg-primary-fixed/35 px-3 py-2 text-xs leading-relaxed text-ink-2">
+          Lengkapi <b className="text-ink">Pengaturan Bengkel</b> (minimal 1 layanan &amp; QRIS) untuk membuka semua menu.
+        </p>
+      )}
     </nav>
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[16.25rem_1fr]">
+    <div className="min-h-screen lg:grid lg:grid-cols-[15.25rem_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col gap-6 overflow-y-auto border-r border-line bg-card p-5 lg:flex">
         <Link to="/owner">
           <Brand suffix="Mitra" sub="Portal pemilik bengkel" />
         </Link>
         {w && (
-          <div className="rounded-lg bg-surface-low p-3">
-            {w.status === 'APPROVED' && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-sky px-1.5 py-0.5 font-label text-[0.625rem] font-bold text-primary uppercase">
-                <Icon name="verified" className="text-[0.875rem]" /> Mitra Resmi
-              </span>
+          <NavLink
+            to="/owner/profile"
+            className={({ isActive }) =>
+              cx(
+                'group block rounded-xl border p-3.5 transition',
+                isActive
+                  ? 'border-primary bg-primary text-on-primary'
+                  : 'border-primary/35 bg-primary-fixed/55 hover:border-primary/65 hover:bg-primary-fixed/80',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  {w.status === 'APPROVED' && (
+                    <span
+                      className={cx(
+                        'inline-block rounded-md px-1.5 py-0.5 font-label text-[0.625rem] font-bold uppercase',
+                        isActive ? 'bg-on-primary/15 text-on-primary' : 'bg-primary/20 text-primary',
+                      )}
+                    >
+                      Mitra Resmi
+                    </span>
+                  )}
+                  <span className={cx('ml-auto text-[0.6875rem] font-bold group-hover:underline', isActive ? 'text-on-primary' : 'text-primary')}>
+                    Atur →
+                  </span>
+                </div>
+                <p className={cx('mt-2 truncate text-sm font-bold', isActive ? 'text-on-primary' : 'text-ink')}>{w.name}</p>
+                <p className={cx('mt-0.5 font-label text-xs', isActive ? 'text-on-primary/80' : 'text-ink-2')}>
+                  Profil, QRIS, foto &amp; jam buka
+                </p>
+              </>
             )}
-            <p className="mt-1.5 truncate text-sm font-bold text-ink">{w.name}</p>
-            <p className="mt-0.5 flex items-center gap-1 font-label text-xs text-ink-2">
-              <Icon name="radar" className="text-[1rem] text-primary" /> Siaga SOS 5 km {w.accepts_emergency ? 'aktif' : 'nonaktif'}
-            </p>
-          </div>
+          </NavLink>
         )}
         {nav}
         <div className="mt-auto rounded-lg bg-surface-low p-3 font-label text-xs text-ink-2">
@@ -630,6 +683,19 @@ function OwnerShell({ user }: { user: User }) {
                 <Icon name={live ? 'toggle_on' : 'toggle_off'} className="text-[1.4375rem]" />
               </button>
             )}
+            <NavLink
+              to="/owner/profile"
+              className={({ isActive }) =>
+                cx(
+                  'hidden h-10 items-center rounded-lg border px-3.5 text-xs font-bold transition md:inline-flex',
+                  isActive
+                    ? 'border-primary bg-primary text-on-primary'
+                    : 'border-primary/40 bg-primary/15 text-primary hover:bg-primary hover:text-on-primary',
+                )
+              }
+            >
+              Pengaturan bengkel
+            </NavLink>
             <NotificationBell role={user.role} />
             <Dropdown
               trigger={(isOpen) => (
@@ -645,6 +711,9 @@ function OwnerShell({ user }: { user: User }) {
                 </span>
               )}
             >
+              <MenuItem to="/owner/profile" icon="storefront">
+                Pengaturan bengkel
+              </MenuItem>
               <MenuItem to={user.role === 'ADMIN' ? '/admin/akun' : '/owner/akun'} icon="account_circle">
                 Akun saya
               </MenuItem>
@@ -657,12 +726,34 @@ function OwnerShell({ user }: { user: User }) {
             </Dropdown>
           </div>
         </header>
-        {open && <div className="sticky top-14 z-[999] border-b border-line bg-card p-4 shadow-lift sm:top-16 lg:hidden">{nav}</div>}
+        {open && (
+          <div className="sticky top-14 z-[999] flex flex-col gap-3 border-b border-line bg-card p-4 shadow-lift sm:top-16 lg:hidden">
+            {nav}
+            <NavLink
+              to="/owner/profile"
+              className={({ isActive }) =>
+                cx(
+                  'flex items-center justify-between rounded-lg border px-3 py-2.5 text-sm font-bold transition',
+                  isActive
+                    ? 'border-primary bg-primary text-on-primary'
+                    : 'border-primary/40 bg-primary/15 text-primary',
+                )
+              }
+            >
+              <span>Pengaturan bengkel</span>
+              <span className="text-xs opacity-80">→</span>
+            </NavLink>
+          </div>
+        )}
         <VerifyEmailStrip wide />
         <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-6 sm:px-7 lg:px-9 lg:py-7">
-          <PageFade key={pathname}>
-            <Outlet />
-          </PageFade>
+          {needsSetup && !allowedDuringSetup ? (
+            <Navigate to="/owner/profile" replace />
+          ) : (
+            <PageFade key={pathname}>
+              <Outlet />
+            </PageFade>
+          )}
         </main>
       </div>
     </div>

@@ -38,7 +38,7 @@ import { Alert, CopyButton, EmptyState, Icon, PageHeader, Segmented, toast, Skel
 import { rupiah } from '@/utils/format';
 
 const LIVE: OrderStatus[] = ['PENDING', 'ACCEPTED', 'IN_PROGRESS', 'CONFIRMED', 'IN_QUEUE'];
-type Filter = 'ALL' | 'ACTIVE' | 'DONE' | 'CANCELLED';
+type Filter = 'ALL' | 'ACTIVE' | 'DONE' | 'CATALOG' | 'CANCELLED';
 
 export function MyOrdersPage() {
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -46,8 +46,13 @@ export function MyOrdersPage() {
   // Cancelled orders are hidden from the main lists and only appear under "Riwayat dibatalkan".
   const cancelled = (data ?? []).filter((o) => o.status === 'CANCELLED');
   const visible = (data ?? []).filter((o) => o.status !== 'CANCELLED');
+  const catalogCount = visible.filter((o) => (o.spare_parts?.length ?? 0) > 0).length;
   const shown =
-    filter === 'CANCELLED' ? cancelled : visible.filter((o) => (filter === 'ALL' ? true : filter === 'ACTIVE' ? LIVE.includes(o.status) : !LIVE.includes(o.status)));
+    filter === 'CANCELLED'
+      ? cancelled
+      : filter === 'CATALOG'
+        ? visible.filter((o) => (o.spare_parts?.length ?? 0) > 0)
+        : visible.filter((o) => (filter === 'ALL' ? true : filter === 'ACTIVE' ? LIVE.includes(o.status) : !LIVE.includes(o.status)));
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -70,6 +75,7 @@ export function MyOrdersPage() {
             { value: 'ALL', label: 'Semua' },
             { value: 'ACTIVE', label: 'Aktif' },
             { value: 'DONE', label: 'Selesai' },
+            { value: 'CATALOG', label: `Katalog${catalogCount ? ` (${catalogCount})` : ''}` },
             { value: 'CANCELLED', label: `Riwayat dibatalkan${cancelled.length ? ` (${cancelled.length})` : ''}`, icon: 'history' },
           ]}
         />

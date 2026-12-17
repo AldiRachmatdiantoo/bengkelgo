@@ -738,14 +738,7 @@ function ReviewsSection({ workshops }: { workshops: Workshop[] }) {
                 <blockquote className="text-sm leading-relaxed text-ink">“{r.comment}”</blockquote>
               </div>
               <figcaption className="flex items-center gap-3 border-t border-line/70 pt-3.5">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-surface-low text-xs font-bold text-ink">
-                  {r.customer_name
-                    .split(' ')
-                    .map((p) => p[0])
-                    .slice(0, 2)
-                    .join('')
-                    .toUpperCase()}
-                </span>
+                <img src="/default-avatar.svg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold text-ink">{r.customer_name}</span>
                   <span className="block truncate text-xs text-ink-2">{r.workshop}</span>

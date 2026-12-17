@@ -9,7 +9,7 @@ import { PlaceSearch } from '@/components/map/PlaceSearch';
 import { AddressHint } from '@/components/map/AddressHint';
 import { OrderCard, OrderStatusBadge, ProofVerifyPanel, ResponseCountdown } from '@/components/orders/OrderComponents';
 import { DateStrip, StarRow, friendlyDay, slotRange, vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
-import { Alert, Badge, Button, Card, EmptyState, Icon, Input, MissingFields, Modal, PageHeader, ProgressBar, Segmented, Select, StarIcon, StatCard, Stars, Table, Td, TextArea, cx, toast, SkeletonCards, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSlots, SkeletonTable } from '@/components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Icon, Input, MissingFields, Modal, PageHeader, ProgressBar, Segmented, Select, StarIcon, Stars, Table, Td, TextArea, cx, toast, SkeletonCards, SkeletonForm, SkeletonList, SkeletonPage, SkeletonSlots, SkeletonTable } from '@/components/ui';
 import { isIdPhone } from '@/utils/formChecks';
 import { ORDER_STATUS, WORKSHOP_STATUS, dateTime, distance, jakartaDate, longDate, rupiah } from '@/utils/format';
 import { NEGOTIABLE, customerRange, splitPriceRange } from '@/utils/priceRange';
@@ -85,18 +85,16 @@ export function OwnerDashboardPage() {
 
   const sos = sosToday.data ?? [];
   const sosDone = sos.filter((o) => o.status === 'COMPLETED').length;
-  const sosActive = sos.filter((o) => ['ACCEPTED', 'IN_PROGRESS'].includes(o.status));
   const cap = (quotas.data ?? []).reduce((a, s) => ({ booked: a.booked + s.current_booked, max: a.max + s.max_slot_per_hour }), { booked: 0, max: 0 });
-  const util = cap.max ? Math.round((cap.booked / cap.max) * 100) : 0;
   const mech = mechanics.data ?? [];
   const activeMech = mech.filter((m) => m.is_active).length;
   const tasks = activeTasks(recentOrders);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <StatusNotice w={w} />
       {!w.has_qris && (
-        <Alert tone="warning" icon="qr_code_2">
+        <Alert tone="warning">
           Kode QRIS bengkel belum dipasang, jadi pelanggan belum bisa transfer bayar.{' '}
           <Link to="/owner/profile" className="font-semibold underline">
             Pasang QRIS sekarang
@@ -112,181 +110,132 @@ export function OwnerDashboardPage() {
         </div>
       )}
 
-      {/* Money-first Hero Card: simple, everyday Indonesian for workshop owners */}
-      <section
-        data-testid="owner-today"
-        className="rounded-2xl border border-primary/35 bg-gradient-to-br from-card via-card to-primary-fixed/40 p-5 shadow-sm sm:p-7"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      {/* Clean header + money-first ledger strip (no gradients, no icon clutter) */}
+      <section data-testid="owner-today" className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold text-ink-2">
-              {w.name} · {longDate(today)}
-            </p>
-            <p className="mt-3 flex items-center gap-2 text-sm font-bold text-ink-2">
-              <Icon name="account_balance_wallet" className="text-[1.2rem] text-primary" />
-              Uang masuk hari ini
-            </p>
-            <p className="mt-1 font-display text-3xl font-bold tracking-tight text-primary tabular-nums sm:text-5xl">
-              {rupiah(revenueToday)}
-            </p>
-            <p className="mt-2 text-sm text-ink-2">
-              {paidToday.length > 0
-                ? `Dari ${paidToday.length} pelanggan yang sudah bayar lunas hari ini.`
-                : 'Belum ada pembayaran lunas yang masuk hari ini.'}
-            </p>
+            <p className="text-xs text-ink-3">{longDate(today)}</p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">{w.name}</h1>
           </div>
-
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/owner/payments"
               className={cx(
-                'inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition',
+                'inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-bold transition',
                 toVerify.length > 0
                   ? 'bg-emergency text-on-emergency hover:bg-emergency-dark'
                   : 'bg-primary text-on-primary hover:bg-primary-dark',
               )}
             >
-              <Icon name="qr_code_scanner" className="text-[1.15rem]" />
-              Cek Bukti Bayar
-              {toVerify.length > 0 && (
-                <span className="rounded-full bg-canvas/25 px-2 py-0.5 text-xs font-bold">{toVerify.length}</span>
-              )}
+              Cek bukti bayar
+              {toVerify.length > 0 && <span className="rounded-full bg-canvas/20 px-1.5 py-0.5 text-xs tabular-nums">{toVerify.length}</span>}
             </Link>
             <Link
               to="/owner/orders"
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface-low px-4 text-sm font-bold text-ink transition hover:border-line-strong hover:bg-surface"
+              className="inline-flex h-10 items-center rounded-lg border border-line bg-card px-4 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-surface"
             >
-              <Icon name="receipt_long" className="text-[1.15rem] text-primary" />
-              Semua Pesanan
+              Semua pesanan
             </Link>
           </div>
         </div>
 
-        {/* 3 clear money breakdown boxes */}
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-line bg-canvas/60 p-4">
-            <p className="text-xs font-semibold text-ink-2">Uang masuk bulan ini</p>
-            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{rupiah(revenueMonth)}</p>
-            <p className="mt-1 text-xs text-ink-3">{paidMonth.length} pembayaran sudah lunas</p>
+        {/* 4-column flat money ledger */}
+        <div className="grid grid-cols-2 border-y border-line lg:grid-cols-4 lg:divide-x lg:divide-line">
+          <div className="py-5 pr-4">
+            <p className="text-xs text-ink-2">Uang masuk hari ini</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-primary tabular-nums sm:text-3xl">{rupiah(revenueToday)}</p>
+            <p className="mt-1 text-xs text-ink-3">{paidToday.length} transaksi lunas</p>
           </div>
 
-          <Link
-            to="/owner/payments"
-            className={cx(
-              'rounded-xl border p-4 transition',
-              toVerify.length > 0
-                ? 'border-emergency/50 bg-emergency-soft/45 hover:border-emergency'
-                : 'border-line bg-canvas/60 hover:border-line-strong',
-            )}
-          >
-            <p className={cx('text-xs font-semibold', toVerify.length > 0 ? 'text-emergency-ink' : 'text-ink-2')}>
-              Uang menunggu dicek
+          <div className="py-5 pl-4 lg:px-5">
+            <p className="text-xs text-ink-2">Uang masuk bulan ini</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">{rupiah(revenueMonth)}</p>
+            <p className="mt-1 text-xs text-ink-3">{paidMonth.length} transaksi lunas</p>
+          </div>
+
+          <Link to="/owner/payments" className="group border-t border-line py-5 pr-4 lg:border-t-0 lg:px-5">
+            <p className={cx('text-xs', toVerify.length > 0 ? 'font-semibold text-emergency-ink' : 'text-ink-2')}>Menunggu dicek</p>
+            <p className={cx('mt-1.5 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl', toVerify.length > 0 ? 'text-emergency-ink' : 'text-ink')}>
+              {rupiah(pendingVerifyAmount)}
             </p>
-            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{rupiah(pendingVerifyAmount)}</p>
-            <p className="mt-1 text-xs text-ink-3">
-              {toVerify.length > 0 ? `${toVerify.length} bukti transfer perlu Anda cek →` : 'Semua bukti bayar sudah dicek'}
+            <p className="mt-1 text-xs text-ink-3 group-hover:text-ink-2">
+              {toVerify.length > 0 ? `${toVerify.length} bukti transfer →` : 'Semua sudah dicek'}
             </p>
           </Link>
 
-          <div className="rounded-xl border border-line bg-canvas/60 p-4">
-            <p className="text-xs font-semibold text-ink-2">Belum dibayar pelanggan</p>
-            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{rupiah(unpaidAmount)}</p>
-            <p className="mt-1 text-xs text-ink-3">
-              {unpaidOrders.length > 0 ? `${unpaidOrders.length} servis belum bayar` : 'Tidak ada tagihan menggantung'}
-            </p>
+          <div className="border-t border-line py-5 pl-4 lg:border-t-0 lg:pl-5">
+            <p className="text-xs text-ink-2">Belum dibayar</p>
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">{rupiah(unpaidAmount)}</p>
+            <p className="mt-1 text-xs text-ink-3">{unpaidOrders.length} pesanan aktif</p>
           </div>
+        </div>
+
+        {/* Quiet single-line operational pulse */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-ink-2">
+          <span>
+            Booking hari ini <b className="text-ink tabular-nums">{cap.booked}</b>
+            {approved && cap.max > 0 ? `/${cap.max}` : ''}
+          </span>
+          <span className="text-line-strong">·</span>
+          <span>
+            Darurat (SOS) <b className="text-ink tabular-nums">{sos.length}</b> ({sosDone} selesai)
+          </span>
+          <span className="text-line-strong">·</span>
+          <span>
+            Montir masuk <b className="text-ink tabular-nums">{activeMech}/{mech.length}</b> ({tasks.size} sedang kerja)
+          </span>
+          <span className="text-line-strong">·</span>
+          <span>
+            Siaga SOS 5 km{' '}
+            <b className={w.accepts_emergency ? 'text-primary' : 'text-ink-3'}>{w.accepts_emergency ? 'aktif' : 'mati'}</b>
+          </span>
         </div>
       </section>
 
-      {/* 3 simple daily activity cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Pelanggan booking hari ini"
-          icon="event_available"
-          tone={util >= 90 ? 'warning' : 'info'}
-          value={`${cap.booked} orang`}
-          aside={approved && cap.max ? `dari ${cap.max} tempat` : undefined}
-          hint={!approved ? 'Aktif setelah disetujui admin' : cap.max > cap.booked ? `Masih muat ${cap.max - cap.booked} orang lagi hari ini` : 'Jadwal hari ini sudah penuh'}
-          progress={util}
-        />
-        <StatCard
-          label="Panggilan darurat (SOS)"
-          icon="sos"
-          tone="danger"
-          value={`${sos.length} panggilan`}
-          aside={
-            <span className="inline-flex items-center gap-1 text-success">
-              <Icon name="check_circle" className="text-[0.875rem]" /> {sosDone} selesai
-            </span>
-          }
-          hint={sosActive.length ? `${sosActive.length} sedang dikerjakan ${sosActive[0].mechanic?.name ?? ''}` : 'Belum ada panggilan darurat aktif'}
-          progress={sos.length ? (sosDone / sos.length) * 100 : 0}
-        />
-        <StatCard
-          label="Montir yang masuk"
-          icon="group"
-          tone="success"
-          value={`${activeMech} orang`}
-          aside={mech.length ? `dari ${mech.length} montir` : undefined}
-          hint={`${tasks.size} sedang kerja • ${Math.max(0, activeMech - tasks.size)} siap kerja`}
-          progress={mech.length ? (activeMech / mech.length) * 100 : 0}
-        />
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1fr_25rem]">
+      <div className="grid gap-6 xl:grid-cols-[1fr_22.5rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6">
-          {/* Latest money in list */}
-          <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="flex items-center gap-2 text-headline-sm text-ink">
-                  <Icon name="payments" className="text-primary" /> Uang Masuk Terakhir
-                </h2>
-                <p className="text-sm text-ink-2">Daftar pembayaran pelanggan yang sudah masuk dan lunas.</p>
-              </div>
-              <Link to="/owner/payments" className="font-label text-sm font-bold text-primary hover:underline">
-                Lihat semua →
+          {/* Latest money in */}
+          <section className="rounded-xl border border-line bg-card p-5">
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold text-ink">Uang masuk terakhir</h2>
+              <Link to="/owner/payments" className="text-xs font-semibold text-primary hover:underline">
+                Lihat semua
               </Link>
             </div>
             {paidAll.length > 0 ? (
               <ul className="divide-y divide-line">
-                {paidAll.slice(0, 5).map((o) => (
+                {paidAll.slice(0, 6).map((o) => (
                   <li key={o.id}>
-                    <Link to={`/orders/${o.id}`} className="flex items-center justify-between gap-3 py-3 transition hover:opacity-85">
+                    <Link to={`/orders/${o.id}`} className="flex items-center justify-between gap-4 py-3 transition hover:opacity-80">
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-ink">
+                        <p className="truncate text-sm font-semibold text-ink">
                           {o.booking ? o.booking.service_name : 'Bantuan Darurat (SOS)'}
-                          {o.vehicle_plate && <span className="ml-1.5 font-normal text-ink-2">· {o.vehicle_plate}</span>}
+                          {o.vehicle_plate && <span className="ml-1.5 font-normal text-ink-3">{o.vehicle_plate}</span>}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-3">
                           {o.customer?.name ?? 'Pelanggan'} · {o.payment.verified_at ? dateTime(o.payment.verified_at) : dateTime(o.created_at)}
                         </p>
                       </div>
-                      <span className="shrink-0 font-mono text-sm font-bold text-primary tabular-nums">
-                        +{rupiah(o.payment.amount)}
-                      </span>
+                      <span className="shrink-0 font-mono text-sm font-bold text-primary tabular-nums">+{rupiah(o.payment.amount)}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="rounded-lg bg-surface-low px-4 py-5 text-center text-sm text-ink-3">
-                Belum ada uang masuk yang tercatat. Saat pelanggan transfer QRIS dan Anda terima, otomatis tampil di sini.
-              </p>
+              <p className="py-6 text-center text-sm text-ink-3">Belum ada uang masuk yang tercatat.</p>
             )}
           </section>
 
-          <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          {/* Today's schedule */}
+          <section className="rounded-xl border border-line bg-card p-5">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
               <div>
-                <h2 className="flex items-center gap-2 text-headline-sm text-ink">
-                  <Icon name="alt_route" className="text-primary" /> Antrean Servis Hari Ini
-                </h2>
-                <p className="text-sm text-ink-2">Atur berapa kendaraan yang bisa diterima di tiap jam supaya bengkel tidak keteteran.</p>
+                <h2 className="text-base font-bold text-ink">Antrean hari ini</h2>
+                <p className="mt-0.5 text-xs text-ink-3">Tambah atau kurangi batas kendaraan per jam langsung di bawah.</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-low px-3 py-2 font-label text-xs font-bold text-ink">
-                <Icon name="calendar_today" className="text-[1rem] text-primary" /> Hari ini: {longDate(today)}
-              </span>
+              <Link to="/owner/quotas" className="text-xs font-semibold text-primary hover:underline">
+                Atur jadwal
+              </Link>
             </div>
             {!approved ? (
               <EmptyState icon="pending_actions">Jadwal booking aktif setelah bengkel disetujui admin.</EmptyState>
@@ -295,77 +244,49 @@ export function OwnerDashboardPage() {
             ) : (
               <SlotBoard date={today} slots={quotas.data ?? []} bookings={bookings.data ?? []} highlightHour={jakartaHour()} />
             )}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
-              <span className="flex flex-wrap gap-4 font-label text-xs text-ink-2">
-                <Legend className="bg-primary" label="Sedang dikerjakan" />
-                <Legend className="bg-warning" label="Menunggu / antre" />
-                <Legend className="bg-success" label="Sudah pasti / selesai" />
-              </span>
-              <Link to="/owner/quotas" className="font-label text-sm font-bold text-primary hover:underline">
-                Atur jadwal lengkap →
-              </Link>
+            <div className="mt-4 flex flex-wrap gap-4 border-t border-line pt-3.5 text-xs text-ink-3">
+              <Legend className="bg-primary" label="Sedang dikerjakan" />
+              <Legend className="bg-warning" label="Menunggu / antre" />
+              <Legend className="bg-success" label="Selesai / pasti" />
             </div>
           </section>
-
-          {approved && quotas.data && quotas.data.length > 0 && <ThroughputChart slots={quotas.data} />}
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <section className="rounded-xl border border-line bg-card p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-headline-sm text-ink">
-                <Icon name="qr_code_scanner" className="text-primary" /> Cek Bukti Bayar Masuk
-              </h3>
-              {toVerify.length > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 font-label text-[0.6875rem] font-bold text-warning-ink">{toVerify.length} belum dicek</span>}
+          {/* Pending payment proof check */}
+          <section className="rounded-xl border border-line bg-card p-5">
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold text-ink">Cek bukti bayar</h2>
+              {toVerify.length > 0 && <span className="text-xs font-bold text-emergency-ink">{toVerify.length} menunggu</span>}
             </div>
             {toVerify.length ? (
-              <div className="rounded-lg bg-surface-low p-3">
-                <p className="mb-2 text-sm font-bold text-ink">
-                  {toVerify[0].booking ? `Booking: ${toVerify[0].booking.service_name}` : 'Panggilan darurat'}
-                  {toVerify[0].vehicle_plate && <span className="ml-1 font-normal text-ink-2">({toVerify[0].vehicle_plate})</span>}
+              <div className="rounded-lg bg-surface-low p-3.5">
+                <p className="mb-2 text-sm font-semibold text-ink">
+                  {toVerify[0].booking ? toVerify[0].booking.service_name : 'Bantuan Darurat (SOS)'}
+                  {toVerify[0].vehicle_plate && <span className="ml-1.5 font-normal text-ink-3">{toVerify[0].vehicle_plate}</span>}
                 </p>
                 <ProofVerifyPanel order={toVerify[0]} compact />
               </div>
             ) : (
-              <p className="text-sm text-ink-3">Tidak ada bukti transfer yang perlu dicek sekarang.</p>
+              <p className="text-sm text-ink-3">Tidak ada bukti transfer yang menunggu dicek.</p>
             )}
-            <div className="mt-3 flex items-center justify-between font-label text-xs text-ink-2">
-              <span className="inline-flex items-center gap-1">
-                <Icon name="history" className="text-[1rem]" /> {paidToday.length} pembayaran lunas hari ini
-              </span>
-              <Link to="/owner/payments" className="font-bold text-primary hover:underline">
-                Lihat semua →
+            <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-3">
+              <span>{paidToday.length} lunas hari ini</span>
+              <Link to="/owner/payments" className="font-semibold text-primary hover:underline">
+                Semua pembayaran
               </Link>
             </div>
           </section>
 
-          <section className="rounded-xl border border-line bg-card p-5 shadow-sm">
-            <div className="mb-4 flex items-start justify-between gap-2">
-              <div>
-                <h3 className="flex items-center gap-2 text-headline-sm text-ink">
-                  <Icon name="engineering" className="text-primary" /> Daftar Montir Hari Ini
-                </h3>
-                <p className="text-xs text-ink-2">Lihat montir yang sedang kerja dan yang kosong.</p>
-              </div>
-              <Link to="/owner/mechanics" className="grid h-9 w-9 place-items-center rounded-lg bg-sky text-primary hover:bg-primary-fixed/60" aria-label="Kelola montir">
-                <Icon name="person_add" />
+          {/* Mechanics today */}
+          <section className="rounded-xl border border-line bg-card p-5">
+            <div className="mb-3 flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold text-ink">Montir hari ini</h2>
+              <Link to="/owner/mechanics" className="text-xs font-semibold text-primary hover:underline">
+                Kelola
               </Link>
             </div>
             <TeamList mechanics={mech} tasks={tasks} />
-            <p className="mt-3 border-t border-line pt-3 font-label text-xs text-ink-3">Total {activeMech} montir aktif</p>
-          </section>
-
-          <section className="flex items-center gap-3 rounded-xl border border-line bg-card p-5 shadow-sm">
-            <span className={cx('shrink-0', w.accepts_emergency ? 'text-primary' : 'text-ink-3')}>
-              <Icon name="satellite_alt" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-ink">Panggilan Darurat (5 km)</p>
-              <p className="text-xs text-ink-2">{w.accepts_emergency ? 'Aktif — menerima panggilan mogok di sekitar bengkel.' : 'Mati — nyalakan tombol di kanan atas kalau siap menerima.'}</p>
-            </div>
-            <span className={cx('inline-flex items-center gap-1.5 font-label text-xs font-bold', w.accepts_emergency ? 'text-success' : 'text-ink-3')}>
-              <span className={cx('h-2 w-2 rounded-full', w.accepts_emergency ? 'bg-success' : 'bg-ink-3')} /> {w.accepts_emergency ? 'Aktif' : 'Mati'}
-            </span>
           </section>
         </div>
       </div>
@@ -473,43 +394,6 @@ function SlotBoard({ date, slots, bookings, highlightHour }: { date: string; slo
         );
       })}
     </div>
-  );
-}
-
-/** Bars = booked share of capacity per hour (Stitch "Throughput Unit Masuk & Utilisasi Per Jam"). */
-function ThroughputChart({ slots }: { slots: SlotAvailability[] }) {
-  const hour = jakartaHour();
-  const peak = [...slots].sort((a, b) => b.current_booked - a.current_booked)[0];
-  return (
-    <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-headline-sm text-ink">Keterisian per jam</h3>
-          <p className="text-sm text-ink-2">Booking terisi dibanding kapasitas di setiap jam operasional hari ini.</p>
-        </div>
-        {peak && peak.current_booked > 0 && (
-          <span className="rounded-md bg-surface-low px-2 py-1 tabular-nums text-xs font-bold text-ink">Puncak: {slotRange(peak.time_slot)}</span>
-        )}
-      </div>
-      <div className="flex h-44 items-end gap-2">
-        {slots.map((s) => {
-          const pct = s.max_slot_per_hour ? (s.current_booked / s.max_slot_per_hour) * 100 : 0;
-          const now = Number(s.time_slot.slice(0, 2)) === hour;
-          return (
-            <div key={s.time_slot} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5" title={`${s.time_slot}: ${s.current_booked}/${s.max_slot_per_hour}`}>
-              <span className="font-label text-[0.625rem] font-bold text-ink-3">{s.current_booked}</span>
-              <span className="relative w-full overflow-hidden rounded-t-md bg-surface-low" style={{ height: '75%' }}>
-                <span className={cx('absolute inset-x-0 bottom-0 rounded-t-md', now ? 'bg-primary' : 'bg-primary/45')} style={{ height: `${Math.max(pct, 3)}%` }} />
-              </span>
-              <span className={cx('tabular-nums text-[0.625rem]', now ? 'font-bold text-primary' : 'text-ink-3')}>
-                {s.time_slot}
-                {now && ' (Kini)'}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </section>
   );
 }
 
@@ -719,18 +603,19 @@ export function OwnerPaymentsPage() {
 
 // ================================================================ orders list
 export function OwnerOrdersPage() {
-  const [type, setType] = useState<OrderType | ''>('');
+  const [type, setType] = useState<OrderType | 'CATALOG' | ''>('');
   const [status, setStatus] = useState<OrderStatus | ''>('');
   const [date, setDate] = useState('');
-  const q = { type: type || undefined, status: status || undefined, date: date || undefined, limit: 100 };
+  const q = { type: type && type !== 'CATALOG' ? type : undefined, status: status || undefined, date: date || undefined, limit: 100 };
   const { data, isLoading, error } = useQuery({ queryKey: ['owner-orders', q], queryFn: () => orderApi.workshop(q) });
   // Cancelled orders stay out of the list unless the "Dibatalkan" status (riwayat) is picked.
-  const shown = status === 'CANCELLED' ? (data ?? []) : (data ?? []).filter((o) => o.status !== 'CANCELLED');
-  const hidden = (data?.length ?? 0) - shown.length;
+  const baseShown = status === 'CANCELLED' ? (data ?? []) : (data ?? []).filter((o) => o.status !== 'CANCELLED');
+  const shown = type === 'CATALOG' ? baseShown.filter((o) => (o.spare_parts?.length ?? 0) > 0) : baseShown;
+  const hidden = (data?.length ?? 0) - baseShown.length;
 
   return (
     <>
-      <PageHeader eyebrow="Operasional" title="Semua pesanan" subtitle="Booking terjadwal dan panggilan darurat ke bengkel Anda." />
+      <PageHeader eyebrow="Operasional" title="Semua pesanan" subtitle="Booking terjadwal, pesanan katalog spare part, dan panggilan darurat ke bengkel Anda." />
       <div className="mb-5 flex flex-wrap items-end gap-4 rounded-xl border border-line bg-card p-4 shadow-sm">
         <div className="flex flex-col gap-1.5">
           <span className="font-label text-xs font-semibold">Tipe</span>
@@ -740,8 +625,9 @@ export function OwnerOrdersPage() {
             onChange={setType}
             options={[
               { value: '', label: 'Semua' },
-              { value: 'BOOKING', label: 'Booking', icon: 'event_available' },
-              { value: 'EMERGENCY', label: 'Darurat', icon: 'e911_emergency' },
+              { value: 'BOOKING', label: 'Booking' },
+              { value: 'CATALOG', label: 'Katalog' },
+              { value: 'EMERGENCY', label: 'Darurat' },
             ]}
           />
         </div>
@@ -1358,6 +1244,7 @@ type Section = (typeof SECTIONS)[number];
 export function OwnerProfilePage() {
   const qc = useQueryClient();
   const ws = useMyWorkshop();
+  const servicesList = useQuery({ queryKey: ['owner-services'], queryFn: ownerApi.services });
   const [f, setF] = useState<Partial<OwnWorkshop>>({});
   const [point, setPoint] = useState<LatLng | null>(null);
   // QR codes need sharp edges: keep more pixels than photos do.
@@ -1420,9 +1307,63 @@ export function OwnerProfilePage() {
     !(Number.isInteger(quota) && quota >= 1 && quota <= 100) && { label: 'Kapasitas per jam 1 sampai 100', target: 'prof-quota' },
   ];
 
+  const hasServices = (servicesList.data?.length ?? 0) > 0;
+  const needsSetup = servicesList.isSuccess && (!ws.data!.has_qris || !hasServices);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Pengaturan" title="Pengaturan bengkel" />
+      {needsSetup && (
+        <section className="rounded-xl border border-primary/40 bg-primary-fixed/40 p-5">
+          <p className="text-sm font-bold text-ink">Langkah awal: Lengkapi pengaturan bengkel dulu</p>
+          <p className="mt-1 text-xs text-ink-2">
+            Selesaikan 2 syarat di bawah agar seluruh menu portal mitra (beranda, pesanan, katalog, montir) terbuka.
+          </p>
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setSection('layanan')}
+              className={cx(
+                'flex items-center justify-between gap-3 rounded-lg border px-3.5 py-3 text-left text-xs transition',
+                hasServices
+                  ? 'border-success/40 bg-success-soft/40 text-ink'
+                  : 'border-primary/40 bg-card text-ink hover:border-primary',
+              )}
+            >
+              <span>
+                <span className="block font-bold">{hasServices ? 'Layanan servis sudah diisi' : '1. Tambah minimal 1 layanan servis'}</span>
+                <span className="mt-0.5 block text-ink-2">
+                  {hasServices ? `${servicesList.data!.length} layanan aktif` : 'Klik untuk isi paket & harga servis'}
+                </span>
+              </span>
+              <span className={cx('shrink-0 font-bold', hasServices ? 'text-success' : 'text-primary')}>
+                {hasServices ? 'Selesai' : 'Isi →'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSection('qris')}
+              className={cx(
+                'flex items-center justify-between gap-3 rounded-lg border px-3.5 py-3 text-left text-xs transition',
+                ws.data!.has_qris
+                  ? 'border-success/40 bg-success-soft/40 text-ink'
+                  : 'border-primary/40 bg-card text-ink hover:border-primary',
+              )}
+            >
+              <span>
+                <span className="block font-bold">{ws.data!.has_qris ? 'QRIS pembayaran sudah dipasang' : '2. Pasang QRIS bengkel'}</span>
+                <span className="mt-0.5 block text-ink-2">
+                  {ws.data!.has_qris ? 'Siap menerima pembayaran pelanggan' : 'Klik untuk unggah gambar QRIS'}
+                </span>
+              </span>
+              <span className={cx('shrink-0 font-bold', ws.data!.has_qris ? 'text-success' : 'text-primary')}>
+                {ws.data!.has_qris ? 'Selesai' : 'Pasang →'}
+              </span>
+            </button>
+          </div>
+        </section>
+      )}
       <StatusNotice w={ws.data!} />
       <Segmented
         label="Bagian pengaturan"
@@ -1637,12 +1578,15 @@ function ReviewReplyCard({ review: r }: { review: Review }) {
   return (
     <li className="rounded-xl border border-line bg-card p-5 shadow-sm" data-testid="owner-review">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-bold text-ink">{r.customer_name}</p>
-          <p className="font-label text-xs text-ink-3">
-            {dateTime(r.created_at)}
-            {r.mechanic_name && ` · Mekanik: ${r.mechanic_name}`}
-          </p>
+        <div className="flex items-center gap-3">
+          <img src="/default-avatar.svg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
+          <div>
+            <p className="font-bold text-ink">{r.customer_name}</p>
+            <p className="font-label text-xs text-ink-3">
+              {dateTime(r.created_at)}
+              {r.mechanic_name && ` · Mekanik: ${r.mechanic_name}`}
+            </p>
+          </div>
         </div>
         <StarRow rating={r.rating} />
       </div>
