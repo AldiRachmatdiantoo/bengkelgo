@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus, WorkshopStatus } from '@/services/api/types';
+import type { OrderStatus, PaymentStatus, SparePartCategory, SparePartVehicleType, WorkshopStatus } from '@/services/api/types';
 
 export const rupiah = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
 
@@ -55,6 +55,37 @@ export const PROBLEM_CATEGORY: Record<string, { label: string; icon: string }> =
   LOCKOUT: { label: 'Kunci tertinggal', icon: 'key_off' },
   OTHER: { label: 'Lainnya', icon: 'build' },
 };
+
+/** Spare part categories (API spare_part_category). */
+export const SPARE_PART_CATEGORY: Record<SparePartCategory, { label: string; icon: string }> = {
+  OLI: { label: 'Oli', icon: 'oil_barrel' },
+  AKI: { label: 'Aki', icon: 'battery_charging_full' },
+  BAN: { label: 'Ban', icon: 'tire_repair' },
+  REM: { label: 'Kampas Rem', icon: 'disc_full' },
+  BUSI: { label: 'Busi', icon: 'bolt' },
+  FILTER: { label: 'Filter', icon: 'air' },
+  LAINNYA: { label: 'Lainnya', icon: 'build' },
+};
+
+export const SPARE_PART_VEHICLE_LABEL: Record<SparePartVehicleType, string> = {
+  MOTOR: 'Motor',
+  MOBIL: 'Mobil',
+  BOTH: 'Motor & Mobil',
+};
+
+/** Studio dummy product photo per spare part category (served from /public/spare-parts/). */
+export const SPARE_PART_DUMMY_PHOTO: Record<SparePartCategory, string> = {
+  OLI: '/spare-parts/oli.jpg',
+  AKI: '/spare-parts/aki.jpg',
+  BAN: '/spare-parts/ban.jpg',
+  REM: '/spare-parts/rem.jpg',
+  BUSI: '/spare-parts/busi.jpg',
+  FILTER: '/spare-parts/filter.jpg',
+  LAINNYA: '/spare-parts/lainnya.jpg',
+};
+
+export const sparePartDummyPhoto = (category: SparePartCategory) =>
+  SPARE_PART_DUMMY_PHOTO[category] ?? SPARE_PART_DUMMY_PHOTO.LAINNYA;
 
 /** "Honda Vario 125 · 2021 · Hitam" from a saved vehicle. */
 export function vehicleName(v: { brand: string; model?: string | null; year?: number | null; color?: string | null }) {

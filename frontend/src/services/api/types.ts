@@ -127,6 +127,50 @@ export interface WorkshopDetail extends Workshop {
   services: Service[];
   mechanics: Mechanic[];
   photos?: WorkshopPhoto[];
+  spare_parts?: SparePart[];
+}
+
+export type SparePartCategory = 'OLI' | 'AKI' | 'BAN' | 'REM' | 'BUSI' | 'FILTER' | 'LAINNYA';
+export type SparePartVehicleType = 'MOTOR' | 'MOBIL' | 'BOTH';
+
+export interface SparePartTemplate {
+  id: string;
+  name: string;
+  category: SparePartCategory;
+  vehicle_type: SparePartVehicleType;
+  suggested_price: number;
+  description: string | null;
+  created_at: string;
+}
+
+export interface SparePart {
+  id: string;
+  workshop_id: string;
+  template_id: string | null;
+  name: string;
+  category: SparePartCategory;
+  vehicle_type: SparePartVehicleType;
+  price: number;
+  is_available: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicSparePart extends SparePart {
+  workshop_name: string;
+  workshop_address: string;
+  workshop_is_open: boolean;
+  workshop_rating: number;
+  distance_meters: number | null;
+}
+
+export interface BookingSparePart {
+  id: string;
+  order_id?: string;
+  workshop_spare_part_id: string | null;
+  name: string;
+  price: number;
+  created_at?: string;
 }
 
 export interface Holiday {
@@ -335,6 +379,7 @@ export interface Order {
     problem_category?: ProblemCategory | null;
   } | null;
   booking: { service_id: string; service_name: string; booking_date: string; time_slot: string; queue_number: number } | null;
+  spare_parts?: BookingSparePart[];
   payment: {
     status: PaymentStatus;
     amount: number;
@@ -356,6 +401,7 @@ export interface CreatedBooking {
   status: OrderStatus;
   booking: { booking_date: string; time_slot: string; queue_number: number; waitlist_position: number | null };
   service: { id: string; name: string; price: number };
+  spare_parts?: BookingSparePart[];
 }
 
 export interface CreatedEmergency {

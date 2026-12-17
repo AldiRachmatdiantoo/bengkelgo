@@ -27,6 +27,12 @@ const DETAIL_SQL = `
          CASE WHEN b.order_id IS NULL THEN NULL ELSE json_build_object(
            'service_id', b.service_id, 'service_name', s.name, 'booking_date', b.booking_date,
            'time_slot', to_char(b.time_slot, 'HH24:MI'), 'queue_number', b.queue_number) END AS booking,
+         COALESCE((
+           SELECT json_agg(json_build_object(
+             'id', bsp.id, 'workshop_spare_part_id', bsp.workshop_spare_part_id, 'name', bsp.name, 'price', bsp.price
+           ) ORDER BY bsp.created_at, bsp.name)
+           FROM booking_spare_parts bsp WHERE bsp.order_id = o.id
+         ), '[]'::json) AS spare_parts,
          json_build_object('status', t.status, 'amount', t.amount, 'uploaded_at', t.uploaded_at,
            'verified_at', t.verified_at, 'rejection_reason', t.rejection_reason,
            'refunded_at', t.refunded_at, 'refund_note', t.refund_note,

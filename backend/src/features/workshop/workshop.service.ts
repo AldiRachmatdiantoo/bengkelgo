@@ -5,6 +5,7 @@ import { AppError } from '../../common/errors/AppError';
 import type { AllowedImageMime } from '../../common/middlewares/upload';
 import { deleteStored, readStored, saveImage } from '../../common/utils/storage';
 import { MAX_WORKSHOP_PHOTOS, holidayRepository, mechanicRepository, photoRepository, photoUrl, serviceRepository, workshopRepository, type WorkshopRow } from './workshop.repository';
+import { sparePartRepository } from '../spare-part/spare-part.repository';
 import type { ListWorkshopsQuery, MechanicInput, ServiceInput, UpdateMechanicInput, UpdateProfileInput, UpdateServiceInput } from './workshop.schema';
 import { mechanicPhoto, workshopPhotoVariants } from '../../common/utils/photos';
 import { logger } from '../../config/logger';
@@ -111,10 +112,16 @@ export const workshopService = {
   async detail(id: string) {
     const w = await workshopRepository.findById(db, id);
     if (!w || w.status !== 'APPROVED') throw AppError.notFound('Workshop not found');
-    const [services, mechanics, photos] = await Promise.all([serviceRepository.list(db, id, true), mechanicRepository.list(db, id, true), photoRepository.list(db, id)]);
+    const [services, mechanics, photos, spareParts] = await Promise.all([
+      serviceRepository.list(db, id, true),
+      mechanicRepository.list(db, id, true),
+      photoRepository.list(db, id),
+      sparePartRepository.listByWorkshop(db, id, true),
+    ]);
     return {
       ...publicWorkshop(w),
       services,
+      spare_parts: spareParts,
       mechanics: mechanics.map(({ phone: _p, workshop_id: _w, ...m }) => ({ ...m, photo_url: m.has_photo ? `/workshops/${id}/mechanics/${m.id}/photo` : null })),
       photos: photos.map((p) => ({ id: p.id, is_cover: p.is_cover, is_illustration: p.is_illustration, url: photoUrl(id, p.id) })),
     };

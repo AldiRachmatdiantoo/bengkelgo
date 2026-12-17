@@ -144,6 +144,7 @@ export function PaymentPage() {
           rows={[
             ['Bengkel', order.workshop?.name ?? '-'],
             b && ['Layanan', b.service_name],
+            ...(order.spare_parts ?? []).map((sp): [string, string] => [`+ ${sp.name}`, rupiah(sp.price)]),
             ['Kendaraan', [vehicleLabel(order.vehicle_type), order.vehicle_plate].filter(Boolean).join(' · ')],
             b && ['Jadwal', `${shortDate(b.booking_date)} · ${dotTime(b.time_slot)} WIB`],
             [

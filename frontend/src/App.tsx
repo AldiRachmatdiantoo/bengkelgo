@@ -14,6 +14,7 @@ const named = <M,>(load: () => Promise<M>, name: keyof M) => lazy(async () => ({
 const WorkshopSearchPage = lazy(() => import('@/pages/public/WorkshopSearchPage'));
 const VehicleServicePage = lazy(() => import('@/pages/public/VehicleServicePage'));
 const WorkshopDetailPage = lazy(() => import('@/pages/public/WorkshopDetailPage'));
+const SparePartsCatalogPage = lazy(() => import('@/pages/public/SparePartsCatalogPage'));
 const EmergencyPage = lazy(() => import('@/pages/customer/EmergencyPage'));
 const VehiclesPage = lazy(() => import('@/pages/customer/VehiclesPage'));
 const AccountPage = lazy(() => import('@/pages/shared/AccountPage'));
@@ -40,6 +41,7 @@ const OwnerPaymentsPage = named(owner, 'OwnerPaymentsPage');
 const OwnerProfilePage = named(owner, 'OwnerProfilePage');
 const OwnerQuotasPage = named(owner, 'OwnerQuotasPage');
 const OwnerReviewsPage = named(owner, 'OwnerReviewsPage');
+const OwnerSparePartsPage = lazy(() => import('@/pages/owner/OwnerSparePartsPage'));
 const admin = () => import('@/pages/admin/AdminPages');
 const AdminDashboardPage = named(admin, 'AdminDashboardPage');
 const AdminReportsPage = named(admin, 'AdminReportsPage');
@@ -63,6 +65,7 @@ const router = createBrowserRouter([
       { path: '/servis/mobil', element: page(<VehicleServicePage vehicle="MOBIL" />) },
       { path: '/workshops', element: page(<WorkshopSearchPage />) },
       { path: '/workshops/:id', element: page(<WorkshopDetailPage />) },
+      { path: '/katalog', element: page(<SparePartsCatalogPage />) },
       { path: '/emergency', element: page(<EmergencyPage />) },
       { path: '/login', element: page(<LoginPage />) },
       { path: '/register', element: page(<RegisterPage />) },
@@ -98,6 +101,7 @@ const router = createBrowserRouter([
           { path: '/owner/emergency', element: page(<OwnerEmergencyPage />) },
           { path: '/owner/payments', element: page(<OwnerPaymentsPage />) },
           { path: '/owner/orders', element: page(<OwnerOrdersPage />) },
+          { path: '/owner/spareparts', element: page(<OwnerSparePartsPage />) },
           // Services now live under "Pengaturan Bengkel" (Stitch tab layout).
           { path: '/owner/services', element: <Navigate to={{ pathname: '/owner/profile', hash: '#layanan' }} replace /> },
           { path: '/owner/mechanics', element: page(<OwnerMechanicsPage />) },

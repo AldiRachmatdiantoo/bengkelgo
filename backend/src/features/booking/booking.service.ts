@@ -7,6 +7,7 @@ import { notificationService as notif } from '../notification/notification.servi
 import { orderRepository, type OrderRow } from '../order/order.repository';
 import { vehicleService } from '../vehicle/vehicle.service';
 import { holidayRepository, scheduleOf, serviceRepository, workshopRepository, type WorkshopRow } from '../workshop/workshop.repository';
+import { sparePartRepository } from '../spare-part/spare-part.repository';
 import { MAX_BOOKING_DAYS_AHEAD, decideSlot, promotableCount, validateSlot } from './booking.logic';
 import { authRepository } from '../auth/auth.repository';
 import { bookingRepository } from './booking.repository';
@@ -101,6 +102,19 @@ export const bookingService = {
       const quota = await bookingRepository.lockQuota(tx, wid, date, slot);
       if (!quota) throw AppError.notFound('Workshop not found');
 
+      const uniquePartIds = [...new Set(input.spare_part_ids ?? [])];
+      const selectedParts = uniquePartIds.length
+        ? await sparePartRepository.findAvailableForBooking(tx, wid, uniquePartIds)
+        : [];
+      if (selectedParts.length !== uniquePartIds.length) {
+        throw AppError.unprocessable(
+          'One or more selected spare parts are unavailable or do not belong to this workshop',
+          'SPARE_PART_UNAVAILABLE',
+        );
+      }
+      const sparePartsTotal = selectedParts.reduce((sum, p) => sum + p.price, 0);
+      const totalAmount = service.price + sparePartsTotal;
+
       const decision = await allocate(tx, wid, date, slot, quota);
       const order = await orderRepository.insert(tx, {
         orderNumber: await orderRepository.nextOrderNumber(tx, 'BK'),
@@ -113,10 +127,11 @@ export const bookingService = {
         vehiclePlate: input.vehicle_plate ?? vehicle?.plate ?? undefined,
         vehicleId: vehicle?.id,
         notes: input.notes,
-        totalAmount: service.price,
+        totalAmount,
       });
       await bookingRepository.insertDetails(tx, { orderId: order.id, serviceId: service.id, date, slot, queueNumber: decision.queueNumber });
-      await orderRepository.insertTransaction(tx, order.id, service.price);
+      const bookingSpareParts = await sparePartRepository.insertBookingSnapshots(tx, order.id, selectedParts);
+      await orderRepository.insertTransaction(tx, order.id, totalAmount);
 
       const waitlistPosition =
         decision.status === 'IN_QUEUE' ? await bookingRepository.waitlistPosition(tx, wid, date, slot, decision.queueNumber) : null;
@@ -131,6 +146,12 @@ export const bookingService = {
         ...order,
         booking: { booking_date: date, time_slot: slot, queue_number: decision.queueNumber, waitlist_position: waitlistPosition },
         service: { id: service.id, name: service.name, price: service.price },
+        spare_parts: bookingSpareParts.map((sp) => ({
+          id: sp.id,
+          workshop_spare_part_id: sp.workshop_spare_part_id,
+          name: sp.name,
+          price: sp.price,
+        })),
       };
     });
   },

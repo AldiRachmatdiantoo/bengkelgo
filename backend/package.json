@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "migrate": "ts-node src/db/migrate.ts",
     "seed": "ts-node src/db/seed.ts",
+    "seed:spare-parts": "ts-node src/db/seed-spare-parts.ts",
     "db:reset": "ts-node src/db/reset.ts",
     "db:demo": "ts-node src/db/demo.ts",
     "test": "jest --runInBand",

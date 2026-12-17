@@ -88,7 +88,7 @@ export function WelcomePrompts() {
                     <span className="block text-base font-bold text-ink">{label}</span>
                     <span className="block text-xs text-ink-3">{sub}</span>
                   </span>
-                  <span className="inline-flex h-9 items-center rounded-md bg-emergency px-3.5 text-sm font-bold text-white transition group-hover:bg-emergency-dark">
+                  <span className="inline-flex h-9 items-center rounded-md bg-emergency px-3.5 text-sm font-bold text-on-emergency transition group-hover:bg-emergency-dark">
                     Kirim SOS
                   </span>
                 </button>

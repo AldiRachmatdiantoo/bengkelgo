@@ -10,6 +10,8 @@ export const createBookingSchema = z.object({
   notes: safeText(500).optional(),
   /** Saved vehicle of the customer (must match the service's vehicle type). */
   vehicle_id: z.uuid().optional(),
+  /** Optional workshop spare parts to install together during this booking. */
+  spare_part_ids: z.array(z.uuid()).max(20).optional(),
 });
 
 export const rescheduleSchema = z.object({

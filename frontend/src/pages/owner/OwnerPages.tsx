@@ -30,7 +30,12 @@ function usePendingEmergencies() {
 }
 
 const jakartaHour = () => new Date(Date.now() + 7 * 3600e3).getUTCHours();
-const isToday = (iso: string | null) => !!iso && new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10) === jakartaDate(0);
+const jakartaDateOf = (iso: string | null) => (iso ? new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10) : null);
+const isToday = (iso: string | null) => jakartaDateOf(iso) === jakartaDate(0);
+const isThisMonth = (iso: string | null) => {
+  const d = jakartaDateOf(iso);
+  return !!d && d.slice(0, 7) === jakartaDate(0).slice(0, 7);
+};
 /** Mechanic -> the active order they are on (booking in progress or emergency accepted). */
 function activeTasks(orders: Order[]) {
   const m = new Map<string, Order>();
@@ -57,6 +62,7 @@ export function OwnerDashboardPage() {
   const recent = useRecentOrders();
   const bookings = useQuery({ queryKey: ['owner-orders', 'bookings', today], queryFn: () => orderApi.workshop({ type: 'BOOKING', date: today, limit: 100 }) });
   const sosToday = useQuery({ queryKey: ['owner-orders', 'sos', today], queryFn: () => orderApi.workshop({ type: 'EMERGENCY', date: today, limit: 100 }) });
+  const todayStats = useQuery({ queryKey: ['owner-stats'], queryFn: () => ownerApi.stats(), refetchInterval: 60_000 });
   const quotas = useQuery({ queryKey: ['owner-quotas', today], queryFn: () => ownerApi.quotas(today), enabled: approved });
   const mechanics = useQuery({ queryKey: ['owner-mechanics'], queryFn: ownerApi.mechanics });
 
@@ -66,8 +72,17 @@ export function OwnerDashboardPage() {
 
   const recentOrders = recent.data ?? [];
   const toVerify = recentOrders.filter((o) => o.payment.status === 'PENDING_VERIFICATION');
-  const paidToday = recentOrders.filter((o) => o.payment.status === 'VERIFIED' && isToday(o.payment.verified_at));
-  const revenueToday = paidToday.reduce((s, o) => s + o.payment.amount, 0);
+  const pendingVerifyAmount = toVerify.reduce((s, o) => s + (o.payment.amount || o.total_amount), 0);
+
+  const paidAll = recentOrders.filter((o) => o.payment.status === 'VERIFIED');
+  const paidToday = paidAll.filter((o) => isToday(o.payment.verified_at));
+  const paidMonth = paidAll.filter((o) => isThisMonth(o.payment.verified_at));
+  const revenueToday = todayStats.data?.verified_revenue ?? paidToday.reduce((s, o) => s + o.payment.amount, 0);
+  const revenueMonth = paidMonth.reduce((s, o) => s + o.payment.amount, 0);
+
+  const unpaidOrders = recentOrders.filter((o) => o.payment.status === 'UNPAID' && ['CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'ACCEPTED'].includes(o.status));
+  const unpaidAmount = unpaidOrders.reduce((s, o) => s + (o.payment.amount || o.total_amount), 0);
+
   const sos = sosToday.data ?? [];
   const sosDone = sos.filter((o) => o.status === 'COMPLETED').length;
   const sosActive = sos.filter((o) => ['ACCEPTED', 'IN_PROGRESS'].includes(o.status));
@@ -82,9 +97,9 @@ export function OwnerDashboardPage() {
       <StatusNotice w={w} />
       {!w.has_qris && (
         <Alert tone="warning" icon="qr_code_2">
-          QRIS belum diunggah, jadi pelanggan belum bisa membayar.{' '}
+          Kode QRIS bengkel belum dipasang, jadi pelanggan belum bisa transfer bayar.{' '}
           <Link to="/owner/profile" className="font-semibold underline">
-            Unggah QRIS
+            Pasang QRIS sekarang
           </Link>
         </Alert>
       )}
@@ -97,65 +112,184 @@ export function OwnerDashboardPage() {
         </div>
       )}
 
-      <OwnerTodayStrip />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Money-first Hero Card: simple, everyday Indonesian for workshop owners */}
+      <section
+        data-testid="owner-today"
+        className="rounded-2xl border border-primary/35 bg-gradient-to-br from-card via-card to-primary-fixed/40 p-5 shadow-sm sm:p-7"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold text-ink-2">
+              {w.name} · {longDate(today)}
+            </p>
+            <p className="mt-3 flex items-center gap-2 text-sm font-bold text-ink-2">
+              <Icon name="account_balance_wallet" className="text-[1.2rem] text-primary" />
+              Uang masuk hari ini
+            </p>
+            <p className="mt-1 font-display text-3xl font-bold tracking-tight text-primary tabular-nums sm:text-5xl">
+              {rupiah(revenueToday)}
+            </p>
+            <p className="mt-2 text-sm text-ink-2">
+              {paidToday.length > 0
+                ? `Dari ${paidToday.length} pelanggan yang sudah bayar lunas hari ini.`
+                : 'Belum ada pembayaran lunas yang masuk hari ini.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              to="/owner/payments"
+              className={cx(
+                'inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-bold transition',
+                toVerify.length > 0
+                  ? 'bg-emergency text-on-emergency hover:bg-emergency-dark'
+                  : 'bg-primary text-on-primary hover:bg-primary-dark',
+              )}
+            >
+              <Icon name="qr_code_scanner" className="text-[1.15rem]" />
+              Cek Bukti Bayar
+              {toVerify.length > 0 && (
+                <span className="rounded-full bg-canvas/25 px-2 py-0.5 text-xs font-bold">{toVerify.length}</span>
+              )}
+            </Link>
+            <Link
+              to="/owner/orders"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface-low px-4 text-sm font-bold text-ink transition hover:border-line-strong hover:bg-surface"
+            >
+              <Icon name="receipt_long" className="text-[1.15rem] text-primary" />
+              Semua Pesanan
+            </Link>
+          </div>
+        </div>
+
+        {/* 3 clear money breakdown boxes */}
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-line bg-canvas/60 p-4">
+            <p className="text-xs font-semibold text-ink-2">Uang masuk bulan ini</p>
+            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{rupiah(revenueMonth)}</p>
+            <p className="mt-1 text-xs text-ink-3">{paidMonth.length} pembayaran sudah lunas</p>
+          </div>
+
+          <Link
+            to="/owner/payments"
+            className={cx(
+              'rounded-xl border p-4 transition',
+              toVerify.length > 0
+                ? 'border-emergency/50 bg-emergency-soft/45 hover:border-emergency'
+                : 'border-line bg-canvas/60 hover:border-line-strong',
+            )}
+          >
+            <p className={cx('text-xs font-semibold', toVerify.length > 0 ? 'text-emergency-ink' : 'text-ink-2')}>
+              Uang menunggu dicek
+            </p>
+            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{rupiah(pendingVerifyAmount)}</p>
+            <p className="mt-1 text-xs text-ink-3">
+              {toVerify.length > 0 ? `${toVerify.length} bukti transfer perlu Anda cek →` : 'Semua bukti bayar sudah dicek'}
+            </p>
+          </Link>
+
+          <div className="rounded-xl border border-line bg-canvas/60 p-4">
+            <p className="text-xs font-semibold text-ink-2">Belum dibayar pelanggan</p>
+            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums sm:text-2xl">{rupiah(unpaidAmount)}</p>
+            <p className="mt-1 text-xs text-ink-3">
+              {unpaidOrders.length > 0 ? `${unpaidOrders.length} servis belum bayar` : 'Tidak ada tagihan menggantung'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 3 simple daily activity cards */}
+      <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Panggilan SOS hari ini"
+          label="Pelanggan booking hari ini"
+          icon="event_available"
+          tone={util >= 90 ? 'warning' : 'info'}
+          value={`${cap.booked} orang`}
+          aside={approved && cap.max ? `dari ${cap.max} tempat` : undefined}
+          hint={!approved ? 'Aktif setelah disetujui admin' : cap.max > cap.booked ? `Masih muat ${cap.max - cap.booked} orang lagi hari ini` : 'Jadwal hari ini sudah penuh'}
+          progress={util}
+        />
+        <StatCard
+          label="Panggilan darurat (SOS)"
           icon="sos"
           tone="danger"
-          value={sos.length}
+          value={`${sos.length} panggilan`}
           aside={
             <span className="inline-flex items-center gap-1 text-success">
               <Icon name="check_circle" className="text-[0.875rem]" /> {sosDone} selesai
             </span>
           }
-          hint={sosActive.length ? `${sosActive.length} sedang ditangani ${sosActive[0].mechanic?.name ?? ''}` : 'Tidak ada yang sedang ditangani'}
+          hint={sosActive.length ? `${sosActive.length} sedang dikerjakan ${sosActive[0].mechanic?.name ?? ''}` : 'Belum ada panggilan darurat aktif'}
           progress={sos.length ? (sosDone / sos.length) * 100 : 0}
         />
         <StatCard
-          label="Keterisian jadwal hari ini"
-          icon="precision_manufacturing"
-          tone={util >= 90 ? 'warning' : 'info'}
-          value={`${util}%`}
-          aside={approved ? `${cap.booked}/${cap.max} terisi` : undefined}
-          hint={!approved ? 'Aktif setelah diverifikasi admin' : cap.max ? `Sisa ${cap.max - cap.booked} tempat kosong hari ini` : 'Hari ini sudah penuh'}
-          progress={util}
-        />
-        <StatCard
-          label="Mekanik siaga & lapangan"
+          label="Montir yang masuk"
           icon="group"
           tone="success"
-          value={`${activeMech}/${mech.length}`}
-          aside={mech.length ? `${Math.round((activeMech / mech.length) * 100)}% aktif` : undefined}
-          hint={`${tasks.size} sedang bertugas • ${Math.max(0, activeMech - tasks.size)} tersedia`}
+          value={`${activeMech} orang`}
+          aside={mech.length ? `dari ${mech.length} montir` : undefined}
+          hint={`${tasks.size} sedang kerja • ${Math.max(0, activeMech - tasks.size)} siap kerja`}
           progress={mech.length ? (activeMech / mech.length) * 100 : 0}
-        />
-        <StatCard
-          label="Pembayaran lunas hari ini"
-          icon="account_balance_wallet"
-          tone="info"
-          value={rupiah(revenueToday)}
-          hint={`${paidToday.length} transaksi QRIS terverifikasi`}
-          progress={paidToday.length ? 100 : 0}
         />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_25rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          {/* Latest money in list */}
+          <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-headline-sm text-ink">
+                  <Icon name="payments" className="text-primary" /> Uang Masuk Terakhir
+                </h2>
+                <p className="text-sm text-ink-2">Daftar pembayaran pelanggan yang sudah masuk dan lunas.</p>
+              </div>
+              <Link to="/owner/payments" className="font-label text-sm font-bold text-primary hover:underline">
+                Lihat semua →
+              </Link>
+            </div>
+            {paidAll.length > 0 ? (
+              <ul className="divide-y divide-line">
+                {paidAll.slice(0, 5).map((o) => (
+                  <li key={o.id}>
+                    <Link to={`/orders/${o.id}`} className="flex items-center justify-between gap-3 py-3 transition hover:opacity-85">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-ink">
+                          {o.booking ? o.booking.service_name : 'Bantuan Darurat (SOS)'}
+                          {o.vehicle_plate && <span className="ml-1.5 font-normal text-ink-2">· {o.vehicle_plate}</span>}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-3">
+                          {o.customer?.name ?? 'Pelanggan'} · {o.payment.verified_at ? dateTime(o.payment.verified_at) : dateTime(o.created_at)}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-sm font-bold text-primary tabular-nums">
+                        +{rupiah(o.payment.amount)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="rounded-lg bg-surface-low px-4 py-5 text-center text-sm text-ink-3">
+                Belum ada uang masuk yang tercatat. Saat pelanggan transfer QRIS dan Anda terima, otomatis tampil di sini.
+              </p>
+            )}
+          </section>
+
           <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-headline-sm text-ink">
-                  <Icon name="alt_route" className="text-primary" /> Kapasitas &amp; Antrean Hari Ini
+                  <Icon name="alt_route" className="text-primary" /> Antrean Servis Hari Ini
                 </h2>
-                <p className="text-sm text-ink-2">Booking tidak akan melebihi kapasitas per jam. Tambah kapasitas agar pelanggan di daftar tunggu ikut terlayani.</p>
+                <p className="text-sm text-ink-2">Atur berapa kendaraan yang bisa diterima di tiap jam supaya bengkel tidak keteteran.</p>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-low px-3 py-2 font-label text-xs font-bold text-ink">
                 <Icon name="calendar_today" className="text-[1rem] text-primary" /> Hari ini: {longDate(today)}
               </span>
             </div>
             {!approved ? (
-              <EmptyState icon="pending_actions">Jadwal booking aktif setelah bengkel diverifikasi admin.</EmptyState>
+              <EmptyState icon="pending_actions">Jadwal booking aktif setelah bengkel disetujui admin.</EmptyState>
             ) : quotas.isLoading ? (
               <SkeletonSlots label="Memuat jadwal hari ini…" />
             ) : (
@@ -164,11 +298,11 @@ export function OwnerDashboardPage() {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
               <span className="flex flex-wrap gap-4 font-label text-xs text-ink-2">
                 <Legend className="bg-primary" label="Sedang dikerjakan" />
-                <Legend className="bg-warning" label="Daftar tunggu / menunggu bayar" />
-                <Legend className="bg-success" label="Terkonfirmasi / selesai" />
+                <Legend className="bg-warning" label="Menunggu / antre" />
+                <Legend className="bg-success" label="Sudah pasti / selesai" />
               </span>
               <Link to="/owner/quotas" className="font-label text-sm font-bold text-primary hover:underline">
-                Kalender &amp; kapasitas lengkap →
+                Atur jadwal lengkap →
               </Link>
             </div>
           </section>
@@ -180,9 +314,9 @@ export function OwnerDashboardPage() {
           <section className="rounded-xl border border-line bg-card p-5 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-headline-sm text-ink">
-                <Icon name="qr_code_scanner" className="text-primary" /> Verifikasi pembayaran QRIS
+                <Icon name="qr_code_scanner" className="text-primary" /> Cek Bukti Bayar Masuk
               </h3>
-              {toVerify.length > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 font-label text-[0.6875rem] font-bold text-warning-ink">{toVerify.length} menunggu validasi</span>}
+              {toVerify.length > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 font-label text-[0.6875rem] font-bold text-warning-ink">{toVerify.length} belum dicek</span>}
             </div>
             {toVerify.length ? (
               <div className="rounded-lg bg-surface-low p-3">
@@ -193,14 +327,14 @@ export function OwnerDashboardPage() {
                 <ProofVerifyPanel order={toVerify[0]} compact />
               </div>
             ) : (
-              <p className="text-sm text-ink-3">Tidak ada bukti bayar yang menunggu.</p>
+              <p className="text-sm text-ink-3">Tidak ada bukti transfer yang perlu dicek sekarang.</p>
             )}
             <div className="mt-3 flex items-center justify-between font-label text-xs text-ink-2">
               <span className="inline-flex items-center gap-1">
-                <Icon name="history" className="text-[1rem]" /> {paidToday.length} struk terverifikasi hari ini
+                <Icon name="history" className="text-[1rem]" /> {paidToday.length} pembayaran lunas hari ini
               </span>
               <Link to="/owner/payments" className="font-bold text-primary hover:underline">
-                Buka semua →
+                Lihat semua →
               </Link>
             </div>
           </section>
@@ -209,16 +343,16 @@ export function OwnerDashboardPage() {
             <div className="mb-4 flex items-start justify-between gap-2">
               <div>
                 <h3 className="flex items-center gap-2 text-headline-sm text-ink">
-                  <Icon name="engineering" className="text-primary" /> Tim Mekanik &amp; Penugasan
+                  <Icon name="engineering" className="text-primary" /> Daftar Montir Hari Ini
                 </h3>
-                <p className="text-xs text-ink-2">Status penugasan dari pesanan yang sedang berjalan.</p>
+                <p className="text-xs text-ink-2">Lihat montir yang sedang kerja dan yang kosong.</p>
               </div>
-              <Link to="/owner/mechanics" className="grid h-9 w-9 place-items-center rounded-lg bg-sky text-primary hover:bg-primary-fixed/60" aria-label="Kelola mekanik">
+              <Link to="/owner/mechanics" className="grid h-9 w-9 place-items-center rounded-lg bg-sky text-primary hover:bg-primary-fixed/60" aria-label="Kelola montir">
                 <Icon name="person_add" />
               </Link>
             </div>
             <TeamList mechanics={mech} tasks={tasks} />
-            <p className="mt-3 border-t border-line pt-3 font-label text-xs text-ink-3">Total {activeMech} mekanik terdaftar aktif</p>
+            <p className="mt-3 border-t border-line pt-3 font-label text-xs text-ink-3">Total {activeMech} montir aktif</p>
           </section>
 
           <section className="flex items-center gap-3 rounded-xl border border-line bg-card p-5 shadow-sm">
@@ -226,8 +360,8 @@ export function OwnerDashboardPage() {
               <Icon name="satellite_alt" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-bold text-ink">Siaga SOS (radius 5 km)</p>
-              <p className="text-xs text-ink-2">{w.accepts_emergency ? 'Menerima panggilan darurat otomatis dari radius 5 km.' : 'Nonaktif. Aktifkan lewat tombol status di header.'}</p>
+              <p className="font-bold text-ink">Panggilan Darurat (5 km)</p>
+              <p className="text-xs text-ink-2">{w.accepts_emergency ? 'Aktif — menerima panggilan mogok di sekitar bengkel.' : 'Mati — nyalakan tombol di kanan atas kalau siap menerima.'}</p>
             </div>
             <span className={cx('inline-flex items-center gap-1.5 font-label text-xs font-bold', w.accepts_emergency ? 'text-success' : 'text-ink-3')}>
               <span className={cx('h-2 w-2 rounded-full', w.accepts_emergency ? 'bg-success' : 'bg-ink-3')} /> {w.accepts_emergency ? 'Aktif' : 'Mati'}
@@ -424,12 +558,12 @@ function IncomingEmergency({ order }: { order: Order }) {
   return (
     <section className="relative overflow-hidden rounded-xl border border-emergency/30 bg-emergency-soft p-5 shadow-lift" data-testid="incoming-emergency">
       <div className="grid gap-5 lg:grid-cols-[auto_1fr_auto_auto] lg:items-center">
-        <span className="grid h-14 w-14 animate-beacon place-items-center rounded-full bg-emergency text-white">
+        <span className="grid h-14 w-14 animate-beacon place-items-center rounded-full bg-emergency text-on-emergency">
           <Icon name="e911_emergency" filled className="text-[1.5rem]" />
         </span>
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-emergency px-2 py-0.5 font-label text-[0.6875rem] font-bold text-white uppercase">Emergency SOS · {distance(e?.distance_meters)}</span>
+            <span className="rounded-md bg-emergency px-2 py-0.5 font-label text-[0.6875rem] font-bold text-on-emergency uppercase">Emergency SOS · {distance(e?.distance_meters)}</span>
             <span className="tabular-nums text-xs text-ink-2">#{order.order_number}</span>
           </p>
           <p className="mt-1 inline-flex rounded-md bg-card px-2 py-0.5 font-label text-xs font-semibold text-emergency-ink">{p.text}</p>
@@ -842,6 +976,7 @@ function EditServiceModal({ s, onClose, onSaved }: { s: Service; onClose: () => 
   const duration = Number(f.duration_minutes);
   const invalid =
     f.name.trim().length < 2 || f.price === '' || !Number.isFinite(price) || price < 0 || !Number.isInteger(duration) || duration < 5 || duration > 1440;
+  const [tried, setTried] = useState(false);
   const save = useMutation({
     // The API cannot clear a saved description, so an empty field keeps the old one.
     mutationFn: () =>
@@ -853,6 +988,7 @@ function EditServiceModal({ s, onClose, onSaved }: { s: Service; onClose: () => 
     },
   });
   const submit = () => {
+    setTried(true);
     if (!invalid) save.mutate();
   };
   return (
@@ -866,7 +1002,7 @@ function EditServiceModal({ s, onClose, onSaved }: { s: Service; onClose: () => 
           <Button variant="ghost" className="bg-surface-low" onClick={onClose}>
             Batal
           </Button>
-          <Button icon="save" loading={save.isPending} disabled={invalid} onClick={submit} data-testid="service-save">
+          <Button icon="save" loading={save.isPending} onClick={submit} data-testid="service-save">
             Simpan
           </Button>
         </>
@@ -901,13 +1037,15 @@ function EditServiceModal({ s, onClose, onSaved }: { s: Service; onClose: () => 
           />
         </div>
         <p className="text-xs text-ink-3">Jenis kendaraan ({vehicleLabel(s.vehicle_type)}) tetap, agar pesanan lama tidak berubah. Untuk jenis kendaraan lain, buat layanan baru.</p>
-        <MissingFields
-          items={[
-            f.name.trim().length < 2 && { label: 'Nama layanan', target: 'svc-edit-name' },
-            (f.price === '' || !Number.isFinite(price) || price < 0) && { label: 'Harga', target: 'svc-edit-price' },
-            (!Number.isInteger(duration) || duration < 5 || duration > 1440) && { label: 'Durasi 5-1440 menit', target: 'svc-edit-duration' },
-          ]}
-        />
+        {tried && (
+          <MissingFields
+            items={[
+              f.name.trim().length < 2 && { label: 'Nama layanan', target: 'svc-edit-name' },
+              (f.price === '' || !Number.isFinite(price) || price < 0) && { label: 'Harga', target: 'svc-edit-price' },
+              (!Number.isInteger(duration) || duration < 5 || duration > 1440) && { label: 'Durasi 5-1440 menit', target: 'svc-edit-duration' },
+            ]}
+          />
+        )}
         {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
         <button type="submit" className="sr-only">
           Simpan
@@ -1106,6 +1244,7 @@ function MechanicTile({ m, task, children }: { m: Mechanic; task?: Order; childr
 
 function EditMechanicModal({ m, onClose, onSaved }: { m: Mechanic; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({ name: m.name, phone: m.phone ?? '', specializations: m.specializations.join(', ') });
+  const [tried, setTried] = useState(false);
   const save = useMutation({
     // The API cannot clear a saved number, so an empty field keeps it.
     mutationFn: () => ownerApi.updateMechanic(m, { name: f.name.trim(), phone: f.phone.trim() || undefined, specializations: tagsOf(f.specializations) }),
@@ -1115,6 +1254,10 @@ function EditMechanicModal({ m, onClose, onSaved }: { m: Mechanic; onClose: () =
       toast('Data teknisi diperbarui', { text: f.name.trim() });
     },
   });
+  const submit = () => {
+    setTried(true);
+    if (f.name.trim().length >= 2 && (!f.phone.trim() || isIdPhone(f.phone))) save.mutate();
+  };
   return (
     <Modal
       open
@@ -1126,7 +1269,7 @@ function EditMechanicModal({ m, onClose, onSaved }: { m: Mechanic; onClose: () =
           <Button variant="ghost" className="bg-surface-low" onClick={onClose}>
             Batal
           </Button>
-          <Button icon="save" loading={save.isPending} disabled={f.name.trim().length < 2 || (!!f.phone.trim() && !isIdPhone(f.phone))} onClick={() => save.mutate()} data-testid="mechanic-save">
+          <Button icon="save" loading={save.isPending} onClick={submit} data-testid="mechanic-save">
             Simpan
           </Button>
         </>
@@ -1134,20 +1277,23 @@ function EditMechanicModal({ m, onClose, onSaved }: { m: Mechanic; onClose: () =
     >
       <form
         className="mt-3 flex flex-col gap-3"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (f.name.trim().length >= 2 && (!f.phone.trim() || isIdPhone(f.phone))) save.mutate();
+          submit();
         }}
       >
         <Input id="mech-edit-name" label="Nama" icon="person" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <Input id="mech-edit-phone" label="WhatsApp" icon="call" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="08xxxxxxxxxx" hint={m.phone ? 'Kosongkan untuk tetap memakai nomor lama' : undefined} />
         <Input label="Keahlian" hint="Pisahkan dengan koma" value={f.specializations} onChange={(e) => setF({ ...f, specializations: e.target.value })} />
-        <MissingFields
-          items={[
-            f.name.trim().length < 2 && { label: 'Nama teknisi (min. 2 huruf)', target: 'mech-edit-name' },
-            !!f.phone.trim() && !isIdPhone(f.phone) && { label: 'WhatsApp belum benar (mis. 0812…)', target: 'mech-edit-phone' },
-          ]}
-        />
+        {tried && (
+          <MissingFields
+            items={[
+              f.name.trim().length < 2 && { label: 'Nama teknisi (min. 2 huruf)', target: 'mech-edit-name' },
+              !!f.phone.trim() && !isIdPhone(f.phone) && { label: 'WhatsApp belum benar (mis. 0812…)', target: 'mech-edit-phone' },
+            ]}
+          />
+        )}
         {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
         <button type="submit" className="sr-only">
           Simpan
@@ -1254,6 +1400,7 @@ export function OwnerProfilePage() {
       toast('Profil bengkel tersimpan');
     },
   });
+  const [triedProfile, setTriedProfile] = useState(false);
   const upload = useMutation({
     mutationFn: () => ownerApi.uploadQris(qris!),
     onSuccess: () => {
@@ -1350,8 +1497,10 @@ export function OwnerProfilePage() {
       {section === 'profil' && (
         <form
           className="grid gap-6 xl:grid-cols-[1fr_22.5rem]"
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
+            setTriedProfile(true);
             if (profileIssues.some(Boolean)) return;
             save.mutate();
           }}
@@ -1401,9 +1550,9 @@ export function OwnerProfilePage() {
                 <Toggle checked={!!f.accepts_emergency} onChange={(v) => setF({ ...f, accepts_emergency: v })} icon="e911_emergency" label="Siaga darurat SOS" hint="Masuk radar panggilan radius 5 km" />
               </div>
             </Card>
-            <MissingFields items={profileIssues} />
+            {triedProfile && <MissingFields items={profileIssues} />}
             {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
-            <Button type="submit" size="lg" icon="save" disabled={profileIssues.some(Boolean)} loading={save.isPending}>
+            <Button type="submit" size="lg" icon="save" loading={save.isPending}>
               Simpan profil
             </Button>
             <p className="text-center font-label text-xs text-ink-3">Terakhir dibuat {dateTime(ws.data!.created_at)}</p>
@@ -1816,28 +1965,5 @@ function MechanicPhotoButton({ m }: { m: Mechanic }) {
       />
       <Button size="sm" variant="ghost" icon="photo_camera" className="bg-surface-low" loading={upload.isPending} onClick={() => input.current?.click()} aria-label={`Ganti foto ${m.name}`} />
     </>
-  );
-}
-
-/** Today's numbers computed by the server (GET /workshops/me/stats). */
-function OwnerTodayStrip() {
-  const { data: s } = useQuery({ queryKey: ['owner-stats'], queryFn: () => ownerApi.stats(), refetchInterval: 60_000 });
-  if (!s) return null;
-  const items = [
-    { icon: 'payments', label: 'Pendapatan terverifikasi hari ini', value: rupiah(s.verified_revenue) },
-    { icon: 'receipt_long', label: 'Bukti bayar menunggu', value: String(s.payments_to_verify) },
-    { icon: 'event_available', label: 'Booking hari ini', value: `${s.bookings}${s.waitlisted ? ` (+${s.waitlisted} antre)` : ''}` },
-    { icon: 'percent', label: 'Keterisian jadwal', value: s.quota_utilization == null ? '-' : `${Math.round(s.quota_utilization * 100)}%` },
-  ];
-  return (
-    <ul className="flex flex-wrap gap-x-6 gap-y-2 rounded-xl border border-line bg-card px-5 py-3 text-sm shadow-sm" data-testid="owner-today">
-      {items.map((i) => (
-        <li key={i.label} className="flex items-center gap-2">
-          <Icon name={i.icon} className="text-[1.125rem] text-primary" />
-          <span className="text-ink-2">{i.label}:</span>
-          <b className="text-ink tabular-nums">{i.value}</b>
-        </li>
-      ))}
-    </ul>
   );
 }

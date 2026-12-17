@@ -1,12 +1,12 @@
 // Admin tools on top of the backlog-B endpoints: live numbers, global search, audit trail, system health.
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { AdminUser, AuditLog, Role } from '@/services/api/types';
 import { useAuth } from '@/services/auth/AuthProvider';
-import { Alert, Badge, Button, Card, EmptyState, Input, MissingFields, Modal, PageHeader, Select, StatCard, Table, Td, TextArea, toast, SkeletonCards, SkeletonList, SkeletonTable } from '@/components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, StatCard, Table, Td, TextArea, jumpTo, toast, SkeletonCards, SkeletonList, SkeletonTable } from '@/components/ui';
 import { ORDER_STATUS, PAYMENT_STATUS, WORKSHOP_STATUS, dateTime, jakartaDate, rupiah } from '@/utils/format';
 import { isEmail, isIdPhone, isStrongPassword } from '@/utils/formChecks';
 
@@ -468,13 +468,11 @@ export function AdminUsersPage() {
 function AddAdminModal({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState({ name: '', email: '', phone: '', password: '' });
-  const issues = [
-    f.name.trim().length < 2 && { label: 'Nama', target: 'adm-name' },
-    !isEmail(f.email) && { label: f.email.trim() ? 'Format email belum benar' : 'Email', target: 'adm-email' },
-    !!f.phone.trim() && !isIdPhone(f.phone) && { label: 'WhatsApp belum benar (mis. 0812…)', target: 'adm-phone' },
-    !isStrongPassword(f.password) && { label: f.password ? 'Password belum memenuhi syarat' : 'Password awal', target: 'adm-password' },
-  ];
-  const ready = !issues.some(Boolean);
+  const [tried, setTried] = useState(false);
+  const nameErr = f.name.trim().length < 2 ? 'Masukkan nama (min. 2 huruf).' : undefined;
+  const emailErr = !isEmail(f.email) ? (f.email.trim() ? 'Format email belum benar.' : 'Masukkan email.') : undefined;
+  const phoneErr = !!f.phone.trim() && !isIdPhone(f.phone) ? 'Nomor WhatsApp belum benar (mis. 0812…).' : undefined;
+  const pwErr = !isStrongPassword(f.password) ? (f.password ? 'Password belum memenuhi syarat.' : 'Masukkan password awal.') : undefined;
   const save = useMutation({
     mutationFn: () => adminApi.createAdmin({ name: f.name.trim(), email: f.email.trim(), phone: f.phone.trim() || undefined, password: f.password }),
     onSuccess: (u) => {
@@ -483,6 +481,15 @@ function AddAdminModal({ onClose }: { onClose: () => void }) {
       toast('Admin ditambahkan', { text: `${u.name} bisa masuk dengan email dan password tadi.` });
     },
   });
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
+    setTried(true);
+    if (nameErr) return jumpTo('adm-name');
+    if (emailErr) return jumpTo('adm-email');
+    if (phoneErr) return jumpTo('adm-phone');
+    if (pwErr) return jumpTo('adm-password');
+    save.mutate();
+  };
   return (
     <Modal
       open
@@ -494,22 +501,16 @@ function AddAdminModal({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" className="bg-surface-low" onClick={onClose}>
             Batal
           </Button>
-          <Button icon="save" disabled={!ready} loading={save.isPending} onClick={() => save.mutate()} data-testid="admin-save">
+          <Button icon="save" loading={save.isPending} onClick={() => submit()} data-testid="admin-save">
             Tambah admin
           </Button>
         </>
       }
     >
-      <form
-        className="mt-3 flex flex-col gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (ready) save.mutate();
-        }}
-      >
-        <Input id="adm-name" label="Nama" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="admin-name" />
-        <Input id="adm-email" label="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} data-testid="admin-email" />
-        <Input id="adm-phone" label="Nomor WhatsApp (opsional)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+      <form className="mt-3 flex flex-col gap-3" onSubmit={submit} noValidate>
+        <Input id="adm-name" label="Nama" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={tried ? nameErr : undefined} data-testid="admin-name" />
+        <Input id="adm-email" label="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} error={tried ? emailErr : undefined} data-testid="admin-email" />
+        <Input id="adm-phone" label="Nomor WhatsApp (opsional)" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} error={tried ? phoneErr : undefined} />
         <Input
           id="adm-password"
           label="Password awal"
@@ -519,9 +520,9 @@ function AddAdminModal({ onClose }: { onClose: () => void }) {
           value={f.password}
           onChange={(e) => setF({ ...f, password: e.target.value })}
           hint="Min. 8 karakter, ada huruf besar, huruf kecil, dan angka. Sampaikan ke admin baru lewat jalur yang aman."
+          error={tried ? pwErr : undefined}
           data-testid="admin-password"
         />
-        <MissingFields items={issues} />
         {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
         <button type="submit" className="sr-only">
           Tambah admin

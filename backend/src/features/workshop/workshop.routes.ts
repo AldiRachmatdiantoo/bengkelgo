@@ -3,6 +3,8 @@ import { authenticate, authorize } from '../../common/middlewares/auth';
 import { imageUpload } from '../../common/middlewares/upload';
 import { pagination, uuidParam, validate } from '../../common/middlewares/validate';
 import { availabilityQuery, slotCapacitySchema } from '../booking/booking.schema';
+import { sparePartController as spc } from '../spare-part/spare-part.controller';
+import { createWorkshopSparePartSchema, updateWorkshopSparePartSchema } from '../spare-part/spare-part.schema';
 import { workshopController as c } from './workshop.controller';
 import {
   holidayQuery,
@@ -51,6 +53,10 @@ r.delete('/mechanics/:id/photo', ...owner, validate(idParam), c.removeMechanicPh
 
 r.get('/me/stats', ...owner, validate({ query: ownerStatsQuery }), c.myStats);
 r.get('/me/reviews', ...owner, validate({ query: pagination }), c.myReviews);
+r.get('/me/spare-parts', ...owner, spc.listMine);
+r.post('/me/spare-parts', ...owner, validate({ body: createWorkshopSparePartSchema }), spc.createMine);
+r.patch('/me/spare-parts/:id', ...owner, validate({ ...idParam, body: updateWorkshopSparePartSchema }), spc.updateMine);
+r.delete('/me/spare-parts/:id', ...owner, validate(idParam), spc.deleteMine);
 r.put('/reviews/:id/reply', ...owner, validate({ ...idParam, body: replySchema }), c.replyToReview);
 r.delete('/reviews/:id/reply', ...owner, validate(idParam), c.removeReviewReply);
 

@@ -10,7 +10,7 @@ import { ACCEPT_IMAGES, fileSize } from '@/utils/imageUpload';
 import { PointsMap, directionsUrl } from '@/components/map/Maps';
 import { BottomBar, ScreenAction } from '@/components/ui/screen';
 import { DateStrip, SlotPicker, addMinutes, dotTime, shortDate, vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
-import { Alert, Badge, Button, Card, Icon, Input, StarIcon, MissingFields, Modal, QrCode, Select, TextArea, cx, toast, SkeletonSlots, SkeletonTimeline } from '@/components/ui';
+import { Alert, Badge, Button, Card, Icon, Input, StarIcon, Modal, QrCode, Select, TextArea, cx, jumpTo, toast, SkeletonSlots, SkeletonTimeline } from '@/components/ui';
 import { ORDER_STATUS, PAYMENT_STATUS, PROBLEM_CATEGORY, dateTime, distance, longDate, rupiah, vehicleName } from '@/utils/format';
 import { NEGOTIABLE, customerRange, emergencyPrice, splitPriceRange } from '@/utils/priceRange';
 
@@ -41,7 +41,7 @@ export function OrderCard({ order, to }: { order: Order; to: string }) {
       </div>
       <p className="line-clamp-2 text-sm text-ink-2">
         {order.booking
-          ? `${order.booking.service_name} · ${shortDate(order.booking.booking_date)}, ${dotTime(order.booking.time_slot)} WIB · Antrean #${order.booking.queue_number}`
+          ? `${order.booking.service_name}${order.spare_parts?.length ? ` · +${order.spare_parts.length} spare part` : ''} · ${shortDate(order.booking.booking_date)}, ${dotTime(order.booking.time_slot)} WIB · Antrean #${order.booking.queue_number}`
           : splitPriceRange(order.emergency?.problem_description).text}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line pt-3 text-xs text-ink-2">
@@ -216,6 +216,9 @@ export function WorkshopContactCard({ order, title = 'Bengkel' }: { order: Order
 /** Receipt (Figma "Nota akhir"): cost rows and the total box; printable through the "Nota" button. */
 export function OrderReceipt({ order }: { order: Order }) {
   const paid = order.payment.status === 'VERIFIED';
+  const spareParts = order.spare_parts ?? [];
+  const sparePartsTotal = spareParts.reduce((sum, p) => sum + p.price, 0);
+  const serviceAmount = order.booking ? Math.max(0, order.total_amount - sparePartsTotal) : order.total_amount;
   const row = (k: ReactNode, v: ReactNode, strong?: boolean) => (
     <div className="flex items-start justify-between gap-4">
       <dt className="shrink-0 text-sm text-ink-2">{k}</dt>
@@ -239,7 +242,21 @@ export function OrderReceipt({ order }: { order: Order }) {
         <div className="border-t border-line" />
         {row(
           order.booking ? order.booking.service_name : `Bantuan darurat · ${splitPriceRange(order.emergency?.problem_description).text}`,
-          order.booking ? rupiah(order.total_amount) : emergencyPrice(order.total_amount),
+          order.booking ? rupiah(serviceAmount) : emergencyPrice(order.total_amount),
+        )}
+        {spareParts.length > 0 && (
+          <div className="flex flex-col gap-2 border-t border-dashed border-line pt-3" data-testid="order-spare-parts">
+            <p className="flex items-center gap-1.5 text-xs font-bold tracking-[0.04em] text-ink-2 uppercase">
+              <Icon name="inventory_2" className="text-[0.95rem] text-primary" />
+              Spare part tambahan ({spareParts.length})
+            </p>
+            {spareParts.map((sp) => (
+              <div key={sp.id} className="flex items-start justify-between gap-4">
+                <dt className="min-w-0 text-sm text-ink-2">+ {sp.name}</dt>
+                <dd className="shrink-0 text-right text-sm font-bold tabular-nums text-ink">{rupiah(sp.price)}</dd>
+              </div>
+            ))}
+          </div>
         )}
       </dl>
       <div className={cx('mt-3 flex items-center justify-between gap-4 rounded-lg px-4 py-4', paid ? 'bg-success-soft' : 'bg-surface')}>
@@ -294,7 +311,7 @@ export function EmergencyHeader({ order }: { order: Order }) {
   const st = EMERGENCY_STATUS[order.status] ?? { label: ORDER_STATUS[order.status].label, tone: 'bg-surface-low text-ink-2' };
   return (
     <section className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-card px-5 py-4 shadow-sm sm:px-6">
-      <span className={cx('relative grid h-12 w-12 shrink-0 place-items-center rounded-full', live ? 'animate-beacon bg-emergency text-white' : order.status === 'COMPLETED' ? 'bg-success text-on-primary' : 'bg-navy text-white')}>
+      <span className={cx('relative grid h-12 w-12 shrink-0 place-items-center rounded-full', live ? 'animate-beacon bg-emergency text-on-emergency' : order.status === 'COMPLETED' ? 'bg-success text-on-primary' : 'bg-navy text-white')}>
         <Icon name={order.status === 'COMPLETED' ? 'task_alt' : 'crisis_alert'} />
         {live && <span className="absolute top-0 right-0 h-3 w-3 rounded-full border-2 border-card bg-success" />}
       </span>
@@ -753,6 +770,7 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
   const { file } = photo;
   const [drag, setDrag] = useState(false);
   const [payer, setPayer] = useState({ payer_reference: '', payer_name: '' });
+  const [tried, setTried] = useState(false);
   const upload = useMutation({
     mutationFn: () =>
       paymentApi.upload(order.id, file!, { payer_reference: payer.payer_reference.trim() || undefined, payer_name: payer.payer_name.trim() || undefined }),
@@ -773,12 +791,17 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
   };
   const refBad = !!payer.payer_reference.trim() && payer.payer_reference.trim().length < 3;
   const nameBad = !!payer.payer_name.trim() && payer.payer_name.trim().length < 2;
+  const fileErr = tried && !file && !photo.busy;
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        if (file) upload.mutate();
+        setTried(true);
+        if (!file && !photo.busy) return jumpTo('proof-drop');
+        if (refBad) return jumpTo('proof-ref');
+        if (nameBad) return jumpTo('proof-name');
+        if (file && !photo.busy) upload.mutate();
       }}
     >
       {order.payment.status === 'REJECTED' && <Alert tone="danger">Bukti sebelumnya ditolak: {order.payment.rejection_reason}. Silakan unggah ulang.</Alert>}
@@ -792,7 +815,7 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
         id="proof-drop"
         className={cx(
           'flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-dashed px-4 py-6 text-center transition',
-          drag ? 'border-primary bg-surface' : 'border-line-strong bg-card hover:border-primary',
+          fileErr ? 'border-error bg-error-soft/30 ring-1 ring-error/40' : drag ? 'border-primary bg-surface' : 'border-line-strong bg-card hover:border-primary',
         )}
       >
         {photo.preview ? (
@@ -837,6 +860,11 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
           <span data-testid="proof-error">{photo.error}</span>
         </Alert>
       )}
+      {fileErr && (
+        <p role="alert" className="-mt-2 flex items-center gap-1.5 text-xs font-semibold text-error-ink">
+          <Icon name="error_outline" className="text-[1rem]" /> Unggah foto bukti pembayaran terlebih dahulu.
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <Input
           id="proof-ref"
@@ -845,6 +873,7 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
           maxLength={64}
           value={payer.payer_reference}
           onChange={(e) => setPayer({ ...payer, payer_reference: e.target.value })}
+          error={tried && refBad ? 'No. referensi minimal 3 karakter.' : undefined}
           data-testid="payer-reference"
         />
         <Input
@@ -854,20 +883,14 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
           maxLength={100}
           value={payer.payer_name}
           onChange={(e) => setPayer({ ...payer, payer_name: e.target.value })}
+          error={tried && nameBad ? 'Nama pengirim minimal 2 huruf.' : undefined}
           data-testid="payer-name"
         />
       </div>
       <p className="text-xs text-ink-2">Bengkel mencocokkan bukti dengan mutasi QRIS mereka. Status pembayaran berubah otomatis setelah diverifikasi.</p>
-      <MissingFields
-        items={[
-          !file && !photo.busy && { label: 'Foto bukti pembayaran', target: 'proof-drop' },
-          refBad && { label: 'No. referensi min. 3 karakter', target: 'proof-ref' },
-          nameBad && { label: 'Nama pengirim min. 2 huruf', target: 'proof-name' },
-        ]}
-      />
       {upload.error && <Alert tone="danger">{errorMessage(upload.error)}</Alert>}
       <BottomBar caption="Total bayar" amount={rupiah(order.payment.amount || order.total_amount)}>
-        <ScreenAction type="submit" disabled={!file || photo.busy || refBad || nameBad} loading={upload.isPending} data-testid="proof-submit">
+        <ScreenAction type="submit" disabled={photo.busy} loading={upload.isPending} data-testid="proof-submit">
           Kirim bukti →
         </ScreenAction>
       </BottomBar>

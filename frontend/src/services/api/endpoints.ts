@@ -16,7 +16,12 @@ import type {
   NextSlot,
   OwnerStats,
   ProblemCategory,
+  PublicSparePart,
   PublicStats,
+  SparePart,
+  SparePartCategory,
+  SparePartTemplate,
+  SparePartVehicleType,
   StatusHistoryEntry,
   SystemHealth,
   Vehicle,
@@ -183,8 +188,16 @@ export const ownerApi = {
 };
 
 export const bookingApi = {
-  create: (b: { workshop_id: string; service_id: string; booking_date: string; time_slot: string; vehicle_plate?: string; notes?: string; vehicle_id?: string }) =>
-    call<CreatedBooking>(http.post('/booking', b)),
+  create: (b: {
+    workshop_id: string;
+    service_id: string;
+    booking_date: string;
+    time_slot: string;
+    vehicle_plate?: string;
+    notes?: string;
+    vehicle_id?: string;
+    spare_part_ids?: string[];
+  }) => call<CreatedBooking>(http.post('/booking', b)),
 };
 
 export const emergencyApi = {
@@ -278,6 +291,41 @@ export const vehicleApi = {
 
 export const statsApi = {
   public: () => call<PublicStats>(http.get('/stats/public')),
+};
+
+export const sparePartApi = {
+  list: (
+    q: Paging & {
+      search?: string;
+      category?: SparePartCategory;
+      vehicle_type?: SparePartVehicleType;
+      workshop_id?: string;
+      available_only?: boolean;
+      latitude?: number;
+      longitude?: number;
+      radius_km?: number;
+      sort?: 'distance' | 'price_asc' | 'price_desc' | 'newest';
+    } = {},
+  ) =>
+    call<PublicSparePart[]>(
+      http.get('/spare-parts', {
+        params: {
+          ...q,
+          available_only: q.available_only === undefined ? undefined : String(q.available_only),
+        },
+      }),
+    ),
+  templates: (q: { search?: string; category?: SparePartCategory; vehicle_type?: SparePartVehicleType } = {}) =>
+    call<SparePartTemplate[]>(http.get('/spare-parts/templates', { params: q })),
+  createTemplate: (b: { name: string; category: SparePartCategory; vehicle_type: SparePartVehicleType; suggested_price: number; description?: string }) =>
+    call<SparePartTemplate>(http.post('/spare-parts/templates', b)),
+  deleteTemplate: (id: string) => call<{ id: string; deleted: boolean }>(http.delete(`/spare-parts/templates/${id}`)),
+  mine: () => call<SparePart[]>(http.get('/workshops/me/spare-parts')),
+  create: (b: { template_id?: string; name?: string; category?: SparePartCategory; vehicle_type?: SparePartVehicleType; price?: number; is_available?: boolean }) =>
+    call<SparePart>(http.post('/workshops/me/spare-parts', b)),
+  update: (id: string, b: Partial<Pick<SparePart, 'name' | 'category' | 'vehicle_type' | 'price' | 'is_available'>>) =>
+    call<SparePart>(http.patch(`/workshops/me/spare-parts/${id}`, b)),
+  remove: (id: string) => call<{ id: string; deleted: boolean }>(http.delete(`/workshops/me/spare-parts/${id}`)),
 };
 
 /** Place search (OpenStreetMap via the API). Search on submit only: the provider forbids type-ahead. */

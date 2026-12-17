@@ -127,9 +127,9 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
 }
 
 /**
- * Landing workshop card, simple catalogue style: photo with what the workshop serves on it, name, rating with the
- * review count, hours with the open state, and a full-width button. The whole card is one link; the "button" is
- * a styled label so there is no control nested inside the link.
+ * Landing workshop card (modern dark-mode listing style): clean media header with subtle gradient & frosted status
+ * pills, 3-tier typography hierarchy (meta row -> title -> address), and a lightweight footer with hours + inline CTA.
+ * The whole card is one link so there are no nested interactive elements.
  */
 export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
   const hhmm = (t: string) => t.slice(0, 5).replace(':', '.');
@@ -138,8 +138,9 @@ export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
     <Link
       to={`/workshops/${workshop.id}`}
       data-testid="workshop-card"
-      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card transition duration-200 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_16px_32px_-16px_rgb(0_0_0/0.8)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
+      {/* Clean media container with bottom fade into card surface */}
       <div className="relative aspect-[16/10] overflow-hidden bg-art">
         {workshop.cover_photo_url ? (
           <img
@@ -153,31 +154,75 @@ export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
         ) : (
           <WorkshopArt className="absolute inset-0 h-full w-full" />
         )}
-        {workshop.accepts_emergency && <span className="absolute top-2 left-2 rounded-md bg-emergency px-2 py-0.5 text-[0.6875rem] font-bold text-white">Siaga SOS</span>}
-        <span className="absolute bottom-2 left-2 rounded-md bg-card/95 px-2 py-0.5 text-[0.6875rem] font-semibold text-ink">{workshop.vehicle_types.map(vehicleLabel).join(' & ')}</span>
-        {workshop.cover_photo_url && workshop.cover_is_illustration && <IllustrationTag className="right-2 bottom-2" />}
-      </div>
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className="line-clamp-2 text-sm leading-snug font-bold text-ink sm:text-subtitle">{workshop.name}</h3>
-        <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-2">
-          {rated ? (
-            <>
-              <StarIcon className="h-3.5 w-3.5 text-star" />
-              <span className="font-bold text-ink">{workshop.avg_rating.toFixed(1).replace('.', ',')}</span> ({workshop.total_reviews} ulasan)
-            </>
-          ) : (
-            'Belum ada ulasan'
-          )}
-        </p>
-        <p className="mt-auto flex items-baseline justify-between gap-2 pt-3 text-xs">
-          <span className="text-ink-2 tabular-nums">
-            {hhmm(workshop.open_time)}-{hhmm(workshop.close_time)}
-          </span>
-          <span className={cx('font-bold', workshop.is_open ? 'text-primary' : 'text-ink-3')}>{workshop.is_open ? 'Buka' : 'Tutup'}</span>
-        </p>
-        <span className="mt-3 flex h-11 items-center justify-center rounded-lg bg-surface-high text-sm font-bold text-ink transition group-hover:bg-primary group-hover:text-on-primary">
-          Lihat jadwal
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-card/80 via-card/20 to-transparent" />
+
+        {/* Subtle frosted status pill (top-left) */}
+        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-canvas/75 px-2.5 py-1 text-[0.6875rem] font-semibold text-ink backdrop-blur-md">
+          <span className={cx('h-1.5 w-1.5 rounded-full', workshop.is_open ? 'bg-primary' : 'bg-ink-3')} />
+          {workshop.is_open ? 'Buka' : 'Tutup'}
         </span>
+
+        {/* Translucent amber SOS pill (top-right, no blinding hotspot) */}
+        {workshop.accepts_emergency && (
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full border border-emergency/40 bg-canvas/80 px-2.5 py-1 text-[0.6875rem] font-bold text-emergency-ink backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-emergency" />
+            SOS
+          </span>
+        )}
+
+        {workshop.cover_photo_url && workshop.cover_is_illustration && <IllustrationTag className="right-2.5 bottom-2 opacity-80" />}
+      </div>
+
+      {/* Card body: clear 3-tier hierarchy */}
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        {/* Tier 1 meta: vehicle category + rating */}
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center rounded-md bg-surface px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-2">
+            {workshop.vehicle_types.map(vehicleLabel).join(' & ')}
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-xs text-ink-2">
+            {rated ? (
+              <>
+                <StarIcon className="h-3.5 w-3.5 text-star" />
+                <span className="font-bold text-ink tabular-nums">{workshop.avg_rating.toFixed(1).replace('.', ',')}</span>
+                <span className="text-ink-3">({workshop.total_reviews})</span>
+              </>
+            ) : (
+              <span className="text-[0.6875rem] text-ink-3">Baru</span>
+            )}
+          </span>
+        </div>
+
+        {/* Tier 2 primary: workshop name */}
+        <h3 className="mt-2.5 line-clamp-1 text-sm leading-snug font-bold text-ink transition-colors group-hover:text-primary sm:text-subtitle">
+          {workshop.name}
+        </h3>
+
+        {/* Tier 3 secondary: address */}
+        {workshop.address && (
+          <p className="mt-1 line-clamp-1 text-xs text-ink-3">{workshop.address}</p>
+        )}
+
+        {/* Lightweight footer: distance (when GPS active) or hours + inline CTA */}
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-2 border-t border-line/70 pt-3 text-xs">
+            {workshop.distance_meters != null ? (
+              <span data-testid="workshop-card-distance" className="inline-flex items-center gap-1 font-bold text-primary tabular-nums">
+                <Icon name="near_me" className="text-[0.875rem]" />
+                {distance(workshop.distance_meters)}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-ink-2 tabular-nums">
+                <Icon name="schedule" className="text-[0.875rem] text-ink-3" />
+                {hhmm(workshop.open_time)}–{hhmm(workshop.close_time)}
+              </span>
+            )}
+            <span className="inline-flex shrink-0 items-center gap-0.5 font-bold text-primary transition-transform group-hover:translate-x-0.5">
+              <span className="max-sm:hidden">Lihat jadwal</span>
+              <Icon name="arrow_forward" className="text-[0.9rem]" />
+            </span>
+          </div>
+        </div>
       </div>
     </Link>
   );
@@ -227,6 +272,185 @@ export function DateStrip({ value, onChange, days = 7, extra }: { value: string;
         </ChoiceChip>
       ))}
       {extra}
+    </div>
+  );
+}
+
+const CALENDAR_WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+function isoOf(year: number, monthIndex: number, day: number): string {
+  const m = String(monthIndex + 1).padStart(2, '0');
+  const d = String(day).padStart(2, '0');
+  return `${year}-${m}-${d}`;
+}
+
+/**
+ * Real monthly calendar grid (Monday-first, Indonesian labels) matching standard calendar mental model.
+ * Supports min/max date bounds (default: today to +30 days) and highlights closed weekdays.
+ */
+export function CalendarDatePicker({
+  value,
+  onChange,
+  minDate = jakartaDate(0),
+  maxDate = jakartaDate(30),
+  closedWeekdays = [],
+}: {
+  value: string;
+  onChange: (isoDate: string) => void;
+  minDate?: string;
+  maxDate?: string;
+  closedWeekdays?: number[];
+}) {
+  const today = jakartaDate(0);
+  const tomorrow = jakartaDate(1);
+
+  const parseYM = (iso: string) => {
+    const [y, m] = iso.split('-').map(Number);
+    return { year: y, month: m - 1 };
+  };
+
+  const [view, setView] = useState(() => parseYM(value || today));
+
+  useEffect(() => {
+    if (!value) return;
+    const next = parseYM(value);
+    setView((prev) => (prev.year === next.year && prev.month === next.month ? prev : next));
+  }, [value]);
+
+  const minYM = parseYM(minDate);
+  const maxYM = parseYM(maxDate);
+  const canPrev = view.year > minYM.year || (view.year === minYM.year && view.month > minYM.month);
+  const canNext = view.year < maxYM.year || (view.year === maxYM.year && view.month < maxYM.month);
+
+  const shiftMonth = (delta: number) => {
+    const d = new Date(Date.UTC(view.year, view.month + delta, 1));
+    setView({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
+  };
+
+  const firstDayUtc = new Date(Date.UTC(view.year, view.month, 1));
+  // Convert Sunday=0..Saturday=6 into Monday=0..Sunday=6
+  const leadingEmpty = (firstDayUtc.getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(view.year, view.month + 1, 0)).getUTCDate();
+
+  const cells: (number | null)[] = [
+    ...Array.from({ length: leadingEmpty }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const monthTitle = monthYear(isoOf(view.year, view.month, 1));
+
+  return (
+    <div className="rounded-xl border border-line bg-surface-low/65 p-3.5" data-testid="booking-calendar">
+      {/* Month navigation bar */}
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => canPrev && shiftMonth(-1)}
+          disabled={!canPrev}
+          aria-label="Bulan sebelumnya"
+          className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-card text-ink transition hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-35"
+        >
+          <Icon name="chevron_left" className="text-[1.15rem]" />
+        </button>
+        <p className="text-sm font-bold text-ink">{monthTitle}</p>
+        <button
+          type="button"
+          onClick={() => canNext && shiftMonth(1)}
+          disabled={!canNext}
+          aria-label="Bulan berikutnya"
+          className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-card text-ink transition hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-35"
+        >
+          <Icon name="chevron_right" className="text-[1.15rem]" />
+        </button>
+      </div>
+
+      {/* Quick jump shortcuts */}
+      <div className="mb-3 flex items-center gap-1.5">
+        {[
+          { label: 'Hari ini', iso: today },
+          { label: 'Besok', iso: tomorrow },
+        ].map((q) => {
+          const active = value === q.iso;
+          const disabled = q.iso < minDate || q.iso > maxDate;
+          return (
+            <button
+              key={q.iso}
+              type="button"
+              disabled={disabled}
+              onClick={() => onChange(q.iso)}
+              className={cx(
+                'flex-1 rounded-lg border py-1.5 text-xs font-bold transition disabled:opacity-40',
+                active ? 'border-primary bg-primary/15 text-primary' : 'border-line bg-card text-ink-2 hover:text-ink',
+              )}
+            >
+              {q.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Weekday headers */}
+      <div className="mb-1.5 grid grid-cols-7 text-center">
+        {CALENDAR_WEEKDAYS.map((wd, idx) => (
+          <span key={wd} className={cx('py-1 font-label text-[0.6875rem] font-bold uppercase', idx === 6 ? 'text-emergency-ink/80' : 'text-ink-3')}>
+            {wd}
+          </span>
+        ))}
+      </div>
+
+      {/* Calendar date grid */}
+      <div className="grid grid-cols-7 gap-1" role="grid" aria-label={`Kalender ${monthTitle}`}>
+        {cells.map((day, i) => {
+          if (day === null) return <span key={`empty-${i}`} aria-hidden className="h-9" />;
+          const iso = isoOf(view.year, view.month, day);
+          const outOfRange = iso < minDate || iso > maxDate;
+          const selected = value === iso;
+          const isToday = iso === today;
+          const jsWeekday = new Date(`${iso}T00:00:00Z`).getUTCDay();
+          const isClosed = closedWeekdays.includes(jsWeekday);
+
+          return (
+            <button
+              key={iso}
+              type="button"
+              disabled={outOfRange}
+              onClick={() => onChange(iso)}
+              aria-pressed={selected}
+              aria-label={`${isToday ? 'Hari ini, ' : ''}${fullDateFmt.format(new Date(`${iso}T00:00:00Z`))}${isClosed ? ' (Libur rutin)' : ''}`}
+              title={isClosed ? 'Bengkel libur rutin hari ini' : undefined}
+              data-testid={`cal-day-${iso}`}
+              className={cx(
+                'relative flex h-9 flex-col items-center justify-center rounded-lg text-xs font-bold tabular-nums transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
+                outOfRange && 'cursor-not-allowed text-ink-3/35',
+                !outOfRange && selected && 'bg-primary text-on-primary shadow-sm',
+                !outOfRange && !selected && isClosed && 'bg-surface/40 text-ink-3 hover:bg-surface hover:text-ink-2',
+                !outOfRange && !selected && !isClosed && 'text-ink hover:bg-primary/15 hover:text-primary',
+                !outOfRange && isToday && !selected && 'ring-1 ring-primary/60',
+              )}
+            >
+              <span>{day}</span>
+              {isToday && !selected && <span aria-hidden className="absolute bottom-1 h-1 w-1 rounded-full bg-primary" />}
+              {isClosed && !outOfRange && !selected && <span aria-hidden className="absolute top-1 right-1 h-1 w-1 rounded-full bg-ink-3/60" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Subtle legend */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line/60 pt-2.5 text-[0.6875rem] text-ink-3">
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full bg-primary" /> Dipilih
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="h-2 w-2 rounded-full ring-1 ring-primary/70" /> Hari ini
+        </span>
+        {closedWeekdays.length > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-ink-3/70" /> Libur rutin
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -335,7 +559,8 @@ export function IllustrationTag({ className }: { className?: string }) {
   );
 }
 
-const SEARCH_PAGE_SIZE = 10;
+const SEARCH_PAGE_SIZE_DESKTOP = 9;
+const SEARCH_PAGE_SIZE_MOBILE = 6;
 
 /** Shared workshop search result grid with responsive pagination, loading skeleton, and empty state. */
 export function WorkshopResultsGrid({
@@ -355,12 +580,13 @@ export function WorkshopResultsGrid({
 }) {
   const resultsRef = useRef<HTMLElement>(null);
   const phone = useMediaQuery(PHONE_QUERY);
+  const pageSize = phone ? SEARCH_PAGE_SIZE_MOBILE : SEARCH_PAGE_SIZE_DESKTOP;
   const [page, setPage] = useState(1);
-  useEffect(() => setPage(1), [workshops]);
+  useEffect(() => setPage(1), [workshops, pageSize]);
 
-  const pages = phone ? Math.ceil(workshops.length / SEARCH_PAGE_SIZE) : 1;
-  const current = Math.min(page, Math.max(pages, 1));
-  const shown = phone ? workshops.slice((current - 1) * SEARCH_PAGE_SIZE, current * SEARCH_PAGE_SIZE) : workshops;
+  const pages = Math.max(1, Math.ceil(workshops.length / pageSize));
+  const current = Math.min(page, pages);
+  const shown = workshops.slice((current - 1) * pageSize, current * pageSize);
 
   const goToPage = (n: number) => {
     setPage(n);
@@ -384,7 +610,7 @@ export function WorkshopResultsGrid({
               <WorkshopCard key={w.id} workshop={w} featured={w.id === workshops[0].id} vehicle={vehicle} />
             ))}
           </div>
-          <Pagination className="mt-6" page={current} pages={pages} total={workshops.length} pageSize={SEARCH_PAGE_SIZE} onChange={goToPage} />
+          <Pagination className="mt-6" page={current} pages={pages} total={workshops.length} pageSize={pageSize} onChange={goToPage} />
         </>
       ) : (
         <EmptyState icon="search_off">{emptyText}</EmptyState>

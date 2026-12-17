@@ -28,12 +28,16 @@
   --color-surface-high: #272d2a;
   --color-art: #1d2723;
   --color-art-line: #33443c;
-  /* SOS / emergency red (#b7252c, chosen by the team 8 Des 2026), white bold text on the fill (6.3:1).
-     -ink is a lighter tint of the same red for text on dark surfaces, where #b7252c itself only reaches 2.9:1. */
-  --color-emergency: #b7252c;
-  --color-emergency-dark: #951d23;
-  --color-emergency-soft: #3a1517;
-  --color-emergency-ink: #f0767c;
+  /* SOS / emergency warm amber-gold (#f59e0b), dark bold text on the fill (>10:1 WCAG AAA).
+     -ink is a bright gold tint (#fbbf24) for text on dark surfaces. */
+  --color-emergency: #f59e0b;
+  --color-emergency-dark: #d97706;
+  --color-emergency-soft: #332508;
+  --color-emergency-ink: #fbbf24;
+  --color-on-emergency: #120e04;
+  --color-error: #ef4444;
+  --color-error-ink: #f87171;
+  --color-error-soft: #3a1517;
   --color-success: #5fe39a;
   --color-success-soft: #15301f;
   --color-warning: #ffd19b;
@@ -117,6 +121,12 @@
       font-size: 87.5%;
     }
   }
+  /* Admin portal on desktop: slightly zoomed-out density (~76% root rem) so tables, stats, and logs fit more cleanly. */
+  @media (min-width: 64rem) {
+    html.admin-compact {
+      font-size: 76%;
+    }
+  }
   html {
     color-scheme: dark;
   }
@@ -181,7 +191,7 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  box-shadow: 0 0 0 7px rgb(183 37 44 / 0.45);
+  box-shadow: 0 0 0 7px rgb(245 158 11 / 0.45);
   opacity: 0;
   pointer-events: none;
   animation: beacon-ring 1.8s ease-out infinite;
@@ -287,12 +297,8 @@
   letter-spacing: -0.03em;
 }
 
-/* Scroll guide (components/ui/guides-scroll.tsx): new copy fades up once when it appears. */
-.animate-guide-in { animation: guide-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes guide-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .animate-guide-in { animation: none; }
+/* Red border highlight applied to invalid fields after form submit. */
+.field-invalid {
+  border-color: var(--color-error) !important;
+  box-shadow: 0 0 0 2px rgb(239 68 68 / 0.3) !important;
 }

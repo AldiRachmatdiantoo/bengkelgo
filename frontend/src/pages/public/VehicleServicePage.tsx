@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { accountApi, authApi, emergencyApi, vehicleApi, workshopApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
@@ -10,7 +10,7 @@ import { MapPicker } from '@/components/map/Maps';
 import { PlaceSearch } from '@/components/map/PlaceSearch';
 import { AddressHint } from '@/components/map/AddressHint';
 import { WorkshopResultsGrid } from '@/components/workshop/WorkshopComponents';
-import { Alert, Button, Icon, Input, Select, TextArea, cx } from '@/components/ui';
+import { Alert, Button, Icon, Input, Select, SkeletonCards, TextArea, cx } from '@/components/ui';
 import { isIdPhone } from '@/utils/formChecks';
 import { vehicleName } from '@/utils/format';
 
@@ -32,9 +32,19 @@ const HOME_PRESETS: { category: ProblemCategory; icon: string; label: string; te
 export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }) {
   const c = CONFIG[vehicle];
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const [params] = useSearchParams();
   const mode: Mode = params.get('mode') === 'home' ? 'home' : 'booking';
-  const setMode = (next: Mode) => setParams(next === 'home' ? { mode: 'home' } : {}, { replace: true });
+
+  // Brief searching animation when arriving from the Booking choice modal
+  const initialSearchIntro = Boolean((location.state as { searchIntro?: boolean } | null)?.searchIntro) && mode === 'booking';
+  const [searchingIntro, setSearchingIntro] = useState(initialSearchIntro);
+
+  useEffect(() => {
+    if (!searchingIntro) return;
+    const t = setTimeout(() => setSearchingIntro(false), 1100);
+    return () => clearTimeout(t);
+  }, [searchingIntro]);
 
   const { user } = useAuth();
   const geo = useGeolocation();
@@ -51,6 +61,7 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
     vehicle_type: vehicle,
     search: query || undefined,
     sort: geo.position ? ('distance' as const) : ('rating' as const),
+    limit: 100,
     ...(geo.position ? { latitude: geo.position.lat, longitude: geo.position.lng, radius_km: 15 } : {}),
   };
   const workshopsQuery = useQuery({
@@ -59,6 +70,7 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
     enabled: mode === 'booking',
   });
   const list = useMemo(() => workshopsQuery.data ?? [], [workshopsQuery.data]);
+  const showBookingSearchAnim = searchingIntro || (workshopsQuery.isLoading && initialSearchIntro);
 
   // Home service mode state
   const [addressNote, setAddressNote] = useState('');
@@ -117,6 +129,7 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
     <div className="flex flex-col gap-7">
       {geo.dialog}
 
+      {/* Clean page header reflecting the chosen service mode */}
       <div>
         <Link to="/" className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-ink-2 transition hover:text-primary">
           <Icon name="arrow_back" className="text-[1rem]" /> Kembali ke beranda
@@ -124,98 +137,104 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
 
         <h1 className="flex items-center gap-2.5 text-display text-ink">
           <span className="shrink-0 text-primary">
-            <Icon name={c.icon} className="text-[1.5rem]" />
+            <Icon name={mode === 'home' ? 'home_repair_service' : c.icon} className="text-[1.5rem]" />
           </span>
-          {c.title}
+          {mode === 'home' ? `Home Service ${c.title.replace('Servis ', '')}` : `Booking ${c.title}`}
         </h1>
         <p className="mt-1.5 text-subtitle text-ink-2">
-          Pilih layanan {c.noun} dengan datang ke bengkel atau panggil mekanik ke lokasi Anda.
+          {mode === 'home'
+            ? `Panggil mekanik ${c.noun} datang langsung ke rumah atau lokasi Anda.`
+            : `Cari bengkel ${c.noun} yang tersedia, pilih paket, lalu tentukan jadwal kedatangan.`}
         </p>
-
-        {/* 2 options: Booking vs Home service */}
-        <div className="mt-5 grid max-w-xl grid-cols-2 gap-3" role="tablist" aria-label={`Layanan ${c.title}`}>
-          {[
-            { key: 'booking' as const, label: 'Booking', desc: 'Datang ke bengkel', icon: 'calendar_month' },
-            { key: 'home' as const, label: 'Home service', desc: 'Mekanik ke lokasi', icon: 'home_repair_service' },
-          ].map((opt) => {
-            const active = mode === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setMode(opt.key)}
-                className={cx(
-                  'flex items-center gap-3 rounded-xl border p-3.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-                  active ? 'border-primary bg-primary/15 text-ink' : 'border-line bg-card text-ink-2 hover:border-line-strong hover:text-ink',
-                )}
-              >
-                <span className="shrink-0 text-primary">
-                  <Icon name={opt.icon} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-bold text-ink">{opt.label}</span>
-                  <span className="block truncate text-xs text-ink-2">{opt.desc}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {mode === 'booking' ? (
-        <>
-          <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto]">
-            <Input
-              aria-label={c.placeholder}
-              icon="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={c.placeholder}
-              data-testid="search-input"
-            />
-            {geo.position ? (
-              <Button variant="secondary" icon="close" onClick={() => geo.setPosition(null)} className="shrink-0">
-                Terdekat aktif (Hapus)
-              </Button>
-            ) : (
-              <Button variant="secondary" icon="my_location" loading={geo.locating} onClick={() => void geo.locate()} className="shrink-0">
-                Urutkan terdekat
-              </Button>
-            )}
+        showBookingSearchAnim ? (
+          <div className="flex flex-col gap-6" role="status" aria-live="polite">
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-line bg-card px-6 py-10 text-center">
+              <div className="relative flex h-16 w-16 items-center justify-center">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/25" />
+                <span className="relative grid h-14 w-14 place-items-center rounded-full border border-primary/40 bg-primary/15 text-primary">
+                  <Icon name={c.icon} className="text-[1.75rem]" />
+                </span>
+              </div>
+              <h2 className="mt-5 text-lg font-bold text-ink sm:text-xl">
+                Mencarikan daftar bengkel {c.noun} yang tersedia…
+              </h2>
+              <p className="mt-1.5 max-w-md text-sm text-ink-2">
+                Memeriksa bengkel terverifikasi, jam operasional, dan layanan {c.noun} yang aktif.
+              </p>
+              <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-surface-high">
+                <div className="h-full w-1/2 animate-pulse rounded-full bg-primary" />
+              </div>
+            </div>
+            <SkeletonCards media count={6} label={`Memuat bengkel ${c.noun}…`} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" />
           </div>
+        ) : (
+          <>
+            <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto]">
+              <Input
+                aria-label={c.placeholder}
+                icon="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={c.placeholder}
+                data-testid="search-input"
+              />
+              {geo.position ? (
+                <Button variant="secondary" icon="close" onClick={() => geo.setPosition(null)} className="shrink-0">
+                  Terdekat aktif (Hapus)
+                </Button>
+              ) : (
+                <Button variant="secondary" icon="my_location" loading={geo.locating} onClick={() => void geo.locate()} className="shrink-0">
+                  Urutkan terdekat
+                </Button>
+              )}
+            </div>
 
-          {geo.error && <Alert tone="warning">{geo.error}</Alert>}
+            {geo.error && <Alert tone="warning">{geo.error}</Alert>}
 
-          <WorkshopResultsGrid
-            title={geo.position ? `Bengkel ${c.noun} terdekat` : `Daftar bengkel ${c.noun}`}
-            workshops={list}
-            isLoading={workshopsQuery.isLoading}
-            error={workshopsQuery.error}
-            vehicle={vehicle}
-            emptyText={`Belum ada bengkel ${c.noun} yang cocok.`}
-          />
-        </>
+            <WorkshopResultsGrid
+              title={geo.position ? `Bengkel ${c.noun} terdekat` : `Daftar bengkel ${c.noun}`}
+              workshops={list}
+              isLoading={workshopsQuery.isLoading}
+              error={workshopsQuery.error}
+              vehicle={vehicle}
+              emptyText={`Belum ada bengkel ${c.noun} yang cocok.`}
+            />
+          </>
+        )
       ) : blockedRole ? (
         <Alert tone="warning">Fitur Home service hanya untuk pelanggan. Keluar terlebih dahulu jika ingin mencoba sebagai pelanggan atau tamu.</Alert>
       ) : (
-        <form onSubmit={handleHomeSubmit} className="flex max-w-2xl flex-col gap-6 rounded-2xl border border-line bg-card p-4 sm:p-6">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-subtitle font-bold text-ink">1. Lokasi Anda</h2>
+        <form onSubmit={handleHomeSubmit} className="grid gap-6 lg:grid-cols-12 lg:items-start">
+          {/* Left column (desktop 7 cols, sticky): Location & interactive map */}
+          <section className="flex flex-col gap-4 rounded-2xl border border-line bg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">1</span>
+                <div>
+                  <h2 className="text-subtitle font-bold text-ink">Lokasi Anda</h2>
+                  <p className="text-xs text-ink-3">Tentukan titik lokasi agar mekanik terdekat bisa datang.</p>
+                </div>
+              </div>
               <Button type="button" variant="secondary" icon="my_location" loading={geo.locating} onClick={() => void geo.locate()}>
                 {geo.position ? 'Perbarui GPS' : 'Gunakan GPS saya'}
               </Button>
             </div>
+
             {geo.error && <Alert tone="warning">{geo.error}</Alert>}
+
             <PlaceSearch near={geo.position} placeholder="Cari alamat, jalan, atau area" onPick={(p) => geo.setPosition({ lat: p.lat, lng: p.lng })} />
-            <MapPicker value={geo.position} onChange={geo.setPosition} height={230} />
+
+            <MapPicker value={geo.position} onChange={geo.setPosition} height={340} />
+
             <AddressHint
               point={geo.position}
               useLabel="Pakai alamat ini"
               onUse={(a) => setAddressNote((prev) => (prev.trim() && !prev.includes(a) ? `${prev.trim()} (${a})` : a).slice(0, 300))}
             />
+
             <Input
               label="Patokan / nomor rumah (opsional)"
               icon="pin_drop"
@@ -223,7 +242,9 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
               onChange={(e) => setAddressNote(e.target.value)}
               placeholder="mis. Jl. Ketintang No. 12, pagar hitam"
             />
+
             {tried && !geo.position && <Alert tone="warning">Tentukan titik lokasi lewat GPS, pencarian alamat, atau ketuk peta terlebih dahulu.</Alert>}
+
             {geo.position && scan.isSuccess && (
               <Alert tone={nearbyCount > 0 ? 'info' : 'warning'}>
                 {nearbyCount > 0
@@ -231,107 +252,133 @@ export default function VehicleServicePage({ vehicle }: { vehicle: VehicleType }
                   : `Belum ada bengkel ${c.noun} siaga dalam radius 5 km dari titik ini. Coba geser lokasi di peta.`}
               </Alert>
             )}
-          </div>
+          </section>
 
-          <div className="flex flex-col gap-3 border-t border-line pt-5">
-            <h2 className="text-subtitle font-bold text-ink">2. Layanan / keluhan {c.noun}</h2>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {HOME_PRESETS.map((p) => {
-                const active = problem === p.text;
-                return (
-                  <button
-                    key={p.label}
-                    type="button"
-                    onClick={() => {
-                      setCategory(p.category);
-                      setProblem(p.text);
-                    }}
-                    className={cx(
-                      'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-left text-xs font-bold transition',
-                      active ? 'border-primary bg-primary/15 text-ink' : 'border-line bg-surface-low text-ink-2 hover:border-line-strong hover:text-ink',
-                    )}
-                  >
-                    <Icon name={p.icon} className="text-[1.125rem] text-primary" />
-                    <span>{p.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <TextArea
-              label="Detail kebutuhan atau keluhan"
-              value={problem}
-              onChange={(e) => setProblem(e.target.value)}
-              placeholder={`Ceritakan kondisi ${c.noun} Anda (min. 5 karakter)…`}
-              error={tried && problem.trim().length < 5 ? 'Tuliskan minimal 5 karakter.' : undefined}
-            />
-          </div>
+          {/* Right column (desktop 5 cols): Service details, vehicle/contact & submit */}
+          <section className="flex flex-col gap-6 rounded-2xl border border-line bg-card p-5 sm:p-6 lg:col-span-5">
+            <div className="flex flex-col gap-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">2</span>
+                <div>
+                  <h2 className="text-subtitle font-bold text-ink">Layanan / keluhan {c.noun}</h2>
+                  <p className="text-xs text-ink-3">Pilih keluhan cepat atau tulis detail kondisi kendaraan.</p>
+                </div>
+              </div>
 
-          <div className="flex flex-col gap-3 border-t border-line pt-5">
-            <h2 className="text-subtitle font-bold text-ink">3. Data {c.noun} & kontak</h2>
-            {savedVehicles.length > 0 && (
-              <Select
-                label={`Pilih ${c.noun} tersimpan (opsional)`}
-                value={vehicleId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setVehicleId(id);
-                  const found = savedVehicles.find((v) => v.id === id);
-                  if (found?.plate) setPlate(found.plate);
-                }}
-              >
-                <option value="">Isi plat nomor sendiri</option>
-                {savedVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {vehicleName(v)}
-                    {v.plate ? ` (${v.plate})` : ''}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {!vehicleId && (
-              <Input
-                label="Plat nomor (opsional)"
-                icon="pin"
-                value={plate}
-                onChange={(e) => setPlate(e.target.value.toUpperCase())}
-                placeholder="L 1234 AB"
-                maxLength={15}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {HOME_PRESETS.map((p) => {
+                  const active = problem === p.text;
+                  return (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => {
+                        setCategory(p.category);
+                        setProblem(p.text);
+                      }}
+                      className={cx(
+                        'flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition',
+                        active ? 'border-primary bg-primary/15 text-ink' : 'border-line bg-surface-low text-ink-2 hover:border-line-strong hover:text-ink',
+                      )}
+                    >
+                      <Icon name={p.icon} className="shrink-0 text-[1.125rem] text-primary" />
+                      <span>{p.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <TextArea
+                label="Detail kebutuhan atau keluhan"
+                value={problem}
+                onChange={(e) => setProblem(e.target.value)}
+                placeholder={`Ceritakan kondisi ${c.noun} Anda (min. 5 karakter)…`}
+                error={tried && problem.trim().length < 5 ? 'Tuliskan minimal 5 karakter.' : undefined}
               />
-            )}
-            {!user && (
-              <div className="grid gap-3 sm:grid-cols-2">
+            </div>
+
+            <div className="flex flex-col gap-3.5 border-t border-line pt-5">
+              <div className="flex items-center gap-2.5">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/15 text-xs font-bold text-primary">3</span>
+                <div>
+                  <h2 className="text-subtitle font-bold text-ink">Data {c.noun} & kontak</h2>
+                  <p className="text-xs text-ink-3">Untuk memudahkan mekanik mengenali kendaraan dan menghubungi Anda.</p>
+                </div>
+              </div>
+
+              {savedVehicles.length > 0 && (
+                <Select
+                  label={`Pilih ${c.noun} tersimpan (opsional)`}
+                  value={vehicleId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setVehicleId(id);
+                    const found = savedVehicles.find((v) => v.id === id);
+                    if (found?.plate) setPlate(found.plate);
+                  }}
+                >
+                  <option value="">Isi plat nomor sendiri</option>
+                  {savedVehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {vehicleName(v)}
+                      {v.plate ? ` (${v.plate})` : ''}
+                    </option>
+                  ))}
+                </Select>
+              )}
+
+              {!vehicleId && (
                 <Input
-                  label="Nama Anda"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  placeholder="Nama lengkap"
-                  error={tried && guestName.trim().length < 2 ? 'Masukkan nama Anda.' : undefined}
+                  label="Plat nomor (opsional)"
+                  icon="pin"
+                  value={plate}
+                  onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                  placeholder="L 1234 AB"
+                  maxLength={15}
                 />
+              )}
+
+              {!user && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                  <Input
+                    label="Nama Anda"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    placeholder="Nama lengkap"
+                    error={tried && guestName.trim().length < 2 ? 'Masukkan nama Anda.' : undefined}
+                  />
+                  <Input
+                    label="Nomor WhatsApp"
+                    value={whatsapp}
+                    onChange={(e) => setWhatsapp(e.target.value)}
+                    placeholder="081234567890"
+                    error={tried && !isIdPhone(whatsapp) ? 'Masukkan nomor WhatsApp yang valid.' : undefined}
+                  />
+                </div>
+              )}
+
+              {needsPhone && (
                 <Input
                   label="Nomor WhatsApp"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="081234567890"
-                  error={tried && !isIdPhone(whatsapp) ? 'Masukkan nomor WhatsApp yang valid.' : undefined}
+                  error={tried && !isIdPhone(whatsapp) ? 'Masukkan nomor WhatsApp agar mekanik bisa menghubungi Anda.' : undefined}
                 />
-              </div>
-            )}
-            {needsPhone && (
-              <Input
-                label="Nomor WhatsApp"
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                placeholder="081234567890"
-                error={tried && !isIdPhone(whatsapp) ? 'Masukkan nomor WhatsApp agar mekanik bisa menghubungi Anda.' : undefined}
-              />
-            )}
-          </div>
+              )}
+            </div>
 
-          {submitHome.error && <Alert tone="danger">{errorMessage(submitHome.error)}</Alert>}
+            {submitHome.error && <Alert tone="danger">{errorMessage(submitHome.error)}</Alert>}
 
-          <Button type="submit" size="lg" icon="home_repair_service" loading={submitHome.isPending}>
-            Pesan Home Service
-          </Button>
+            <div className="flex flex-col gap-2.5 border-t border-line pt-5">
+              <Button type="submit" size="lg" icon="home_repair_service" loading={submitHome.isPending} className="w-full justify-center">
+                Pesan Home Service
+              </Button>
+              <p className="text-center text-xs text-ink-3">
+                Bengkel {c.noun} aktif terdekat dalam radius 5 km akan dihubungi lebih dulu.
+              </p>
+            </div>
+          </section>
         </form>
       )}
     </div>

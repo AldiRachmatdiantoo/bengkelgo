@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '@/components/ui';
 
 const SPRING: Transition = { type: 'spring', stiffness: 600, damping: 50, mass: 1 };
-const R = 20;
+const R = 16;
 
 export type SplitAccordionItem = { id: string; title: string; content: string; icon?: string };
 
@@ -48,7 +48,7 @@ function Item({ item, index, total, openIndex, toggle }: { item: SplitAccordionI
           marginBlock: open ? 10 : 0,
         }}
       >
-        <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id} className="flex min-h-14 w-full items-center justify-between gap-3 px-5 py-3 text-left">
+        <button type="button" onClick={toggle} aria-expanded={open} aria-controls={id} className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-surface-low/60 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary">
           <span className="flex items-center gap-3">
             {item.icon && <Icon name={item.icon} className="shrink-0 text-primary" />}
             <span className="text-sm font-bold text-ink sm:text-subtitle">{item.title}</span>

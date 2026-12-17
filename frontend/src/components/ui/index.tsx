@@ -23,7 +23,7 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'success' | 'ghost' | 'navy'
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-primary text-on-primary shadow-soft hover:bg-primary-dark',
   secondary: 'border border-line bg-card text-ink hover:bg-surface [&_.material-symbols-outlined]:text-primary',
-  danger: 'bg-emergency text-white shadow-soft hover:bg-emergency-dark',
+  danger: 'bg-emergency text-on-emergency shadow-soft hover:bg-emergency-dark',
   success: 'bg-success text-on-primary shadow-soft hover:brightness-95',
   ghost: 'text-ink hover:bg-sky',
   navy: 'bg-navy text-white shadow-soft hover:bg-navy/90',
@@ -71,13 +71,19 @@ function FieldShell({ label, hint, error, id, icon, children }: { label?: string
         {children}
       </div>
       {hint && !error && <p className="text-xs text-ink-2">{hint}</p>}
-      {error && <p className="text-xs text-emergency-ink">{error}</p>}
+      {error && (
+        <p role="alert" className="flex items-center gap-1 text-xs font-medium text-error-ink">
+          <Icon name="error_outline" className="shrink-0 text-[0.95rem]" />
+          <span>{error}</span>
+        </p>
+      )}
     </div>
   );
 }
 
 const fieldClass =
   'w-full rounded-md border border-line bg-card px-3.5 text-sm text-ink placeholder:text-ink-2/70 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:bg-canvas';
+const fieldErrorClass = 'border-error ring-1 ring-error/35 focus:border-error focus:ring-error/30';
 
 type FieldProps = { label?: string; hint?: string; error?: string; icon?: string };
 
@@ -89,11 +95,13 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
       <input
         ref={ref}
         id={id ?? auto}
+        aria-invalid={error ? true : undefined}
         {...rest}
         className={cx(
           fieldClass,
           isFile ? 'py-2.5 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-sky file:px-4 file:py-1.5 file:font-label file:text-sm file:font-semibold file:text-primary' : 'h-12',
           icon && 'pl-11',
+          error && fieldErrorClass,
           className,
         )}
       />
@@ -105,7 +113,7 @@ export function Select({ label, hint, error, icon, id, className, children, ...r
   const auto = useId();
   return (
     <FieldShell label={label} hint={hint} error={error} icon={icon} id={id ?? auto}>
-      <select id={id ?? auto} {...rest} className={cx(fieldClass, 'h-12 appearance-none pr-10', icon && 'pl-11', className)}>
+      <select id={id ?? auto} aria-invalid={error ? true : undefined} {...rest} className={cx(fieldClass, 'h-12 appearance-none pr-10', icon && 'pl-11', error && fieldErrorClass, className)}>
         {children}
       </select>
       <Icon name="expand_more" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-ink-3" />
@@ -117,7 +125,7 @@ export function TextArea({ label, hint, error, id, className, ...rest }: Textare
   const auto = useId();
   return (
     <FieldShell label={label} hint={hint} error={error} id={id ?? auto}>
-      <textarea id={id ?? auto} rows={3} {...rest} className={cx(fieldClass, 'py-3', className)} />
+      <textarea id={id ?? auto} aria-invalid={error ? true : undefined} rows={3} {...rest} className={cx(fieldClass, 'py-3', error && fieldErrorClass, className)} />
     </FieldShell>
   );
 }
@@ -129,7 +137,7 @@ export interface MissingField {
   target?: string;
 }
 
-function jumpTo(target: string) {
+export function jumpTo(target: string) {
   const el = document.getElementById(target);
   if (!el) return;
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -138,32 +146,60 @@ function jumpTo(target: string) {
 }
 
 /**
- * Lists the required fields that are still empty, next to the submit button, so a disabled or refused submit
- * always says what is missing. Each item jumps to its field. Pass `cond && { label, target }` entries.
+ * Post-submit validation feedback: highlights every missing target field with a red border (.field-invalid),
+ * scrolls/focuses the first invalid field, and shows a compact red warning banner.
  */
 export function MissingFields({ items, className }: { items: (MissingField | false | null | undefined | '' | 0)[]; className?: string }) {
   const list = items.filter((i): i is MissingField => !!i);
+  const targets = list.map((f) => f.target).filter((t): t is string => !!t);
+  const targetKey = targets.join(',');
+
+  useEffect(() => {
+    if (!targets.length) return;
+    const els: HTMLElement[] = [];
+    for (const id of targets) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add('field-invalid');
+        el.setAttribute('aria-invalid', 'true');
+        els.push(el);
+      }
+    }
+    return () => {
+      for (const el of els) {
+        el.classList.remove('field-invalid');
+        el.removeAttribute('aria-invalid');
+      }
+    };
+  }, [targetKey]);
+
+  useEffect(() => {
+    if (targets[0]) jumpTo(targets[0]);
+    // Only auto-jump when the banner first mounts after submit
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!list.length) return null;
   return (
-    <div role="status" aria-live="polite" className={cx('rounded-lg border border-warning/30 bg-warning-soft px-3.5 py-3 text-xs text-warning-ink', className)} data-testid="missing-fields">
+    <div role="alert" aria-live="polite" className={cx('rounded-lg border border-error/40 bg-error-soft/50 px-3.5 py-3 text-xs text-error-ink', className)} data-testid="missing-fields">
       <p className="flex items-center gap-1.5 font-label font-bold">
-        <Icon name="checklist" className="text-[1.125rem]" /> Lengkapi dulu ({list.length}):
+        <Icon name="error_outline" className="text-[1.125rem]" /> Periksa kembali kolom berikut:
       </p>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
+      <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
         {list.map((f) =>
           f.target ? (
             <li key={f.label}>
               <button
                 type="button"
                 onClick={() => jumpTo(f.target!)}
-                className="rounded-full border border-warning/40 bg-card px-2.5 py-1 font-label font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-warning-ink"
+                className="font-label font-semibold underline decoration-error/50 underline-offset-2 hover:text-ink"
               >
-                {f.label}
+                • {f.label}
               </button>
             </li>
           ) : (
-            <li key={f.label} className="rounded-full border border-warning/40 bg-card px-2.5 py-1 font-label font-semibold">
-              {f.label}
+            <li key={f.label} className="font-label font-semibold">
+              • {f.label}
             </li>
           ),
         )}

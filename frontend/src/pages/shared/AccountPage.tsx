@@ -6,7 +6,7 @@ import { errorMessage } from '@/services/api/client';
 import type { Role, User } from '@/services/api/types';
 import { useAuth } from '@/services/auth/AuthProvider';
 import { UserAvatar } from '@/components/account/UserAvatar';
-import { Alert, Badge, Button, Card, Icon, Input, MissingFields, Modal, PageHeader, cx, toast, SkeletonList, SkeletonPage } from '@/components/ui';
+import { Alert, Badge, Button, Card, Icon, Input, Modal, PageHeader, cx, jumpTo, toast, SkeletonList, SkeletonPage } from '@/components/ui';
 import { isEmail, isIdPhone, isStrongPassword } from '@/utils/formChecks';
 import { ACCEPT_IMAGES, ImageCheckError, prepareImage } from '@/utils/imageUpload';
 import { deviceLabel } from '@/utils/device';
@@ -116,11 +116,12 @@ function DetailsCard({ user }: { user: User }) {
   const [tried, setTried] = useState(false);
   useEffect(() => setF({ name: user.name, phone: user.phone ?? '' }), [user.name, user.phone]);
   const changed = f.name.trim() !== user.name || f.phone.trim() !== (user.phone ?? '');
-  const issues = [
-    f.name.trim().length < 2 && { label: 'Nama lengkap (min. 2 huruf)', target: 'account-name-input' },
-    f.phone.trim() && !isIdPhone(f.phone) && { label: 'Nomor WhatsApp belum benar (mis. 0812…)', target: 'account-phone' },
-    !f.phone.trim() && !!user.phone && { label: 'Nomor WhatsApp', target: 'account-phone' },
-  ];
+  const nameErr = f.name.trim().length < 2 ? 'Nama lengkap minimal 2 huruf.' : undefined;
+  const phoneErr = f.phone.trim() && !isIdPhone(f.phone)
+    ? 'Nomor WhatsApp belum benar (mis. 0812…).'
+    : !f.phone.trim() && !!user.phone
+      ? 'Masukkan nomor WhatsApp.'
+      : undefined;
   const save = useMutation({
     mutationFn: () =>
       accountApi.update({
@@ -137,10 +138,13 @@ function DetailsCard({ user }: { user: User }) {
     <Card title="Data diri" icon="badge" subtitle="Nama dan nomor WhatsApp yang dilihat bengkel saat Anda memesan.">
       <form
         className="flex flex-col gap-4"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           setTried(true);
-          if (issues.some(Boolean) || !changed) return;
+          if (nameErr) return jumpTo('account-name-input');
+          if (phoneErr) return jumpTo('account-phone');
+          if (!changed) return;
           save.mutate();
         }}
       >
@@ -150,7 +154,7 @@ function DetailsCard({ user }: { user: User }) {
           </Alert>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input id="account-name-input" label="Nama lengkap" icon="person" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="account-name-input" />
+          <Input id="account-name-input" label="Nama lengkap" icon="person" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} error={tried ? nameErr : undefined} data-testid="account-name-input" />
           <Input
             id="account-phone"
             label="Nomor WhatsApp"
@@ -160,10 +164,10 @@ function DetailsCard({ user }: { user: User }) {
             value={f.phone}
             onChange={(e) => setF({ ...f, phone: e.target.value })}
             hint={user.role === 'WORKSHOP_OWNER' ? 'Nomor pribadi Anda. Nomor bengkel diatur di Pengaturan bengkel.' : undefined}
+            error={tried ? phoneErr : undefined}
             data-testid="account-phone"
           />
         </div>
-        {tried && <MissingFields items={issues} />}
         {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
         <div>
           <Button type="submit" icon="save" loading={save.isPending} disabled={!changed} data-testid="account-details-save">
@@ -180,6 +184,7 @@ function EmailCard({ user }: { user: User }) {
   const qc = useQueryClient();
   const pending = useQuery({ queryKey: ['email-change'], queryFn: accountApi.pendingEmail });
   const [form, setForm] = useState<{ email: string; password: string } | null>(null);
+  const [triedEmail, setTriedEmail] = useState(false);
   const [code, setCode] = useState('');
   const [wait, setWait] = useState(0);
   // Kept only in this page's memory, so "Kirim ulang kode" does not ask for the password again.
@@ -220,12 +225,6 @@ function EmailCard({ user }: { user: User }) {
   });
 
   const p = pending.data;
-  const issues = form
-    ? [
-        !isEmail(form.email) && { label: 'Email baru (format belum benar)', target: 'account-new-email' },
-        user.has_password && !form.password && { label: 'Password saat ini', target: 'account-email-password' },
-      ]
-    : [];
 
   return (
     <Card title="Email" icon="mail" subtitle="Dipakai untuk masuk dan menerima pemberitahuan pesanan.">
@@ -247,13 +246,40 @@ function EmailCard({ user }: { user: User }) {
         {form && (
           <form
             className="flex flex-col gap-4"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              if (issues.some(Boolean)) return;
+              setTriedEmail(true);
+              const emailErr = !isEmail(form.email)
+                ? form.email.trim() ? 'Format email belum benar.' : 'Masukkan email baru.'
+                : form.email.trim().toLowerCase() === (user.email ?? '').toLowerCase()
+                  ? 'Email baru sama dengan email saat ini.'
+                  : undefined;
+              const pwErr = user.has_password && !form.password ? 'Masukkan password saat ini.' : undefined;
+              if (emailErr) return jumpTo('account-new-email');
+              if (pwErr) return jumpTo('account-email-password');
               request.mutate({ email: form.email.trim(), password: user.has_password ? form.password : undefined });
             }}
           >
-            <Input id="account-new-email" label="Email baru" icon="alternate_email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} data-testid="account-new-email" />
+            <Input
+              id="account-new-email"
+              label="Email baru"
+              icon="alternate_email"
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              error={
+                triedEmail
+                  ? !isEmail(form.email)
+                    ? form.email.trim() ? 'Format email belum benar.' : 'Masukkan email baru.'
+                    : form.email.trim().toLowerCase() === (user.email ?? '').toLowerCase()
+                      ? 'Email baru sama dengan email saat ini.'
+                      : undefined
+                  : undefined
+              }
+              data-testid="account-new-email"
+            />
             {user.has_password && (
               <Input
                 id="account-email-password"
@@ -264,16 +290,16 @@ function EmailCard({ user }: { user: User }) {
                 required
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
+                error={triedEmail && !form.password ? 'Masukkan password saat ini.' : undefined}
                 data-testid="account-email-password"
               />
             )}
-            <MissingFields items={issues} />
             {request.error && <Alert tone="danger">{errorMessage(request.error)}</Alert>}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" icon="send" loading={request.isPending} disabled={issues.some(Boolean)} data-testid="account-email-send">
+              <Button type="submit" icon="send" loading={request.isPending} data-testid="account-email-send">
                 Kirim kode ke email baru
               </Button>
-              <Button variant="ghost" onClick={() => setForm(null)}>
+              <Button variant="ghost" onClick={() => { setForm(null); setTriedEmail(false); }}>
                 Batal
               </Button>
             </div>
@@ -336,11 +362,6 @@ function PasswordCard({ user }: { user: User }) {
   const empty = { current: '', next: '', confirm: '' };
   const [f, setF] = useState(empty);
   const [tried, setTried] = useState(false);
-  const issues = [
-    has && !f.current && { label: 'Password saat ini', target: 'account-pw-current' },
-    !isStrongPassword(f.next) && { label: f.next ? 'Password baru belum memenuhi syarat' : 'Password baru', target: 'account-pw-new' },
-    (!f.confirm || f.confirm !== f.next) && { label: 'Ulangi password baru yang sama', target: 'account-pw-confirm' },
-  ];
   const save = useMutation({
     mutationFn: () => accountApi.changePassword({ current_password: has ? f.current : undefined, new_password: f.next }),
     onSuccess: (r) => {
@@ -361,10 +382,13 @@ function PasswordCard({ user }: { user: User }) {
     >
       <form
         className="flex flex-col gap-4"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           setTried(true);
-          if (issues.some(Boolean)) return;
+          if (has && !f.current) return jumpTo('account-pw-current');
+          if (!isStrongPassword(f.next)) return jumpTo('account-pw-new');
+          if (f.confirm !== f.next) return jumpTo('account-pw-confirm');
           save.mutate();
         }}
       >
@@ -377,14 +401,35 @@ function PasswordCard({ user }: { user: User }) {
             autoComplete="current-password"
             value={f.current}
             onChange={(e) => setF({ ...f, current: e.target.value })}
+            error={tried && !f.current ? 'Masukkan password saat ini.' : undefined}
             data-testid="account-pw-current"
           />
         )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Input id="account-pw-new" label="Password baru" icon="key" type="password" autoComplete="new-password" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} hint={PASSWORD_HINT} data-testid="account-pw-new" />
-          <Input id="account-pw-confirm" label="Ulangi password baru" icon="key" type="password" autoComplete="new-password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} data-testid="account-pw-confirm" />
+          <Input
+            id="account-pw-new"
+            label="Password baru"
+            icon="key"
+            type="password"
+            autoComplete="new-password"
+            value={f.next}
+            onChange={(e) => setF({ ...f, next: e.target.value })}
+            hint={PASSWORD_HINT}
+            error={tried && !isStrongPassword(f.next) ? (f.next ? 'Password belum memenuhi syarat.' : 'Masukkan password baru.') : undefined}
+            data-testid="account-pw-new"
+          />
+          <Input
+            id="account-pw-confirm"
+            label="Ulangi password baru"
+            icon="key"
+            type="password"
+            autoComplete="new-password"
+            value={f.confirm}
+            onChange={(e) => setF({ ...f, confirm: e.target.value })}
+            error={tried && f.confirm !== f.next ? 'Konfirmasi password belum cocok.' : undefined}
+            data-testid="account-pw-confirm"
+          />
         </div>
-        {tried && <MissingFields items={issues} />}
         {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
         <div className="flex flex-wrap items-center gap-4">
           <Button type="submit" icon="save" loading={save.isPending} data-testid="account-pw-save">

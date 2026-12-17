@@ -124,7 +124,7 @@ const isPortalPath = (p: string) => p.startsWith('/owner') || p.startsWith('/adm
 
 function UnreadBadge() {
   const n = useOptionalNotifications();
-  return n && n.unread > 0 ? <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-white">{n.unread}</span> : null;
+  return n && n.unread > 0 ? <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-on-emergency">{n.unread}</span> : null;
 }
 
 /** Where each role's notification history lives (inside its own shell). */
@@ -143,7 +143,7 @@ function NotificationBell({ role }: { role: Role }) {
         <span className="relative grid h-10 w-10 place-items-center rounded-lg bg-surface-low text-ink hover:bg-surface" data-testid="notif-bell">
           <Icon name={n.unread ? 'notifications_active' : 'notifications'} />
           {n.unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-emergency px-1 font-label text-[0.625rem] font-bold text-white">{n.unread > 99 ? '99+' : n.unread}</span>
+            <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-emergency px-1 font-label text-[0.625rem] font-bold text-on-emergency">{n.unread > 99 ? '99+' : n.unread}</span>
           )}
         </span>
       )}
@@ -218,6 +218,7 @@ const PUBLIC_NAV: NavItem[] = [
   { to: '/emergency', label: 'Bantuan darurat', icon: 'e911_emergency' },
   { to: '/workshops', search: '?tab=booking', label: 'Booking servis', short: 'Booking', icon: 'calendar_month' },
   { to: '/workshops', search: '?tab=cari', label: 'Cari bengkel', short: 'Cari bengkel', icon: 'storefront' },
+  { to: '/katalog', label: 'Katalog spare part', short: 'Katalog', icon: 'inventory_2' },
   { to: '/register/workshop', label: 'Gabung mitra', icon: 'handshake' },
 ];
 
@@ -380,7 +381,7 @@ function PublicShell() {
             </p>
             {/* No public hotline number yet (KONTEN), so this points to the in-app SOS instead of a made-up number. */}
             <Link to="/emergency" className="mt-5 flex items-center gap-3 rounded-xl border border-emergency/25 bg-emergency-soft p-3 transition hover:border-emergency/50" data-testid="footer-hotline">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emergency text-white shadow-sm">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emergency text-on-emergency shadow-sm">
                 <Icon name="call" filled />
               </span>
               <span className="min-w-0">
@@ -395,6 +396,7 @@ function PublicShell() {
               ['Cara kerja RodaSiaga', '/#cara-kerja'],
               ['Booking servis terjadwal', '/workshops?tab=booking'],
               ['Cari bengkel terdekat', '/workshops?tab=cari'],
+              ['Katalog spare part', '/katalog'],
               ['Bantuan darurat (radius 5 km)', '/emergency'],
             ]}
           />
@@ -443,7 +445,7 @@ function PublicShell() {
           aria-label="Bantuan darurat (SOS)"
           title="Bantuan darurat (SOS)"
           // Small on phones so it never covers much of the page; full size from tablet up.
-          className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[950] flex h-12 w-12 animate-beacon flex-col items-center justify-center rounded-full bg-emergency font-label text-white shadow-float transition hover:-translate-y-0.5 hover:bg-emergency-dark sm:right-6 sm:bottom-6 sm:h-16 sm:w-16"
+          className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[950] flex h-12 w-12 animate-beacon flex-col items-center justify-center rounded-full bg-emergency font-label text-on-emergency shadow-float transition hover:-translate-y-0.5 hover:bg-emergency-dark sm:right-6 sm:bottom-6 sm:h-16 sm:w-16"
         >
           <Icon name="e911_emergency" filled className="text-[1.25rem] sm:text-[1.5rem]" />
           <span className="text-[0.5625rem] leading-none font-extrabold tracking-[0.06em] sm:text-[0.625rem]">SOS</span>
@@ -507,16 +509,17 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
 
 // ---------------------------------------------------------------- owner portal: sidebar + top bar (same pattern as admin)
 const OWNER_NAV: NavItem[] = [
-  { to: '/owner', label: 'Ringkasan', icon: 'space_dashboard', end: true },
-  { to: '/owner/emergency', label: 'Panggilan darurat', icon: 'e911_emergency' },
-  { to: '/owner/orders', label: 'Semua pesanan', icon: 'receipt_long' },
-  { to: '/owner/quotas', label: 'Kalender & kapasitas', icon: 'calendar_month' },
-  { to: '/owner/mechanics', label: 'Teknisi', icon: 'engineering' },
-  { to: '/owner/payments', label: 'Verifikasi pembayaran', icon: 'qr_code_scanner' },
-  { to: '/owner/reviews', label: 'Ulasan', icon: 'reviews' },
-  { to: '/owner/profile', label: 'Pengaturan bengkel', icon: 'settings' },
+  { to: '/owner', label: 'Uang & Beranda', icon: 'account_balance_wallet', end: true },
+  { to: '/owner/payments', label: 'Cek Pembayaran', icon: 'qr_code_scanner' },
+  { to: '/owner/orders', label: 'Semua Pesanan', icon: 'receipt_long' },
+  { to: '/owner/spareparts', label: 'Katalog Barang', icon: 'inventory_2' },
+  { to: '/owner/emergency', label: 'Panggilan Darurat', icon: 'e911_emergency' },
+  { to: '/owner/quotas', label: 'Jadwal & Antrean', icon: 'calendar_month' },
+  { to: '/owner/mechanics', label: 'Daftar Montir', icon: 'engineering' },
+  { to: '/owner/reviews', label: 'Ulasan Pelanggan', icon: 'reviews' },
+  { to: '/owner/profile', label: 'Atur Bengkel', icon: 'settings' },
   { to: '/owner/notifications', label: 'Notifikasi', icon: 'notifications' },
-  { to: '/owner/akun', label: 'Akun saya', icon: 'account_circle' },
+  { to: '/owner/akun', label: 'Akun Saya', icon: 'account_circle' },
 ];
 
 function OwnerShell({ user }: { user: User }) {
@@ -564,7 +567,7 @@ function OwnerShell({ user }: { user: User }) {
           }
         >
           <Icon name={l.icon} /> <span className="flex-1">{l.label}</span>
-          {l.to === '/owner/emergency' && sosCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-white">{sosCount} Baru</span>}
+          {l.to === '/owner/emergency' && sosCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-on-emergency">{sosCount} Baru</span>}
           {l.to === '/owner/payments' && payCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[0.625rem] font-bold text-canvas">{payCount}</span>}
           {l.to === '/owner/notifications' && <UnreadBadge />}
         </NavLink>
@@ -656,7 +659,7 @@ function OwnerShell({ user }: { user: User }) {
         </header>
         {open && <div className="sticky top-14 z-[999] border-b border-line bg-card p-4 shadow-lift sm:top-16 lg:hidden">{nav}</div>}
         <VerifyEmailStrip wide />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+        <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-6 sm:px-7 lg:px-9 lg:py-7">
           <PageFade key={pathname}>
             <Outlet />
           </PageFade>
@@ -686,6 +689,10 @@ function AdminShell({ user }: { user: User }) {
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+  useEffect(() => {
+    document.documentElement.classList.add('admin-compact');
+    return () => document.documentElement.classList.remove('admin-compact');
+  }, []);
   const pending = useQuery({ queryKey: ['admin-workshops', 'PENDING'], queryFn: () => adminApi.workshops({ status: 'PENDING', limit: 100 }), refetchInterval: 60_000 });
   const pendingCount = pending.data?.length ?? 0;
 
@@ -712,8 +719,8 @@ function AdminShell({ user }: { user: User }) {
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[16.25rem_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col gap-6 border-r border-line bg-card p-5 lg:flex">
+    <div className="min-h-screen lg:grid lg:grid-cols-[14.5rem_1fr]">
+      <aside className="sticky top-0 hidden h-screen flex-col gap-5 border-r border-line bg-card p-4 lg:flex">
         <Link to="/admin">
           <Brand sub="Portal Admin" />
         </Link>
@@ -769,7 +776,7 @@ function AdminShell({ user }: { user: User }) {
         </header>
         {open && <div className="sticky top-14 z-[999] border-b border-line bg-card p-4 shadow-lift sm:top-16 lg:hidden">{nav}</div>}
         <VerifyEmailStrip wide />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+        <main className="mx-auto w-full max-w-[90rem] flex-1 px-5 py-6 sm:px-7 lg:px-9 lg:py-7">
           <PageFade key={pathname}>
             <Outlet />
           </PageFade>

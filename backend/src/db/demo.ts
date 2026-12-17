@@ -23,6 +23,7 @@ import { hashPassword } from '../common/utils/crypto';
 import { authRepository } from '../features/auth/auth.repository';
 import { vehicleRepository } from '../features/vehicle/vehicle.repository';
 import { mechanicRepository, serviceRepository, workshopRepository } from '../features/workshop/workshop.repository';
+import { seedSparePartTemplates, seedWorkshopSpareParts } from '../features/spare-part/spare-part.seed';
 import { counts, host, resetDatabase, resetStorage } from './reset';
 
 type Kind = 'MOTOR' | 'MOBIL' | 'BOTH';
@@ -127,6 +128,7 @@ async function addDemoData(password: string) {
   const photoNo = { motor: 0, mobil: 0 };
   try {
     await client.query('BEGIN');
+    const sparePartTemplates = await seedSparePartTemplates(client);
     for (const [i, s] of SHOPS.entries()) {
       const email = ownerEmail(i);
       const owner = await authRepository.createUser(client, { name: OWNERS[i], email, phone: phone('0813', i + 1), passwordHash, role: 'WORKSHOP_OWNER', emailVerified: true });
@@ -172,6 +174,9 @@ async function addDemoData(password: string) {
         mechanicNo++;
         await mechanicRepository.create(client, w.id, { name, specializations: pick(skills, i + m, 3) });
       }
+
+      const vehicleTypes = s.kind === 'BOTH' ? ['MOTOR', 'MOBIL'] : [s.kind];
+      await seedWorkshopSpareParts(client, w.id, vehicleTypes, sparePartTemplates, i);
     }
 
     for (const [i, c] of CUSTOMERS.entries()) {

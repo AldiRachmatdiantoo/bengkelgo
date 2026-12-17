@@ -4,7 +4,7 @@ import { vehicleApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { Vehicle, VehicleType } from '@/services/api/types';
 import { vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
-import { Alert, Button, Card, EmptyState, Icon, Input, MissingFields, Modal, PageHeader, Segmented, toast, SkeletonCards } from '@/components/ui';
+import { Alert, Button, Card, EmptyState, Icon, Input, Modal, PageHeader, Segmented, jumpTo, toast, SkeletonCards } from '@/components/ui';
 import { vehicleName } from '@/utils/format';
 
 type Form = { vehicle_type: VehicleType; brand: string; model: string; year: string; color: string; plate: string };
@@ -112,6 +112,7 @@ function VehicleModal({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null; 
   const [f, setF] = useState<Form>(vehicle ? toForm(vehicle) : EMPTY);
   const year = Number(f.year);
   const badYear = f.year !== '' && (!Number.isInteger(year) || year < 1950 || year > 2100);
+  const [tried, setTried] = useState(false);
   const save = useMutation({
     mutationFn: () => (vehicle ? vehicleApi.update(vehicle.id, toBody(f)) : vehicleApi.create(toBody(f))),
     onSuccess: () => {
@@ -122,7 +123,10 @@ function VehicleModal({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null; 
   });
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
-    if (f.brand.trim().length >= 2 && !badYear) save.mutate();
+    setTried(true);
+    if (f.brand.trim().length < 2) return jumpTo('veh-brand');
+    if (badYear) return jumpTo('veh-year');
+    save.mutate();
   };
   return (
     <Modal
@@ -135,13 +139,13 @@ function VehicleModal({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null; 
           <Button variant="ghost" className="bg-surface-low" onClick={onClose}>
             Batal
           </Button>
-          <Button icon="save" loading={save.isPending} disabled={f.brand.trim().length < 2 || badYear} onClick={() => submit()} data-testid="vehicle-save">
+          <Button icon="save" loading={save.isPending} onClick={() => submit()} data-testid="vehicle-save">
             Simpan
           </Button>
         </>
       }
     >
-      <form className="mt-3 flex flex-col gap-3" onSubmit={submit}>
+      <form className="mt-3 flex flex-col gap-3" onSubmit={submit} noValidate>
         <Card>
           <Segmented
             label="Jenis kendaraan"
@@ -154,18 +158,21 @@ function VehicleModal({ vehicle, onClose, onSaved }: { vehicle: Vehicle | null; 
           />
         </Card>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Input id="veh-brand" label="Merek" required value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} placeholder="Honda" data-testid="vehicle-brand" />
+          <Input
+            id="veh-brand"
+            label="Merek"
+            required
+            value={f.brand}
+            onChange={(e) => setF({ ...f, brand: e.target.value })}
+            placeholder="Honda"
+            error={tried && f.brand.trim().length < 2 ? 'Masukkan merek kendaraan (min. 2 huruf).' : undefined}
+            data-testid="vehicle-brand"
+          />
           <Input label="Model (opsional)" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} placeholder="Vario 125" />
-          <Input id="veh-year" label="Tahun (opsional)" type="number" min={1950} max={2100} value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })} error={badYear ? '1950-2100' : undefined} />
+          <Input id="veh-year" label="Tahun (opsional)" type="number" min={1950} max={2100} value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })} error={tried && badYear ? 'Tahun harus antara 1950–2100.' : undefined} />
           <Input label="Warna (opsional)" value={f.color} onChange={(e) => setF({ ...f, color: e.target.value })} placeholder="Hitam" />
           <Input label="Plat nomor (opsional)" value={f.plate} onChange={(e) => setF({ ...f, plate: e.target.value.toUpperCase() })} placeholder="B 1234 XYZ" maxLength={15} data-testid="vehicle-plate" />
         </div>
-        <MissingFields
-          items={[
-            f.brand.trim().length < 2 && { label: 'Merek kendaraan', target: 'veh-brand' },
-            badYear && { label: 'Tahun 1950-2100', target: 'veh-year' },
-          ]}
-        />
         {save.error && <Alert tone="danger">{errorMessage(save.error)}</Alert>}
         <button type="submit" className="sr-only">
           Simpan
