@@ -18,6 +18,7 @@ export interface DokuProviderConfig {
 }
 
 const DOKU_CHECKOUT_PATH = '/checkout/v1/payment';
+const DOKU_STATUS_PATH_PREFIX = '/orders/v1/status';
 const DOKU_REQUEST_TIMEOUT_MS = 15_000;
 
 const DOKU_BASE_URL: Record<DokuProviderConfig['env'], string> = {
@@ -313,6 +314,108 @@ export class DokuProvider implements PaymentProvider {
       paymentChannel,
       paidAt,
       rawPayload: body,
+    };
+  }
+
+  /**
+   * Query DOKU Check Status API (`GET /orders/v1/status/{invoice_number}`).
+   * Uses the GET signature format (no JSON body / no Digest line).
+   * Returns null when DOKU responds 404 (order not yet recorded on gateway).
+   */
+  async checkStatus(invoiceNumber: string): Promise<ParsedWebhookEvent | null> {
+    if (!this.config.clientId || !this.config.secretKey) {
+      throw AppError.unprocessable(
+        'DOKU credentials (DOKU_CLIENT_ID / DOKU_SECRET_KEY) are not configured',
+        'DOKU_NOT_CONFIGURED',
+      );
+    }
+
+    const ref = invoiceNumber.trim();
+    if (!ref) return null;
+
+    const requestTarget = `${DOKU_STATUS_PATH_PREFIX}/${encodeURIComponent(ref)}`;
+    const requestId = crypto.randomUUID();
+    const requestTimestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const signature = generateDokuSignature({
+      clientId: this.config.clientId,
+      secretKey: this.config.secretKey,
+      requestId,
+      requestTimestamp,
+      requestTarget,
+    });
+
+    let res: Response;
+    try {
+      res = await this.fetchImpl(`${this.baseUrl}${requestTarget}`, {
+        method: 'GET',
+        headers: {
+          'Client-Id': this.config.clientId,
+          'Request-Id': requestId,
+          'Request-Timestamp': requestTimestamp,
+          Signature: signature,
+        },
+        signal: AbortSignal.timeout(DOKU_REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error calling DOKU Check Status API';
+      throw new AppError(502, 'DOKU_NETWORK_ERROR', `Failed to reach DOKU Check Status API: ${msg}`);
+    }
+
+    if (res.status === 404) return null;
+
+    let data: Record<string, unknown> | null = null;
+    try {
+      data = (await res.json()) as Record<string, unknown>;
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok || !data || typeof data !== 'object') {
+      const errObj = data?.error && typeof data.error === 'object' ? (data.error as Record<string, unknown>) : null;
+      const errMsg =
+        (typeof errObj?.message === 'string' && errObj.message) ||
+        (typeof data?.message === 'string' && data.message) ||
+        `DOKU Check Status API returned HTTP ${res.status}`;
+      throw new AppError(502, 'DOKU_STATUS_ERROR', errMsg, { status: res.status, body: data });
+    }
+
+    const order = (data.order && typeof data.order === 'object' ? data.order : {}) as Record<string, unknown>;
+    const tx = (data.transaction && typeof data.transaction === 'object' ? data.transaction : {}) as Record<string, unknown>;
+    const channel = (data.channel && typeof data.channel === 'object' ? data.channel : {}) as Record<string, unknown>;
+    const service = (data.service && typeof data.service === 'object' ? data.service : {}) as Record<string, unknown>;
+    const acquirer = (data.acquirer && typeof data.acquirer === 'object' ? data.acquirer : {}) as Record<string, unknown>;
+
+    const providerRef = (typeof order.invoice_number === 'string' && order.invoice_number.trim()) || ref;
+    const rawAmount = order.amount;
+    const parsedAmount =
+      typeof rawAmount === 'number' && Number.isFinite(rawAmount)
+        ? rawAmount
+        : typeof rawAmount === 'string' && rawAmount.trim() !== '' && Number.isFinite(Number(rawAmount))
+          ? Number(rawAmount)
+          : null;
+
+    let status = mapDokuStatus(tx.status);
+    if (status === 'PENDING' && String(order.status ?? '').trim().toUpperCase() === 'ORDER_EXPIRED') {
+      status = 'EXPIRED';
+    }
+
+    const paymentChannel =
+      (typeof channel.id === 'string' && channel.id.trim()) ||
+      (typeof tx.channel === 'string' && tx.channel.trim()) ||
+      (typeof service.id === 'string' && service.id.trim()) ||
+      (typeof acquirer.id === 'string' && acquirer.id.trim()) ||
+      null;
+
+    const paidAt = typeof tx.date === 'string' && tx.date.trim() ? tx.date.trim() : null;
+
+    return {
+      provider: this.code,
+      providerRef,
+      status,
+      amount: parsedAmount,
+      paymentChannel,
+      paidAt,
+      rawPayload: data,
     };
   }
 }

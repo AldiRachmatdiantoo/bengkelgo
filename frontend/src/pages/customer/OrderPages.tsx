@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderApi, paymentApi } from '@/services/api/endpoints';
@@ -201,6 +201,22 @@ export function OrderDetailPage() {
   const [rescheduling, setRescheduling] = useState(false);
   const navigate = useNavigate();
   const { data: order, isLoading, error } = useOrder(id);
+  const autoSyncedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!order || order.payment.provider !== 'DOKU' || order.payment.status !== 'UNPAID' || !order.payment.provider_ref) return;
+    if (autoSyncedRef.current === order.id) return;
+    autoSyncedRef.current = order.id;
+    void paymentApi
+      .sync(order.id)
+      .then((res) => {
+        if (res.status === 'VERIFIED') {
+          void qc.invalidateQueries({ queryKey: ['order', id] });
+          void qc.invalidateQueries({ queryKey: ['my-orders'] });
+          void qc.invalidateQueries({ queryKey: ['owner-orders'] });
+        }
+      })
+      .catch(() => undefined);
+  }, [order, id, qc]);
   const cancel = useMutation({
     mutationFn: (reason?: string) => orderApi.cancel(id, reason || undefined),
     onSuccess: () => {

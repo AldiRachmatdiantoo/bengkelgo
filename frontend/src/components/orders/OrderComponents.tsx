@@ -740,6 +740,20 @@ export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: P
     },
   });
 
+  const sync = useMutation({
+    mutationFn: () => paymentApi.sync(order.id),
+    onSuccess: (res) => {
+      qc.setQueryData(['payment', order.id], res);
+      void qc.invalidateQueries({ queryKey: ['order', order.id] });
+      void qc.invalidateQueries({ queryKey: ['my-orders'] });
+      if (res.status === 'VERIFIED') {
+        toast('Pembayaran lunas', { text: 'Status berhasil disinkronkan dari DOKU.' });
+      } else {
+        toast('Menunggu pembayaran', { text: 'DOKU belum mencatat pembayaran berhasil untuk pesanan ini.' });
+      }
+    },
+  });
+
   const activeUrl = checkout.data?.payment_url ?? (hasActiveUrl ? paymentUrl : null);
   const activeExpiry = checkout.data?.expired_at ?? (hasActiveUrl ? expiredAt : null);
 
@@ -758,9 +772,9 @@ export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: P
         {activeExpiry && <p className="mt-1 text-xs text-ink-2">Tautan aktif hingga {dateTime(activeExpiry)}</p>}
       </div>
 
-      {checkout.error && (
+      {(checkout.error || sync.error) && (
         <div className="mt-3">
-          <Alert tone="danger">{errorMessage(checkout.error)}</Alert>
+          <Alert tone="danger">{errorMessage(checkout.error ?? sync.error)}</Alert>
         </div>
       )}
 
@@ -787,16 +801,16 @@ export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: P
             Bayar Sekarang (QRIS / VA / E-Wallet)
           </Button>
         )}
-        <button
+        <Button
           type="button"
-          onClick={() => {
-            void qc.invalidateQueries({ queryKey: ['order', order.id] });
-            void qc.invalidateQueries({ queryKey: ['payment', order.id] });
-          }}
-          className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-line bg-card px-4 text-xs font-bold text-ink-2 transition hover:bg-surface hover:text-ink"
+          variant="secondary"
+          className="h-10 w-full text-xs"
+          loading={sync.isPending}
+          onClick={() => sync.mutate()}
+          data-testid="doku-sync-button"
         >
           Perbarui status pembayaran
-        </button>
+        </Button>
       </div>
 
       <p className="mt-3 text-xs text-ink-2">
@@ -995,9 +1009,20 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
 
 /** Payment status card on the order page (the full flow lives on /orders/:id/pay). */
 export function CustomerPaymentPanel({ order }: { order: Order }) {
+  const qc = useQueryClient();
   const ps = PAYMENT_STATUS[order.payment.status];
   const isDoku = order.payment.provider === 'DOKU';
   const hasActiveDokuUrl = isDoku && isUrlActive(order.payment.payment_url, order.payment.expired_at);
+  const canSyncDoku = isDoku && order.payment.status === 'UNPAID' && Boolean(order.payment.provider_ref);
+  const sync = useMutation({
+    mutationFn: () => paymentApi.sync(order.id),
+    onSuccess: (res) => {
+      qc.setQueryData(['payment', order.id], res);
+      void qc.invalidateQueries({ queryKey: ['order', order.id] });
+      void qc.invalidateQueries({ queryKey: ['my-orders'] });
+      toast(res.status === 'VERIFIED' ? 'Pembayaran lunas' : 'Status pembayaran masih menunggu');
+    },
+  });
   return (
     <section className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-3">
@@ -1009,24 +1034,32 @@ export function CustomerPaymentPanel({ order }: { order: Order }) {
           <p className="text-xs text-ink-2">Total pembayaran</p>
           <p className="text-3xl font-bold text-ink">{order.payment.amount > 0 ? rupiah(order.payment.amount) : '-'}</p>
         </div>
-        {canUploadProof(order) &&
-          (hasActiveDokuUrl ? (
-            <a
-              href={order.payment.payment_url!}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark"
-              data-testid="doku-pay-now"
-            >
-              Bayar Sekarang (QRIS / VA / E-Wallet)
-            </a>
-          ) : (
-            <Link to={`/orders/${order.id}/pay`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark" data-testid="pay-now">
-              Bayar sekarang →
-            </Link>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {canSyncDoku && (
+            <Button type="button" variant="secondary" loading={sync.isPending} onClick={() => sync.mutate()} data-testid="doku-sync-status">
+              Cek status DOKU
+            </Button>
+          )}
+          {canUploadProof(order) &&
+            (hasActiveDokuUrl ? (
+              <a
+                href={order.payment.payment_url!}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark"
+                data-testid="doku-pay-now"
+              >
+                Bayar Sekarang (QRIS / VA / E-Wallet)
+              </a>
+            ) : (
+              <Link to={`/orders/${order.id}/pay`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark" data-testid="pay-now">
+                Bayar sekarang →
+              </Link>
+            ))}
+        </div>
       </div>
       <div className="mt-3 empty:hidden">
+        {sync.error && <Alert tone="danger">{errorMessage(sync.error)}</Alert>}
         {!isPayable(order) && order.payment.status === 'UNPAID' && <Alert tone="neutral">Pembayaran tersedia setelah pesanan dikonfirmasi dan harga ditetapkan bengkel.</Alert>}
         {order.payment.status === 'REJECTED' && <Alert tone="danger">Bukti ditolak: {order.payment.rejection_reason}. Silakan unggah ulang.</Alert>}
         {order.payment.status === 'PENDING_VERIFICATION' && (
@@ -1330,6 +1363,30 @@ export function OwnerOrderActions({ order }: { order: Order }) {
           <Button className="self-start" icon="play_arrow" loading={run.isPending} onClick={() => run.mutate({ fn: () => orderApi.updateStatus(order.id, { status: 'IN_PROGRESS' }), done: 'Pesanan mulai dikerjakan' })}>
             Mulai Kerjakan
           </Button>
+        )}
+        {order.payment.provider === 'DOKU' && order.payment.status === 'UNPAID' && order.payment.provider_ref && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-low px-4 py-3">
+            <p className="text-xs text-ink-2">Pelanggan sudah bayar via DOKU tapi status belum berubah?</p>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={run.isPending}
+              onClick={() =>
+                run.mutate({
+                  fn: async () => {
+                    const res = await paymentApi.sync(order.id);
+                    if (res.status !== 'VERIFIED') {
+                      toast('Status masih belum dibayar', { text: 'DOKU belum mencatat pembayaran berhasil.' });
+                    }
+                    return res;
+                  },
+                  done: 'Status pembayaran diperiksa',
+                })
+              }
+            >
+              Cek status DOKU
+            </Button>
+          </div>
         )}
         {order.status === 'IN_PROGRESS' && (
           <div className="flex flex-wrap items-end gap-3">
