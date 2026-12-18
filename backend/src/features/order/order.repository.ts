@@ -1,5 +1,6 @@
 import type { Queryable } from '../../common/db/transaction';
 import { formatOrderNumber } from '../booking/booking.logic';
+import { getPaymentProvider } from '../payment/providers';
 
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'IN_QUEUE' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'UNASSIGNED';
 export type OrderType = 'EMERGENCY' | 'BOOKING';
@@ -45,7 +46,8 @@ export const orderRepository = {
   },
 
   async insertTransaction(q: Queryable, orderId: string, amount: number) {
-    await q.query(`INSERT INTO transactions (order_id, amount) VALUES ($1, $2)`, [orderId, amount]);
+    const provider = getPaymentProvider().code;
+    await q.query(`INSERT INTO transactions (order_id, amount, provider) VALUES ($1, $2, $3)`, [orderId, amount, provider]);
   },
 
   async findByIdForUpdate(q: Queryable, id: string) {
@@ -78,7 +80,12 @@ export const orderRepository = {
   /** Keeps the payment amount in sync with the order unless already settled (verified or refunded). */
   async syncTransactionAmount(q: Queryable, orderId: string, amount: number) {
     await q.query(
-      `UPDATE transactions SET amount = $2, updated_at = NOW() WHERE order_id = $1 AND status NOT IN ('VERIFIED', 'REFUNDED')`,
+      `UPDATE transactions
+          SET amount = $2,
+              payment_url = CASE WHEN amount IS DISTINCT FROM $2 THEN NULL ELSE payment_url END,
+              expired_at = CASE WHEN amount IS DISTINCT FROM $2 THEN NULL ELSE expired_at END,
+              updated_at = NOW()
+        WHERE order_id = $1 AND status NOT IN ('VERIFIED', 'REFUNDED')`,
       [orderId, amount],
     );
   },

@@ -46,6 +46,7 @@ const admin = () => import('@/pages/admin/AdminPages');
 const AdminDashboardPage = named(admin, 'AdminDashboardPage');
 const AdminReportsPage = named(admin, 'AdminReportsPage');
 const AdminWorkshopsPage = named(admin, 'AdminWorkshopsPage');
+const AdminPayoutsPage = lazy(() => import('@/pages/admin/AdminPayoutsPage'));
 const adminTools = () => import('@/pages/admin/AdminToolsPages');
 const AdminSearchPage = named(adminTools, 'AdminSearchPage');
 const AdminAuditPage = named(adminTools, 'AdminAuditPage');
@@ -119,6 +120,7 @@ const router = createBrowserRouter([
         children: [
           { path: '/admin', element: page(<AdminDashboardPage />) },
           { path: '/admin/workshops', element: page(<AdminWorkshopsPage />) },
+          { path: '/admin/payouts', element: page(<AdminPayoutsPage />) },
           { path: '/admin/reports', element: page(<AdminReportsPage />) },
           { path: '/admin/search', element: page(<AdminSearchPage />) },
           { path: '/admin/audit', element: page(<AdminAuditPage />) },

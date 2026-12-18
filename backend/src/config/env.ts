@@ -67,6 +67,14 @@ const schema = z.object({
   ENABLE_CRON: bool,
   REMINDER_CRON: z.string().default('0 8-20 * * *'),
   CRON_TIMEZONE: z.string().default('Asia/Jakarta'),
+
+  /** Active payment provider: `manual` (static QRIS + proof upload) or `doku` (DOKU Checkout). */
+  PAYMENT_PROVIDER: z.enum(['manual', 'doku']).default('manual'),
+  DOKU_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+  DOKU_CLIENT_ID: z.string().optional().default(''),
+  DOKU_SECRET_KEY: z.string().optional().default(''),
+  /** Platform fee percentage (0-100) deducted on escrow release. */
+  PLATFORM_FEE_PERCENT: z.coerce.number().min(0).max(100).default(0),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -92,6 +100,11 @@ if (e.COOKIE_SAMESITE === 'none' && !e.COOKIE_SECURE) {
   console.error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true');
   process.exit(1);
 }
+if (e.PAYMENT_PROVIDER === 'doku' && !(e.DOKU_CLIENT_ID && e.DOKU_SECRET_KEY)) {
+  // eslint-disable-next-line no-console
+  console.error('PAYMENT_PROVIDER=doku requires DOKU_CLIENT_ID and DOKU_SECRET_KEY');
+  process.exit(1);
+}
 
 export const env = {
   ...e,
@@ -99,4 +112,5 @@ export const env = {
   isTest: e.NODE_ENV === 'test',
   corsOrigins: e.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean),
   googleEnabled: Boolean(e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET),
+  dokuEnabled: Boolean(e.DOKU_CLIENT_ID && e.DOKU_SECRET_KEY),
 };

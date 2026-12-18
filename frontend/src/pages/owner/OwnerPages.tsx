@@ -16,6 +16,7 @@ import { NEGOTIABLE, customerRange, splitPriceRange } from '@/utils/priceRange';
 import { ACCEPT_IMAGES, ImageCheckError, fileSize, prepareImage } from '@/utils/imageUpload';
 import { usePreparedImage } from '@/hooks/usePreparedImage';
 import { useProtectedImage } from '@/hooks/useProtectedImage';
+import { OwnerBankAccountSection, OwnerWalletLedgerCard, OwnerWalletStrip, useOwnerPayouts, useOwnerWallet } from './OwnerWalletSection';
 
 function useMyWorkshop() {
   return useQuery({ queryKey: ['my-workshop'], queryFn: ownerApi.me });
@@ -65,6 +66,8 @@ export function OwnerDashboardPage() {
   const todayStats = useQuery({ queryKey: ['owner-stats'], queryFn: () => ownerApi.stats(), refetchInterval: 60_000 });
   const quotas = useQuery({ queryKey: ['owner-quotas', today], queryFn: () => ownerApi.quotas(today), enabled: approved });
   const mechanics = useQuery({ queryKey: ['owner-mechanics'], queryFn: ownerApi.mechanics });
+  const wallet = useOwnerWallet();
+  const payouts = useOwnerPayouts();
 
   if (ws.isLoading) return <SkeletonPage stats />;
   if (ws.error || !ws.data) return <Alert tone="danger">{errorMessage(ws.error)}</Alert>;
@@ -139,6 +142,9 @@ export function OwnerDashboardPage() {
           </div>
         </div>
 
+        {/* Dompet Mitra: Saldo Siap Tarik + Escrow + Tarik Saldo */}
+        <OwnerWalletStrip wallet={wallet.data} loading={wallet.isLoading} />
+
         {/* 4-column flat money ledger */}
         <div className="grid grid-cols-2 border-y border-line lg:grid-cols-4 lg:divide-x lg:divide-line">
           <div className="py-5 pr-4">
@@ -194,6 +200,9 @@ export function OwnerDashboardPage() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_22.5rem] xl:items-start">
         <div className="flex min-w-0 flex-col gap-6">
+          {/* Wallet mutations & payout history */}
+          <OwnerWalletLedgerCard transactions={wallet.data?.transactions ?? []} payouts={payouts.data ?? []} />
+
           {/* Latest money in */}
           <section className="rounded-xl border border-line bg-card p-5">
             <div className="mb-3 flex items-baseline justify-between gap-2">
@@ -1237,8 +1246,8 @@ export function OwnerQuotasPage() {
   );
 }
 
-// ================================================================ settings tab (profile + services + QRIS)
-const SECTIONS = ['profil', 'layanan', 'jadwal', 'foto', 'qris'] as const;
+// ================================================================ settings tab (profile + services + QRIS + bank account)
+const SECTIONS = ['profil', 'layanan', 'jadwal', 'foto', 'qris', 'rekening'] as const;
 type Section = (typeof SECTIONS)[number];
 
 export function OwnerProfilePage() {
@@ -1375,6 +1384,7 @@ export function OwnerProfilePage() {
           { value: 'jadwal', label: 'Jadwal & libur', icon: 'event_busy' },
           { value: 'foto', label: 'Foto', icon: 'photo_library' },
           { value: 'qris', label: 'QRIS Pembayaran', icon: 'qr_code_2' },
+          { value: 'rekening', label: 'Rekening Pencairan' },
         ]}
       />
 
@@ -1382,6 +1392,7 @@ export function OwnerProfilePage() {
 
       {section === 'jadwal' && ws.data && <OwnerScheduleSection w={ws.data} />}
       {section === 'foto' && <OwnerPhotosSection />}
+      {section === 'rekening' && <OwnerBankAccountSection bank={ws.data} />}
 
       {section === 'qris' && (
         <Card title="QRIS pembayaran" icon="qr_code_2" subtitle="Gambar QRIS statis yang dipindai pelanggan saat membayar." actions={ws.data?.has_qris ? <Badge tone="success">Sudah diunggah</Badge> : <Badge tone="warning">Belum ada</Badge>}>

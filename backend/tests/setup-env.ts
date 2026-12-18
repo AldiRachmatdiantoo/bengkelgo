@@ -19,4 +19,6 @@ process.env.SMTP_USER = '';
 process.env.SMTP_PASS = '';
 process.env.GMAIL_REFRESH_TOKEN = '';
 process.env.STORAGE_DRIVER = 'local';
+process.env.PAYMENT_PROVIDER = 'manual';
+process.env.PLATFORM_FEE_PERCENT = '0';
 process.env.HEIC_MAX_MEGAPIXELS = '13'; // exercise the server-side HEIC fallback

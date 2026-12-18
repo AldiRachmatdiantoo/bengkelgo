@@ -1,7 +1,7 @@
 import { useEffect, useState, type DragEvent, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Order, OrderStatus } from '@/services/api/types';
+import type { Order, OrderStatus, PaymentInfo } from '@/services/api/types';
 import { emergencyApi, orderApi, ownerApi, paymentApi, reviewApi, workshopApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import { useProtectedImage } from '@/hooks/useProtectedImage';
@@ -134,7 +134,11 @@ export function BookingHero({ order }: { order: Order }) {
           <p className="mt-0.5 text-sm text-ink-2" data-testid="booking-hero-text">
             {order.status === 'CANCELLED' ? cancellationText(order) : h.text}
           </p>
-          <p className="mt-2 text-xs font-bold">{order.payment.status === 'VERIFIED' ? 'Pembayaran lunas (QRIS)' : `Pembayaran: ${ps.label}`}</p>
+          <p className="mt-2 text-xs font-bold">
+            {order.payment.status === 'VERIFIED'
+              ? `Pembayaran lunas (${order.payment.provider === 'DOKU' ? 'DOKU' : 'QRIS'})`
+              : `Pembayaran: ${ps.label}`}
+          </p>
         </div>
       </div>
       <div className="mt-3 flex gap-2">
@@ -263,7 +267,7 @@ export function OrderReceipt({ order }: { order: Order }) {
         <div>
           <p className="text-subtitle font-bold text-primary">{paid ? 'Lunas' : 'Total tagihan'}</p>
           <p className="text-xs text-ink-2">
-            QRIS · {PAYMENT_STATUS[order.payment.status].label}
+            {order.payment.provider === 'DOKU' ? 'DOKU Checkout' : 'QRIS'} · {PAYMENT_STATUS[order.payment.status].label}
             {paid && order.payment.verified_at ? `, ${dateTime(order.payment.verified_at)}` : ''}
           </p>
         </div>
@@ -707,9 +711,100 @@ export function CancelOrderModal({
   );
 }
 
-// ================================================================ customer: QRIS payment (Stitch "Konfirmasi & Pembayaran QRIS")
+// ================================================================ customer: QRIS & DOKU Checkout payment
 export const isPayable = (order: Order) => ['CONFIRMED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED'].includes(order.status) && order.total_amount > 0;
 export const canUploadProof = (order: Order) => isPayable(order) && (order.payment.status === 'UNPAID' || order.payment.status === 'REJECTED');
+
+function isUrlActive(url: string | null | undefined, expiredAt: string | null | undefined) {
+  if (!url) return false;
+  if (!expiredAt) return true;
+  return new Date(expiredAt).getTime() > Date.now() + 30_000;
+}
+
+/** DOKU Checkout card: creates/reuses a DOKU Checkout payment_url and opens the gateway hosted page. */
+export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: PaymentInfo }) {
+  const qc = useQueryClient();
+  const amount = payment?.amount || order.payment.amount || order.total_amount;
+  const paymentUrl = payment?.payment_url ?? order.payment.payment_url ?? null;
+  const expiredAt = payment?.expired_at ?? order.payment.expired_at ?? null;
+  const hasActiveUrl = isUrlActive(paymentUrl, expiredAt);
+
+  const checkout = useMutation({
+    mutationFn: () => paymentApi.checkout(order.id),
+    onSuccess: (res) => {
+      qc.setQueryData(['payment', order.id], res);
+      void qc.invalidateQueries({ queryKey: ['order', order.id] });
+      if (res.payment_url) {
+        window.open(res.payment_url, '_blank', 'noopener,noreferrer');
+      }
+    },
+  });
+
+  const activeUrl = checkout.data?.payment_url ?? (hasActiveUrl ? paymentUrl : null);
+  const activeExpiry = checkout.data?.expired_at ?? (hasActiveUrl ? expiredAt : null);
+
+  return (
+    <section className="rounded-2xl border border-line bg-card p-5" data-testid="doku-checkout-card">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-subtitle font-bold text-primary">DOKU Checkout</span>
+        <span className="text-xs font-bold tracking-[0.04em] text-ink-2 uppercase">Verifikasi Otomatis</span>
+      </div>
+      <p className="mt-2 text-sm text-ink-2">
+        Bayar ke <b className="text-ink">{order.workshop?.name ?? 'bengkel'}</b> melalui halaman pembayaran resmi DOKU (QRIS, Virtual Account, atau E-Wallet).
+      </p>
+      <div className="mt-4 rounded-xl border border-line bg-surface-low px-4 py-3.5">
+        <p className="text-xs text-ink-2">Total tagihan</p>
+        <p className="mt-0.5 text-[1.6875rem] leading-tight font-bold tabular-nums text-ink">{rupiah(amount)}</p>
+        {activeExpiry && <p className="mt-1 text-xs text-ink-2">Tautan aktif hingga {dateTime(activeExpiry)}</p>}
+      </div>
+
+      {checkout.error && (
+        <div className="mt-3">
+          <Alert tone="danger">{errorMessage(checkout.error)}</Alert>
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-col gap-2.5">
+        {activeUrl ? (
+          <a
+            href={activeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="doku-pay-button"
+            className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-bold text-on-primary transition hover:bg-primary-dark"
+          >
+            Bayar Sekarang (QRIS / VA / E-Wallet)
+          </a>
+        ) : (
+          <Button
+            type="button"
+            className="w-full"
+            size="lg"
+            loading={checkout.isPending}
+            onClick={() => checkout.mutate()}
+            data-testid="doku-pay-button"
+          >
+            Bayar Sekarang (QRIS / VA / E-Wallet)
+          </Button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            void qc.invalidateQueries({ queryKey: ['order', order.id] });
+            void qc.invalidateQueries({ queryKey: ['payment', order.id] });
+          }}
+          className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-line bg-card px-4 text-xs font-bold text-ink-2 transition hover:bg-surface hover:text-ink"
+        >
+          Perbarui status pembayaran
+        </button>
+      </div>
+
+      <p className="mt-3 text-xs text-ink-2">
+        Dana Anda diamankan di Escrow platform dan baru diteruskan ke bengkel setelah servis selesai. Status pesanan otomatis berubah menjadi <b>Lunas</b> begitu pembayaran diterima.
+      </p>
+    </section>
+  );
+}
 
 /** QRIS card (Figma "Pembayaran"): the workshop's own QR on a light tile, the amount, then save / copy buttons. */
 export function QrisPayCard({ order }: { order: Order }) {
@@ -901,10 +996,12 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
 /** Payment status card on the order page (the full flow lives on /orders/:id/pay). */
 export function CustomerPaymentPanel({ order }: { order: Order }) {
   const ps = PAYMENT_STATUS[order.payment.status];
+  const isDoku = order.payment.provider === 'DOKU';
+  const hasActiveDokuUrl = isDoku && isUrlActive(order.payment.payment_url, order.payment.expired_at);
   return (
     <section className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-subtitle font-bold text-primary">QRIS</p>
+        <p className="text-subtitle font-bold text-primary">{isDoku ? 'DOKU Checkout' : 'QRIS'}</p>
         <Badge tone={ps.tone}>{ps.label}</Badge>
       </div>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
@@ -912,11 +1009,22 @@ export function CustomerPaymentPanel({ order }: { order: Order }) {
           <p className="text-xs text-ink-2">Total pembayaran</p>
           <p className="text-3xl font-bold text-ink">{order.payment.amount > 0 ? rupiah(order.payment.amount) : '-'}</p>
         </div>
-        {canUploadProof(order) && (
-          <Link to={`/orders/${order.id}/pay`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark" data-testid="pay-now">
-            Bayar sekarang →
-          </Link>
-        )}
+        {canUploadProof(order) &&
+          (hasActiveDokuUrl ? (
+            <a
+              href={order.payment.payment_url!}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark"
+              data-testid="doku-pay-now"
+            >
+              Bayar Sekarang (QRIS / VA / E-Wallet)
+            </a>
+          ) : (
+            <Link to={`/orders/${order.id}/pay`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark" data-testid="pay-now">
+              Bayar sekarang →
+            </Link>
+          ))}
       </div>
       <div className="mt-3 empty:hidden">
         {!isPayable(order) && order.payment.status === 'UNPAID' && <Alert tone="neutral">Pembayaran tersedia setelah pesanan dikonfirmasi dan harga ditetapkan bengkel.</Alert>}
@@ -937,6 +1045,65 @@ export function CustomerPaymentPanel({ order }: { order: Order }) {
           </Alert>
         )}
         {order.payment.status === 'VERIFIED' && <Alert tone="success">Pembayaran lunas, diverifikasi {dateTime(order.payment.verified_at)}.</Alert>}
+      </div>
+    </section>
+  );
+}
+
+export function CustomerConfirmCompleteCard({ order }: { order: Order }) {
+  const qc = useQueryClient();
+  const confirm = useMutation({
+    mutationFn: () => orderApi.confirmComplete(order.id),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: ['order', order.id] });
+      void qc.invalidateQueries({ queryKey: ['my-orders'] });
+      toast(res.already_released ? 'Pesanan sudah dikonfirmasi' : 'Servis dikonfirmasi selesai', {
+        text: 'Dana pembayaran telah diteruskan ke saldo siap tarik bengkel.',
+      });
+    },
+  });
+
+  if (order.status !== 'COMPLETED' || order.payment.status !== 'VERIFIED') return null;
+
+  if (order.escrow_released) {
+    return (
+      <section
+        data-print-hide
+        data-testid="escrow-released-notice"
+        className="rounded-xl border border-success/30 bg-success-soft/50 px-4 py-3.5 text-sm text-ink"
+      >
+        <p className="font-bold text-success">Servis telah dikonfirmasi selesai</p>
+        <p className="mt-0.5 text-xs text-ink-2">
+          Dana sebesar <b className="text-ink">{rupiah(order.payment.amount || order.total_amount)}</b> telah diteruskan ke bengkel
+          {order.escrow_released_at ? ` pada ${dateTime(order.escrow_released_at)}` : ''}.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      data-print-hide
+      data-testid="confirm-complete-card"
+      className="rounded-xl border border-primary/35 bg-card p-5"
+    >
+      <h3 className="text-base font-bold text-ink">Konfirmasi servis selesai</h3>
+      <p className="mt-1 text-sm leading-relaxed text-ink-2">
+        Bengkel sudah menandai pesanan ini selesai. Jika kendaraan Anda sudah diterima dengan baik, klik tombol di bawah agar dana bisa langsung cair ke bengkel. Jika tidak ada kendala, dana akan cair otomatis dalam 24 jam.
+      </p>
+      {confirm.error && (
+        <div className="mt-3">
+          <Alert tone="danger">{errorMessage(confirm.error)}</Alert>
+        </div>
+      )}
+      <div className="mt-4">
+        <Button
+          onClick={() => confirm.mutate()}
+          loading={confirm.isPending}
+          data-testid="confirm-complete-btn"
+        >
+          Konfirmasi Servis Selesai
+        </Button>
       </div>
     </section>
   );

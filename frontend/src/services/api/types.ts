@@ -6,6 +6,7 @@ export type WorkshopStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type OrderType = 'EMERGENCY' | 'BOOKING';
 export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'IN_QUEUE' | 'ACCEPTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'UNASSIGNED';
 export type PaymentStatus = 'UNPAID' | 'PENDING_VERIFICATION' | 'VERIFIED' | 'REJECTED' | 'REFUNDED';
+export type PaymentProviderCode = 'MANUAL_QRIS' | 'DOKU';
 
 export interface ApiSuccess<T> {
   success: true;
@@ -88,6 +89,9 @@ export interface Workshop {
 export interface OwnWorkshop extends Workshop {
   owner_id: string;
   status_reason: string | null;
+  bank_name?: string | null;
+  bank_account_number?: string | null;
+  bank_account_holder?: string | null;
 }
 
 export interface Service {
@@ -391,8 +395,15 @@ export interface Order {
     invoice_number?: string | null;
     payer_reference?: string | null;
     payer_name?: string | null;
+    provider?: PaymentProviderCode;
+    provider_ref?: string | null;
+    payment_url?: string | null;
+    payment_channel?: string | null;
+    expired_at?: string | null;
   };
   reviewed: boolean;
+  escrow_released?: boolean;
+  escrow_released_at?: string | null;
 }
 
 export interface CreatedBooking {
@@ -427,6 +438,12 @@ export interface PaymentInfo {
   invoice_number?: string | null;
   payer_reference?: string | null;
   payer_name?: string | null;
+  provider?: PaymentProviderCode;
+  provider_ref?: string | null;
+  payment_url?: string | null;
+  payment_channel?: string | null;
+  expired_at?: string | null;
+  gateway_enabled?: boolean;
 }
 
 export interface AdminWorkshop extends OwnWorkshop {
@@ -461,4 +478,90 @@ export interface Place {
   lat: number;
   lng: number;
   source: 'photon' | 'nominatim';
+}
+
+// ---------- Escrow, Wallet & Payouts ----------
+export type WalletTxType =
+  | 'ESCROW_HOLD'
+  | 'ESCROW_RELEASE'
+  | 'PLATFORM_FEE'
+  | 'PAYOUT_REQUEST'
+  | 'PAYOUT_PAID'
+  | 'PAYOUT_REFUND'
+  | 'ORDER_REFUND';
+
+export type PayoutStatus = 'PENDING' | 'PAID' | 'REJECTED';
+
+export interface BankAccountInfo {
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_account_holder: string | null;
+}
+
+export interface WalletTransaction {
+  id: string;
+  workshop_id: string;
+  order_id: string | null;
+  order_number?: string | null;
+  payout_id: string | null;
+  type: WalletTxType;
+  amount: number;
+  note: string | null;
+  created_at: string;
+}
+
+export interface WorkshopWallet {
+  escrow_balance: number;
+  available_balance: number;
+  pending_payout_balance: number;
+  total_withdrawn: number;
+  total_platform_fee: number;
+  bank_account: BankAccountInfo;
+  transactions: WalletTransaction[];
+}
+
+export interface WorkshopPayout {
+  id: string;
+  workshop_id: string;
+  amount: number;
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_holder: string;
+  status: PayoutStatus;
+  has_proof: boolean;
+  note: string | null;
+  processed_by: string | null;
+  processed_at: string | null;
+  created_at: string;
+}
+
+export interface AdminPayout extends WorkshopPayout {
+  workshop_name: string;
+  owner_id: string;
+  owner_name: string;
+  owner_phone: string | null;
+  processed_by_name: string | null;
+}
+
+export interface PlatformWalletSummary {
+  total_escrow_balance: number;
+  total_available_balance: number;
+  total_pending_payout_balance: number;
+  total_withdrawn: number;
+  total_platform_fee: number;
+  pending_count: number;
+}
+
+export interface AdminPayoutList {
+  summary: PlatformWalletSummary;
+  items: AdminPayout[];
+}
+
+export interface ConfirmOrderCompleteResult {
+  order_id: string;
+  released: boolean;
+  already_released: boolean;
+  gross_amount: number;
+  platform_fee: number;
+  net_amount: number;
 }

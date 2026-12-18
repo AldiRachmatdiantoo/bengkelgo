@@ -8,9 +8,13 @@ import { uploadSchema, verifySchema } from './payment.schema';
 const r = Router();
 const orderParam = { params: uuidParam('order_id') };
 
+// Payment gateway webhooks are authenticated via HMAC-SHA256 signature, not user JWT.
+r.post('/webhooks/doku', c.dokuWebhook);
+
 r.use(authenticate);
 
 r.post('/upload', authorize('CUSTOMER', 'GUEST'), imageUpload('proof'), validate({ body: uploadSchema }), c.uploadProof);
+r.post('/:order_id/checkout', authorize('CUSTOMER', 'GUEST'), validate(orderParam), c.createCheckout);
 r.get('/:order_id', validate(orderParam), c.get);
 r.get('/:order_id/qris', validate(orderParam), c.qris);
 r.get('/:order_id/proof', validate(orderParam), c.proof);

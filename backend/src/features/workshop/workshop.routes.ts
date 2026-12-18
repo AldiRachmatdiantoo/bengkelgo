@@ -5,6 +5,8 @@ import { pagination, uuidParam, validate } from '../../common/middlewares/valida
 import { availabilityQuery, slotCapacitySchema } from '../booking/booking.schema';
 import { sparePartController as spc } from '../spare-part/spare-part.controller';
 import { createWorkshopSparePartSchema, updateWorkshopSparePartSchema } from '../spare-part/spare-part.schema';
+import { walletController as wc } from '../wallet/wallet.controller';
+import { bankAccountSchema, createPayoutSchema, listPayoutsQuery, walletQuery } from '../wallet/wallet.schema';
 import { workshopController as c } from './workshop.controller';
 import {
   holidayQuery,
@@ -57,6 +59,13 @@ r.get('/me/spare-parts', ...owner, spc.listMine);
 r.post('/me/spare-parts', ...owner, validate({ body: createWorkshopSparePartSchema }), spc.createMine);
 r.patch('/me/spare-parts/:id', ...owner, validate({ ...idParam, body: updateWorkshopSparePartSchema }), spc.updateMine);
 r.delete('/me/spare-parts/:id', ...owner, validate(idParam), spc.deleteMine);
+
+// Escrow & Dompet Mitra
+r.get('/me/wallet', ...owner, validate({ query: walletQuery }), wc.getMyWallet);
+r.put('/me/bank-account', ...owner, validate({ body: bankAccountSchema }), wc.updateMyBankAccount);
+r.get('/me/payouts', ...owner, validate({ query: listPayoutsQuery }), wc.listMyPayouts);
+r.post('/me/payouts', ...owner, validate({ body: createPayoutSchema }), wc.requestMyPayout);
+r.get('/me/payouts/:id/proof', ...owner, validate(idParam), wc.myPayoutProof);
 r.put('/reviews/:id/reply', ...owner, validate({ ...idParam, body: replySchema }), c.replyToReview);
 r.delete('/reviews/:id/reply', ...owner, validate(idParam), c.removeReviewReply);
 

@@ -6,30 +6,50 @@ import { adminApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { AdminUser, AuditLog, Role } from '@/services/api/types';
 import { useAuth } from '@/services/auth/AuthProvider';
-import { Alert, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, StatCard, Table, Td, TextArea, jumpTo, toast, SkeletonCards, SkeletonList, SkeletonTable } from '@/components/ui';
+import { Alert, Badge, Button, Card, EmptyState, Input, Modal, PageHeader, Select, Table, Td, TextArea, jumpTo, toast, SkeletonCards, SkeletonList, SkeletonTable } from '@/components/ui';
 import { ORDER_STATUS, PAYMENT_STATUS, WORKSHOP_STATUS, dateTime, jakartaDate, rupiah } from '@/utils/format';
 import { isEmail, isIdPhone, isStrongPassword } from '@/utils/formChecks';
 
 const ROLE: Record<string, string> = { CUSTOMER: 'Pelanggan', GUEST: 'Tamu', WORKSHOP_OWNER: 'Pemilik bengkel', ADMIN: 'Admin', SYSTEM: 'Sistem' };
 
-/** Live platform counters (GET /admin/stats), shown on the admin dashboard. */
+/** Live platform counters (GET /admin/stats), shown on the admin dashboard as a flat ledger strip. */
 export function AdminLiveStats() {
   const { data: s, error } = useQuery({ queryKey: ['admin-stats'], queryFn: adminApi.stats, refetchInterval: 30_000 });
   if (error) return <Alert tone="danger">{errorMessage(error)}</Alert>;
   const users = s ? Object.values(s.users_by_role).reduce((a, b) => a + (b ?? 0), 0) : null;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="admin-live-stats">
-      <StatCard label="SOS berjalan" icon="e911_emergency" tone={s?.live_emergencies ? 'danger' : 'neutral'} value={s?.live_emergencies ?? '-'} hint={s ? `${s.orders_today} pesanan hari ini` : undefined} />
-      <StatCard label="Bukti bayar menunggu" icon="hourglass_top" tone={s?.payments_to_verify ? 'warning' : 'neutral'} value={s?.payments_to_verify ?? '-'} hint="Diverifikasi oleh masing-masing bengkel" />
-      <StatCard label="Pendapatan 30 hari" icon="payments" tone="success" value={s ? rupiah(s.verified_revenue_30d) : '-'} hint={s ? `${rupiah(s.refunded_30d)} dikembalikan` : undefined} />
-      <StatCard label="Pengguna aktif" icon="group" value={users ?? '-'} hint={s ? `${s.users_by_role.CUSTOMER ?? 0} pelanggan · ${s.users_by_role.WORKSHOP_OWNER ?? 0} mitra` : undefined} />
+    <div className="grid grid-cols-2 border-y border-line lg:grid-cols-4 lg:divide-x lg:divide-line" data-testid="admin-live-stats">
+      <div className="py-4 pr-4">
+        <p className="text-xs text-ink-2">Pendapatan 30 hari</p>
+        <p className="mt-1 text-2xl font-bold text-primary tabular-nums">{s ? rupiah(s.verified_revenue_30d) : '-'}</p>
+        <p className="mt-0.5 text-xs text-ink-3">{s ? `${rupiah(s.refunded_30d)} dikembalikan` : 'Memuat…'}</p>
+      </div>
+      <div className="py-4 pl-4 lg:px-5">
+        <p className="text-xs text-ink-2">SOS berjalan</p>
+        <p className={s?.live_emergencies ? 'mt-1 text-2xl font-bold text-emergency-ink tabular-nums' : 'mt-1 text-2xl font-bold text-ink tabular-nums'}>
+          {s?.live_emergencies ?? '-'}
+        </p>
+        <p className="mt-0.5 text-xs text-ink-3">{s ? `${s.orders_today} pesanan hari ini` : 'Memuat…'}</p>
+      </div>
+      <div className="border-t border-line py-4 pr-4 lg:border-t-0 lg:px-5">
+        <p className="text-xs text-ink-2">Bukti bayar menunggu</p>
+        <p className={s?.payments_to_verify ? 'mt-1 text-2xl font-bold text-emergency-ink tabular-nums' : 'mt-1 text-2xl font-bold text-ink tabular-nums'}>
+          {s?.payments_to_verify ?? '-'}
+        </p>
+        <p className="mt-0.5 text-xs text-ink-3">Diverifikasi tiap bengkel</p>
+      </div>
+      <div className="border-t border-line py-4 pl-4 lg:border-t-0 lg:pl-5">
+        <p className="text-xs text-ink-2">Pengguna aktif</p>
+        <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{users ?? '-'}</p>
+        <p className="mt-0.5 text-xs text-ink-3">{s ? `${s.users_by_role.CUSTOMER ?? 0} pelanggan · ${s.users_by_role.WORKSHOP_OWNER ?? 0} mitra` : 'Memuat…'}</p>
+      </div>
     </div>
   );
 }
 
-function Group({ title, icon, count, children }: { title: string; icon: string; count: number; children: ReactNode }) {
+function Group({ title, count, children }: { title: string; icon?: string; count: number; children: ReactNode }) {
   return (
-    <Card title={`${title} (${count})`} icon={icon}>
+    <Card title={`${title} (${count})`}>
       {count ? children : <p className="text-sm text-ink-3">Tidak ada yang cocok.</p>}
     </Card>
   );
@@ -53,7 +73,7 @@ export function AdminSearchPage() {
         <div className="min-w-64 flex-1">
           <Input label="Kata kunci" icon="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="mis. BK-20261020, INV-, Jaya Motor" data-testid="admin-search-page-input" />
         </div>
-        <Button type="submit" icon="search" disabled={text.trim().length < 2}>
+        <Button type="submit" disabled={text.trim().length < 2}>
           Cari
         </Button>
       </form>
@@ -230,7 +250,7 @@ export function AdminHealthPage() {
         title="Kesehatan Sistem"
         subtitle="Kondisi database, PostGIS, Redis, dan penjadwal. Diperbarui setiap 30 detik."
         actions={
-          <Button variant="secondary" icon="refresh" loading={isFetching} onClick={() => void refetch()}>
+          <Button variant="secondary" loading={isFetching} onClick={() => void refetch()}>
             Periksa sekarang
           </Button>
         }
@@ -246,7 +266,7 @@ export function AdminHealthPage() {
               {h.status === 'ok' ? 'Semua layanan berjalan normal.' : 'Ada layanan yang bermasalah. Periksa baris berwarna merah.'} Diperiksa {dateTime(new Date(dataUpdatedAt).toISOString())}.
             </Alert>
             <div className="grid gap-6 xl:grid-cols-2">
-              <Card title="Layanan" icon="monitor_heart">
+              <Card title="Layanan">
                 <ul className="divide-y divide-line" data-testid="health-list">
                   <HealthRow label="Database" ok={h.database.ok}>
                     {h.database.ok ? `${h.database.latency_ms} ms` : h.database.error}
@@ -268,7 +288,7 @@ export function AdminHealthPage() {
                   )}
                 </ul>
               </Card>
-              <Card title="Versi" icon="info">
+              <Card title="Versi">
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
                   <dt className="text-ink-3">API</dt>
                   <dd className="tabular-nums text-ink">{h.version}</dd>
@@ -349,7 +369,7 @@ export function AdminUsersPage() {
         title="Pengguna"
         subtitle="Nonaktifkan akun yang disalahgunakan dan tambah admin. Akun nonaktif langsung tidak bisa masuk; sesi yang terbuka berakhir paling lama 15 menit."
         actions={
-          <Button icon="person_add" onClick={() => setAdding(true)} data-testid="admin-add">
+          <Button onClick={() => setAdding(true)} data-testid="admin-add">
             Tambah admin
           </Button>
         }
@@ -376,7 +396,7 @@ export function AdminUsersPage() {
           <option value="active">Aktif</option>
           <option value="inactive">Nonaktif</option>
         </Select>
-        <Button type="submit" variant="secondary" icon="search">
+        <Button type="submit" variant="secondary">
           Cari
         </Button>
       </form>
@@ -501,7 +521,7 @@ function AddAdminModal({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" className="bg-surface-low" onClick={onClose}>
             Batal
           </Button>
-          <Button icon="save" loading={save.isPending} onClick={() => submit()} data-testid="admin-save">
+          <Button loading={save.isPending} onClick={() => submit()} data-testid="admin-save">
             Tambah admin
           </Button>
         </>

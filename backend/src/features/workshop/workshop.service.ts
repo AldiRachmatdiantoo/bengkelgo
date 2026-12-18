@@ -12,7 +12,15 @@ import { logger } from '../../config/logger';
 
 /** Public projection: hides internal/owner-only fields. */
 export function publicWorkshop(w: WorkshopRow & { distance_meters?: number | null }) {
-  const { owner_id: _o, qris_image_path, status_reason: _r, ...rest } = w;
+  const {
+    owner_id: _o,
+    qris_image_path,
+    status_reason: _r,
+    bank_name: _bn,
+    bank_account_number: _ban,
+    bank_account_holder: _bah,
+    ...rest
+  } = w;
   return { ...rest, has_qris: Boolean(qris_image_path) };
 }
 

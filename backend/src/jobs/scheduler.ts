@@ -4,6 +4,7 @@ import { logger } from '../config/logger';
 import { emergencyService } from '../features/emergency/emergency.service';
 import { deliverDue } from '../common/mail/outbox';
 import { sendBookingReminders, sendSoonReminders } from './bookingReminder.job';
+import { releaseDueEscrows } from './escrowAutoRelease.job';
 
 const tasks: ScheduledTask[] = [];
 
@@ -69,6 +70,18 @@ export function startScheduler() {
         const n = await emergencyService.rerouteExpired();
         if (n > 0) logger.info({ count: n }, 'Expired emergency requests re-routed');
       }),
+    ),
+  );
+
+  // Escrow auto-release: release funds for COMPLETED orders past 24 hours without complaint (checked every 15m)
+  tasks.push(
+    cron.schedule(
+      '*/15 * * * *',
+      guarded('escrow-auto-release', async () => {
+        const r = await releaseDueEscrows(24);
+        if (r.released || r.failed) logger.info(r, 'Escrow auto-release processed');
+      }),
+      { timezone: env.CRON_TIMEZONE },
     ),
   );
 

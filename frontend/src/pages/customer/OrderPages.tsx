@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { orderApi } from '@/services/api/endpoints';
+import { orderApi, paymentApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { Order, OrderStatus } from '@/services/api/types';
 import { useAuth } from '@/services/auth/AuthProvider';
@@ -9,6 +9,8 @@ import {
   BookingHero,
   BookingPass,
   CancelOrderModal,
+  CustomerConfirmCompleteCard,
+  DokuCheckoutCard,
   RescheduleModal,
   StatusHistoryCard,
   canReschedule,
@@ -115,21 +117,33 @@ function useOrder(id: string) {
   });
 }
 
-/** Pay the workshop's QRIS and send the proof (Figma "Pembayaran"). */
+/** Pay the workshop's QRIS (manual mode) or via DOKU Checkout (gateway mode). */
 export function PaymentPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: order, isLoading, error } = useOrder(id);
+  const { data: payment } = useQuery({
+    queryKey: ['payment', id],
+    queryFn: () => paymentApi.get(id),
+    enabled: Boolean(id && order && user?.id === order.customer_id),
+    refetchInterval: 5000,
+  });
 
   if (isLoading) return <SkeletonPage />;
   if (error || !order) return <Alert tone="danger">{errorMessage(error)}</Alert>;
   if (user?.id !== order.customer_id || !canUploadProof(order)) return <Navigate to={`/orders/${order.id}`} replace />;
   const b = order.booking;
+  const isDokuMode = payment?.provider === 'DOKU' || payment?.gateway_enabled === true || order.payment.provider === 'DOKU';
 
   return (
     <div className="mx-auto w-full max-w-xl">
-      <ScreenHeader back={`/orders/${order.id}`} backLabel="Lihat tiket booking" title="Pembayaran" subtitle="Bayar ke QRIS bengkel, lalu kirim buktinya." />
+      <ScreenHeader
+        back={`/orders/${order.id}`}
+        backLabel="Lihat tiket booking"
+        title="Pembayaran"
+        subtitle={isDokuMode ? 'Bayar otomatis via QRIS, Virtual Account, atau E-Wallet.' : 'Bayar ke QRIS bengkel, lalu kirim buktinya.'}
+      />
 
       <NoteBox tone="warning" title="Menunggu pembayaran">
         {b ? (
@@ -142,7 +156,7 @@ export function PaymentPage() {
       </NoteBox>
 
       <div className="mt-4">
-        <QrisPayCard order={order} />
+        {isDokuMode ? <DokuCheckoutCard order={order} payment={payment} /> : <QrisPayCard order={order} />}
       </div>
 
       <ScreenSection title="Ringkasan booking" className="mt-6">
@@ -165,9 +179,11 @@ export function PaymentPage() {
         />
       </ScreenSection>
 
-      <ScreenSection title="Bukti pembayaran">
-        <ProofUploadCard order={order} onUploaded={() => navigate(`/orders/${order.id}`)} />
-      </ScreenSection>
+      {!isDokuMode && (
+        <ScreenSection title="Bukti pembayaran">
+          <ProofUploadCard order={order} onUploaded={() => navigate(`/orders/${order.id}`)} />
+        </ScreenSection>
+      )}
 
       <Link to={`/orders/${order.id}`} className="mt-5 flex min-h-11 items-center justify-center text-sm font-bold text-primary hover:underline">
         Bayar nanti, lihat tiket booking
@@ -224,6 +240,7 @@ export function OrderDetailPage() {
             <EmergencyMapCard order={order} />
             <EmergencyTimeline order={order} />
             {isCustomer && <CustomerPaymentPanel order={order} />}
+            {isCustomer && <CustomerConfirmCompleteCard order={order} />}
             {isCustomer && <ReviewForm order={order} />}
           </div>
           <div className="flex flex-col gap-6">
@@ -254,6 +271,7 @@ export function OrderDetailPage() {
         <StatusHistoryCard order={order} />
         <MechanicCard order={order} />
         {isCustomer && order.payment.status !== 'VERIFIED' && !pay && <CustomerPaymentPanel order={order} />}
+        {isCustomer && <CustomerConfirmCompleteCard order={order} />}
         {isCustomer && <ReviewForm order={order} />}
         <OrderReceipt order={order} />
         <WorkshopContactCard order={order} />

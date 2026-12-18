@@ -9,6 +9,7 @@ import { workshopRepository } from '../workshop/workshop.repository';
 import { orderRepository, type OrderStatus } from './order.repository';
 import type { ListOrdersQuery, UpdateStatusInput } from './order.schema';
 import { emailOrderAfterCommit } from './order.email';
+import { walletService } from '../wallet/wallet.service';
 
 const DETAIL_SQL = `
   SELECT o.id, o.order_number, o.type, o.status, o.customer_id, o.workshop_id, o.vehicle_type, o.vehicle_plate, o.notes,
@@ -36,8 +37,12 @@ const DETAIL_SQL = `
          json_build_object('status', t.status, 'amount', t.amount, 'uploaded_at', t.uploaded_at,
            'verified_at', t.verified_at, 'rejection_reason', t.rejection_reason,
            'refunded_at', t.refunded_at, 'refund_note', t.refund_note,
-           'invoice_number', t.invoice_number, 'payer_reference', t.payer_reference, 'payer_name', t.payer_name) AS payment,
-         EXISTS (SELECT 1 FROM reviews r WHERE r.order_id = o.id) AS reviewed
+           'invoice_number', t.invoice_number, 'payer_reference', t.payer_reference, 'payer_name', t.payer_name,
+           'provider', t.provider, 'provider_ref', t.provider_ref, 'payment_url', t.payment_url,
+           'payment_channel', t.payment_channel, 'expired_at', t.expired_at) AS payment,
+         EXISTS (SELECT 1 FROM reviews r WHERE r.order_id = o.id) AS reviewed,
+         EXISTS (SELECT 1 FROM workshop_wallet_transactions wt WHERE wt.order_id = o.id AND wt.type = 'ESCROW_RELEASE') AS escrow_released,
+         (SELECT wt.created_at FROM workshop_wallet_transactions wt WHERE wt.order_id = o.id AND wt.type = 'ESCROW_RELEASE' LIMIT 1) AS escrow_released_at
   FROM orders o
   JOIN users c ON c.id = o.customer_id
   LEFT JOIN workshops w ON w.id = o.workshop_id
@@ -69,7 +74,7 @@ async function lockPaymentStatus(tx: TxClient, orderId: string) {
  * workshop returns the money itself and confirms it here (payment -> REFUNDED). A proof that is still
  * waiting for verification has to be verified or rejected first, so no transfer is left unaccounted for.
  */
-async function settlePaymentOnOwnerCancel(tx: TxClient, orderId: string, ownerId: string, input: UpdateStatusInput) {
+async function settlePaymentOnOwnerCancel(tx: TxClient, orderId: string, workshopId: string | null, ownerId: string, input: UpdateStatusInput) {
   const payment = await lockPaymentStatus(tx, orderId);
   if (payment === 'PENDING_VERIFICATION') {
     throw AppError.conflict('Verify or reject the payment proof before cancelling this order', 'PAYMENT_PENDING_VERIFICATION');
@@ -83,6 +88,12 @@ async function settlePaymentOnOwnerCancel(tx: TxClient, orderId: string, ownerId
      WHERE order_id = $1 RETURNING amount`,
     [orderId, ownerId, input.refund_note ?? null],
   );
+  await walletService.recordOrderRefund(tx, {
+    workshopId,
+    orderId,
+    amount: Number(rows[0].amount),
+    note: input.refund_note ?? 'Pengembalian dana pesanan dibatalkan bengkel',
+  });
   await audit(tx, { id: ownerId, role: 'WORKSHOP_OWNER' }, {
     action: 'PAYMENT_REFUNDED',
     entity: 'order',
@@ -158,7 +169,7 @@ export const orderService = {
         throw AppError.conflict(`Cannot change order from ${order.status} to ${input.status}`, 'INVALID_TRANSITION');
       }
       if (input.status === 'CANCELLED') {
-        await settlePaymentOnOwnerCancel(tx, order.id, ownerId, input);
+        await settlePaymentOnOwnerCancel(tx, order.id, order.workshop_id, ownerId, input);
         if (order.type === 'BOOKING') await bookingService.releaseBooking(tx, order);
         else await orderRepository.setStatus(tx, order.id, 'CANCELLED', { mechanicId: null });
         await orderRepository.recordCancellation(tx, order.id, 'WORKSHOP', input.cancel_reason);

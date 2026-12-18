@@ -24,6 +24,9 @@ export interface WorkshopRow {
   closed_weekdays: number[];
   break_start: string | null;
   break_end: string | null;
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_account_holder: string | null;
 }
 
 export const WORKSHOP_COLS = `w.id, w.owner_id, w.name, w.description, w.address, w.phone,
@@ -32,7 +35,8 @@ export const WORKSHOP_COLS = `w.id, w.owner_id, w.name, w.description, w.address
   to_char(w.open_time, 'HH24:MI') AS open_time, to_char(w.close_time, 'HH24:MI') AS close_time,
   w.max_slot_per_hour, w.qris_image_path, w.avg_rating, w.total_reviews, w.created_at,
   w.closed_weekdays::int[] AS closed_weekdays,
-  to_char(w.break_start, 'HH24:MI') AS break_start, to_char(w.break_end, 'HH24:MI') AS break_end`;
+  to_char(w.break_start, 'HH24:MI') AS break_start, to_char(w.break_end, 'HH24:MI') AS break_end,
+  w.bank_name, w.bank_account_number, w.bank_account_holder`;
 
 export interface WorkshopCreate {
   ownerId: string;

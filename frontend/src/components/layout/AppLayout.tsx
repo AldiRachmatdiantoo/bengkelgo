@@ -764,6 +764,7 @@ function OwnerShell({ user }: { user: User }) {
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Ringkasan', icon: 'grid_view', end: true },
   { to: '/admin/workshops', label: 'Persetujuan mitra', icon: 'verified' },
+  { to: '/admin/payouts', label: 'Pencairan mitra', icon: 'payments' },
   { to: '/admin/reports', label: 'Laporan transaksi', icon: 'account_balance_wallet' },
   { to: '/admin/users', label: 'Pengguna', icon: 'manage_accounts' },
   { to: '/admin/search', label: 'Cari', icon: 'search' },
@@ -786,6 +787,8 @@ function AdminShell({ user }: { user: User }) {
   }, []);
   const pending = useQuery({ queryKey: ['admin-workshops', 'PENDING'], queryFn: () => adminApi.workshops({ status: 'PENDING', limit: 100 }), refetchInterval: 60_000 });
   const pendingCount = pending.data?.length ?? 0;
+  const pendingPayouts = useQuery({ queryKey: ['admin-payouts', 'PENDING'], queryFn: () => adminApi.payouts({ status: 'PENDING', limit: 1 }), refetchInterval: 60_000 });
+  const pendingPayoutCount = pendingPayouts.data?.summary.pending_count ?? 0;
 
   const nav = (
     <nav className="flex flex-col gap-1">
@@ -801,8 +804,9 @@ function AdminShell({ user }: { user: User }) {
             )
           }
         >
-          <Icon name={l.icon} /> <span className="flex-1">{l.label}</span>
+          <span className="flex-1">{l.label}</span>
           {l.to === '/admin/workshops' && pendingCount > 0 && <span className="rounded-full bg-warning px-1.5 py-0.5 text-[0.625rem] font-bold text-canvas">{pendingCount}</span>}
+          {l.to === '/admin/payouts' && pendingPayoutCount > 0 && <span className="rounded-full bg-emergency px-1.5 py-0.5 text-[0.625rem] font-bold text-on-emergency">{pendingPayoutCount}</span>}
           {l.to === '/admin/notifications' && <UnreadBadge />}
         </NavLink>
       ))}
@@ -815,14 +819,12 @@ function AdminShell({ user }: { user: User }) {
         <Link to="/admin">
           <Brand sub="Portal Admin" />
         </Link>
-        <span className="inline-flex items-center gap-1.5 self-start rounded-md bg-sky px-2 py-1 font-label text-[0.625rem] font-bold tracking-[0.06em] text-primary uppercase">
-          <Icon name="admin_panel_settings" className="text-[0.875rem]" /> Admin Platform
+        <span className="inline-block self-start rounded-md bg-sky px-2 py-1 font-label text-[0.625rem] font-bold tracking-[0.06em] text-primary uppercase">
+          Admin Platform
         </span>
         {nav}
         <div className="mt-auto rounded-lg bg-surface-low p-3 font-label text-xs text-ink-2">
-          <p className="flex items-center gap-1.5 font-semibold text-ink">
-            <Icon name="shield" className="text-[1rem] text-primary" /> Akses admin
-          </p>
+          <p className="font-semibold text-ink">Akses admin</p>
           <p className="mt-1">Semua persetujuan tercatat otomatis.</p>
         </div>
       </aside>

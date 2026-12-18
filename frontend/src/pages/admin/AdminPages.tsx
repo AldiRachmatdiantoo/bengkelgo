@@ -6,8 +6,8 @@ import { errorMessage } from '@/services/api/client';
 import type { AdminWorkshop, TransactionReport, WorkshopStatus } from '@/services/api/types';
 import { PointsMap } from '@/components/map/Maps';
 import { AdminLiveStats } from './AdminToolsPages';
-import { regionOf, vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
-import { Alert, Badge, Button, EmptyState, Icon, InfoRow, Input, Modal, PageHeader, ProgressBar, Segmented, StatCard, Table, Td, cx, toast, SkeletonBars, SkeletonList, SkeletonStats, SkeletonTable } from '@/components/ui';
+import { regionOf, vehicleLabel } from '@/components/workshop/WorkshopComponents';
+import { Alert, Badge, Button, EmptyState, InfoRow, Input, Modal, PageHeader, ProgressBar, Segmented, Table, Td, cx, toast, SkeletonBars, SkeletonList, SkeletonStats, SkeletonTable } from '@/components/ui';
 import { ORDER_STATUS, WORKSHOP_STATUS, dateTime, jakartaDate, rupiah } from '@/utils/format';
 
 type Action = 'APPROVE' | 'REJECT' | 'SUSPEND';
@@ -177,91 +177,83 @@ export function AdminDashboardPage() {
   const queue = pending.data ?? [];
 
   return (
-    <div className="flex flex-col gap-6">
-      <AdminLiveStats />
-      <section className="flex flex-col gap-5 rounded-xl border border-line bg-card p-6 shadow-sm lg:flex-row lg:items-end">
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-label text-xs font-semibold text-ink-2">
-            <span className="rounded-full bg-sky px-2.5 py-1 font-bold text-primary">Pusat kendali admin</span>
-          </p>
-          <h1 className="mt-2 text-[1.3125rem] leading-tight font-bold tracking-[-0.02em] text-ink sm:text-headline-lg">Ringkasan platform</h1>
-          <p className="mt-1 max-w-2xl text-subtitle text-ink-2">Pendaftaran bengkel yang perlu diperiksa, transaksi QRIS, dan panggilan darurat dalam periode ini.</p>
+    <div className="flex flex-col gap-7">
+      {/* Clean borderless header */}
+      <section className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-xs font-semibold text-primary">Pusat kendali admin</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">Ringkasan platform</h1>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">Pendaftaran bengkel yang perlu diperiksa, transaksi QRIS, dan panggilan darurat.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="relative inline-flex h-11 items-center gap-2 rounded-full border border-line bg-card pr-9 pl-4 font-label text-sm font-semibold text-ink">
-            <Icon name="calendar_month" className="text-primary" />
-            <select value={period} onChange={(e) => setPeriod(e.target.value as Period)} className="appearance-none bg-transparent focus:outline-none" aria-label="Periode">
-              {PERIODS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-            <Icon name="arrow_drop_down" className="pointer-events-none absolute right-3" />
-          </label>
-          <Button variant="ghost" icon="download" className="border border-line bg-card" disabled={!report.data} onClick={() => report.data && exportReport(report.data)}>
+          <select
+            value={period}
+            onChange={(e) => setPeriod(e.target.value as Period)}
+            aria-label="Periode"
+            className="h-10 rounded-lg border border-line bg-card px-3 text-sm font-semibold text-ink focus:border-primary focus:outline-none"
+          >
+            {PERIODS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <Button variant="ghost" className="border border-line bg-card" disabled={!report.data} onClick={() => report.data && exportReport(report.data)}>
             Export CSV
           </Button>
-          <Button variant="ghost" icon="picture_as_pdf" className="border border-line bg-card" disabled={!report.data} onClick={() => report.data && exportReportPdf(report.data)}>
+          <Button variant="ghost" className="border border-line bg-card" disabled={!report.data} onClick={() => report.data && exportReportPdf(report.data)}>
             Export PDF
           </Button>
-          <Link to="/admin/reports" className="inline-flex h-12 items-center gap-2 rounded-lg bg-primary px-5 font-label text-sm font-semibold text-on-primary hover:bg-primary-dark">
-            <Icon name="account_balance_wallet" /> Audit Transaksi
+          <Link to="/admin/reports" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-bold text-on-primary transition hover:bg-primary-dark">
+            Audit Transaksi
           </Link>
         </div>
       </section>
 
+      <AdminLiveStats />
+
       {report.error && <Alert tone="danger">{errorMessage(report.error)}</Alert>}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Volume transaksi terverifikasi"
-          icon="payments"
-          tone="success"
-          value={s ? rupiah(s.verified_revenue) : '-'}
-          aside={growth != null && <span className={growth >= 0 ? 'text-success' : 'text-emergency-ink'}>{`${growth >= 0 ? '+' : ''}${growth.toFixed(1)}%`}</span>}
-          hint={s ? `${s.verified_payments} pembayaran QRIS lunas · vs periode sebelumnya` : undefined}
-        />
-        <StatCard
-          label="Mitra bengkel aktif"
-          icon="storefront"
-          tone="info"
-          value={`${approvedList.length}${approvedList.length === 100 ? '+' : ''}`}
-          aside={`${live} buka`}
-          hint={
-            queue.length ? (
-              <span className="font-semibold text-emergency-ink">{queue.length} bengkel baru butuh persetujuan</span>
-            ) : (
-              'Tidak ada antrean persetujuan'
-            )
-          }
-        />
-        <StatCard label="Pesanan darurat SOS" icon="e911_emergency" tone="danger" value={emergencyOrders} hint={s ? `${s.completed_orders} pesanan selesai di periode ini` : undefined} />
-        <StatCard
-          label="Menunggu verifikasi"
-          icon="hourglass_top"
-          tone="warning"
-          value={s ? rupiah(s.pending_verification_amount) : '-'}
-          hint={s ? `${s.rejected_payments} bukti ditolak · ${s.refunded_payments ?? 0} dana dikembalikan · ${s.total_orders} total pesanan` : undefined}
-        />
+
+      {/* Period summary strip (flat, no icon cards) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-xl border border-line bg-card p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs text-ink-2">Transaksi periode ini</p>
+            {growth != null && <span className={cx('text-xs font-bold tabular-nums', growth >= 0 ? 'text-primary' : 'text-emergency-ink')}>{`${growth >= 0 ? '+' : ''}${growth.toFixed(1)}%`}</span>}
+          </div>
+          <p className="mt-1.5 text-xl font-bold text-ink tabular-nums">{s ? rupiah(s.verified_revenue) : '-'}</p>
+          <p className="mt-1 text-xs text-ink-3">{s ? `${s.verified_payments} lunas` : '-'}</p>
+        </div>
+        <div className="rounded-xl border border-line bg-card p-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-xs text-ink-2">Mitra bengkel aktif</p>
+            <span className="text-xs font-semibold text-primary">{live} buka</span>
+          </div>
+          <p className="mt-1.5 text-xl font-bold text-ink tabular-nums">{`${approvedList.length}${approvedList.length === 100 ? '+' : ''}`}</p>
+          <p className="mt-1 text-xs text-ink-3">
+            {queue.length ? <span className="font-semibold text-emergency-ink">{queue.length} butuh persetujuan</span> : 'Tidak ada antrean'}
+          </p>
+        </div>
+        <div className="rounded-xl border border-line bg-card p-4">
+          <p className="text-xs text-ink-2">Pesanan darurat SOS</p>
+          <p className="mt-1.5 text-xl font-bold text-ink tabular-nums">{emergencyOrders}</p>
+          <p className="mt-1 text-xs text-ink-3">{s ? `${s.completed_orders} total selesai` : '-'}</p>
+        </div>
+        <div className="rounded-xl border border-line bg-card p-4">
+          <p className="text-xs text-ink-2">Menunggu verifikasi</p>
+          <p className="mt-1.5 text-xl font-bold text-ink tabular-nums">{s ? rupiah(s.pending_verification_amount) : '-'}</p>
+          <p className="mt-1 text-xs text-ink-3">{s ? `${s.rejected_payments} ditolak · ${s.total_orders} pesanan` : '-'}</p>
+        </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
-        <section className="min-w-0 rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 items-start gap-3">
-              <span className="shrink-0 text-primary">
-                <Icon name="how_to_reg" />
-              </span>
-              <div className="min-w-0">
-                <h2 className="text-headline-sm text-ink">Bengkel menunggu persetujuan</h2>
-                <p className="text-xs text-ink-3">Bengkel baru yang menunggu diperiksa dan disetujui.</p>
-              </div>
+      <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr] xl:items-start">
+        <section className="min-w-0 rounded-xl border border-line bg-card p-5">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-ink">Bengkel menunggu persetujuan</h2>
+              <p className="mt-0.5 text-xs text-ink-3">Bengkel baru yang menunggu diperiksa dan disetujui.</p>
             </div>
-            {queue.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 font-label text-xs font-bold text-warning-ink">
-                <span className="h-1.5 w-1.5 rounded-full bg-warning" /> {queue.length} menunggu verifikasi manual
-              </span>
-            )}
+            {queue.length > 0 && <span className="text-xs font-bold text-emergency-ink">{queue.length} menunggu</span>}
           </div>
           {pending.isLoading ? (
             <SkeletonList rows={2} />
@@ -280,7 +272,7 @@ export function AdminDashboardPage() {
                   <ul className="flex flex-col gap-2">
                     {queue.slice(1, 6).map((w) => (
                       <li key={w.id} className="flex items-center gap-3 rounded-lg bg-surface-low p-3">
-                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-card font-label text-sm font-bold text-ink">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-card font-label text-xs font-bold text-ink">
                           {w.name
                             .split(' ')
                             .map((p) => p[0])
@@ -291,10 +283,10 @@ export function AdminDashboardPage() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-ink">{w.name}</p>
                           <p className="truncate font-label text-xs text-ink-2">
-                            {regionOf(w.address)} • daftar {dateTime(w.created_at)}
+                            {regionOf(w.address)} · daftar {dateTime(w.created_at)}
                           </p>
                         </div>
-                        <Link to="/admin/workshops" className="rounded-lg bg-card px-3 py-1.5 font-label text-xs font-bold text-primary shadow-sm hover:bg-sky">
+                        <Link to="/admin/workshops" className="rounded-lg bg-card px-3 py-1.5 font-label text-xs font-bold text-primary hover:bg-sky">
                           Periksa
                         </Link>
                       </li>
@@ -304,34 +296,30 @@ export function AdminDashboardPage() {
               )}
             </>
           ) : (
-            <EmptyState icon="task_alt">Semua pendaftaran bengkel sudah diproses.</EmptyState>
+            <p className="py-6 text-center text-sm text-ink-3">Semua pendaftaran bengkel sudah diproses.</p>
           )}
         </section>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <section className="rounded-xl border border-line bg-card p-5 shadow-sm">
-            <h2 className="mb-4 flex items-center gap-2 text-headline-sm text-ink">
-              <Icon name="donut_small" className="text-primary" /> Status Pesanan
-            </h2>
+          <section className="rounded-xl border border-line bg-card p-5">
+            <h2 className="mb-4 text-base font-bold text-ink">Status pesanan</h2>
             {report.data ? <StatusBars r={report.data} /> : <SkeletonBars />}
           </section>
-          <section className="rounded-xl border border-line bg-card p-5 shadow-sm">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-headline-sm text-ink">
-                <Icon name="leaderboard" className="text-primary" /> Bengkel Teratas
-              </h2>
-              <Link to="/admin/reports" className="font-label text-xs font-bold text-primary hover:underline">
-                Audit lengkap →
+          <section className="rounded-xl border border-line bg-card p-5">
+            <div className="mb-4 flex items-baseline justify-between gap-2">
+              <h2 className="text-base font-bold text-ink">Bengkel teratas</h2>
+              <Link to="/admin/reports" className="text-xs font-semibold text-primary hover:underline">
+                Audit lengkap
               </Link>
             </div>
             {report.data?.top_workshops.length ? (
-              <ol className="flex flex-col gap-2">
+              <ol className="flex flex-col gap-2.5">
                 {report.data.top_workshops.slice(0, 5).map((w, i) => (
                   <li key={w.id} className="flex items-center gap-3 text-sm">
-                    <span className="w-5 font-label font-bold text-ink-3">{i + 1}</span>
+                    <span className="w-5 font-mono text-xs font-bold text-ink-3">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-semibold text-ink">{w.name}</span>
-                    <span className="font-label text-xs text-ink-2">{w.orders} pesanan</span>
-                    <span className="font-bold text-ink">{rupiah(w.verified_revenue)}</span>
+                    <span className="text-xs text-ink-3">{w.orders} pesanan</span>
+                    <span className="font-mono text-sm font-bold text-ink tabular-nums">{rupiah(w.verified_revenue)}</span>
                   </li>
                 ))}
               </ol>
@@ -448,41 +436,34 @@ function WorkshopApprovalCard({
   return (
     <section className={cx('overflow-hidden rounded-xl border bg-card shadow-sm', w.status === 'PENDING' ? 'border-warning/40' : 'border-line')} data-testid="admin-workshop">
       <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[1fr_auto]">
-        <div className="flex min-w-0 gap-4">
-          <span className="shrink-0 text-primary">
-            <Icon name="storefront" className="text-[1.5rem]" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-headline-sm text-ink">{w.name}</h3>
-              <Badge tone={s.tone}>{s.label}</Badge>
-            </div>
-            <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-2">
-              <Icon name="pin_drop" className="text-primary" /> {w.address}
-            </p>
-            <p className="mt-1 font-label text-xs text-ink-2">
-              Pemilik: <b className="text-ink">{w.owner_name}</b> • daftar {dateTime(w.created_at)}
-            </p>
-            {w.status_reason && (
-              <p className="mt-2 rounded-lg bg-surface-low px-3 py-2 text-sm text-ink-2">
-                <b>Catatan:</b> {w.status_reason}
-              </p>
-            )}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-headline-sm text-ink">{w.name}</h3>
+            <Badge tone={s.tone}>{s.label}</Badge>
           </div>
+          <p className="mt-1 text-sm text-ink-2">{w.address}</p>
+          <p className="mt-1 font-label text-xs text-ink-3">
+            Pemilik: <b className="text-ink">{w.owner_name}</b> · daftar {dateTime(w.created_at)}
+          </p>
+          {w.status_reason && (
+            <p className="mt-2 rounded-lg bg-surface-low px-3 py-2 text-sm text-ink-2">
+              <b>Catatan:</b> {w.status_reason}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-start gap-2 lg:w-56 lg:flex-col lg:items-stretch">
           {w.status !== 'APPROVED' && (
-            <Button variant="success" icon="verified" loading={busy} onClick={onApprove} data-testid="admin-approve">
+            <Button variant="success" loading={busy} onClick={onApprove} data-testid="admin-approve">
               Setujui &amp; Terbitkan Akses
             </Button>
           )}
           {w.status === 'PENDING' && (
-            <Button variant="ghost" icon="close" className="bg-emergency-soft text-emergency-ink hover:bg-emergency-soft/70" disabled={busy} onClick={onReject}>
+            <Button variant="ghost" className="bg-emergency-soft text-emergency-ink hover:bg-emergency-soft/70" disabled={busy} onClick={onReject}>
               Tolak &amp; Minta Perbaikan
             </Button>
           )}
           {w.status === 'APPROVED' && onSuspend && (
-            <Button variant="danger" icon="pause_circle" disabled={busy} onClick={onSuspend}>
+            <Button variant="danger" disabled={busy} onClick={onSuspend}>
               Nonaktifkan
             </Button>
           )}
@@ -490,33 +471,26 @@ function WorkshopApprovalCard({
       </div>
       <div className="grid gap-4 border-t border-line bg-surface-low/60 p-5 sm:p-6 lg:grid-cols-[1fr_1fr_16.25rem]">
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-2">
-          <InfoRow icon="person" label="Kontak pemilik">
+          <InfoRow label="Kontak pemilik">
             {w.owner_name}
             <span className="block text-sm font-normal text-ink-2">{w.owner_email}</span>
             <span className="block text-sm font-normal text-ink-2">{w.owner_phone}</span>
           </InfoRow>
-          <InfoRow icon="schedule" label="Kapasitas servis">
+          <InfoRow label="Kapasitas servis">
             {w.max_slot_per_hour} booking / jam
             <span className="block text-sm font-normal text-ink-2">
               Buka {w.open_time}-{w.close_time}
             </span>
           </InfoRow>
-          <InfoRow icon="directions_car" label="Kendaraan & SOS">
-            <span className="flex flex-wrap gap-2">
-              {w.vehicle_types.map((v) => (
-                <span key={v} className="inline-flex items-center gap-1">
-                  <Icon name={vehicleIcon(v)} className="text-[1.125rem] text-ink-2" /> {vehicleLabel(v)}
-                </span>
-              ))}
-            </span>
+          <InfoRow label="Kendaraan & SOS">
+            <span>{w.vehicle_types.map(vehicleLabel).join(' & ')}</span>
             <span className="block text-sm font-normal text-ink-2">{w.accepts_emergency ? 'Siaga panggilan darurat' : 'Tidak menerima SOS'}</span>
           </InfoRow>
-          <InfoRow icon="satellite_alt" label="Titik lokasi">
+          <InfoRow label="Titik lokasi">
             <span className="tabular-nums text-sm">
               {w.latitude.toFixed(4)}, {w.longitude.toFixed(4)}
             </span>
-            <span className={cx('mt-1 flex items-center gap-1 text-xs font-semibold', nearby.length ? 'text-warning-ink' : 'text-success')}>
-              <Icon name={nearby.length ? 'info' : 'check'} className="text-[1rem]" />
+            <span className={cx('mt-1 block text-xs font-semibold', nearby.length ? 'text-warning-ink' : 'text-success')}>
               {nearby.length ? `${nearby.length} mitra aktif lain dalam radius 5 km` : 'Tidak ada mitra aktif lain dalam radius 5 km'}
             </span>
           </InfoRow>
@@ -535,9 +509,9 @@ function WorkshopApprovalCard({
             href={`https://www.openstreetmap.org/?mlat=${w.latitude}&mlon=${w.longitude}#map=16/${w.latitude}/${w.longitude}`}
             target="_blank"
             rel="noreferrer"
-            className="absolute right-2 bottom-2 z-[500] inline-flex items-center gap-1 rounded-md bg-card/95 px-2 py-1 font-label text-[0.6875rem] font-bold text-ink shadow-sm"
+            className="absolute right-2 bottom-2 z-[500] inline-flex items-center rounded-md bg-card/95 px-2 py-1 font-label text-[0.6875rem] font-bold text-ink shadow-sm"
           >
-            Coverage 5 km <Icon name="open_in_new" className="text-[0.875rem]" />
+            Coverage 5 km →
           </a>
         </div>
       </div>
@@ -567,10 +541,10 @@ export function AdminReportsPage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button icon="download" disabled={!r} onClick={() => r && exportReport(r)}>
+            <Button disabled={!r} onClick={() => r && exportReport(r)}>
               Export CSV
             </Button>
-            <Button variant="secondary" icon="picture_as_pdf" disabled={!r} onClick={() => r && exportReportPdf(r)} data-testid="report-pdf">
+            <Button variant="secondary" disabled={!r} onClick={() => r && exportReportPdf(r)} data-testid="report-pdf">
               Export PDF
             </Button>
           </div>
@@ -601,17 +575,29 @@ export function AdminReportsPage() {
         <Alert tone="danger">{errorMessage(report.error)}</Alert>
       ) : (
         <div className="flex flex-col gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Pendapatan terverifikasi" icon="payments" tone="success" value={rupiah(r.summary.verified_revenue)} hint={`${r.summary.verified_payments} pembayaran lunas${r.summary.refunded_payments ? ` · ${rupiah(r.summary.refunded_amount)} dikembalikan` : ''}`} />
-            <StatCard label="Menunggu verifikasi" icon="hourglass_top" tone="warning" value={rupiah(r.summary.pending_verification_amount)} hint={`${r.summary.rejected_payments} bukti ditolak`} />
-            <StatCard label="Total pesanan" icon="receipt_long" value={r.summary.total_orders} hint={`${r.period.from} s/d ${r.period.to}`} />
-            <StatCard
-              label="Selesai / batal"
-              icon="task_alt"
-              tone="neutral"
-              value={`${r.summary.completed_orders} / ${r.summary.cancelled_orders}`}
-              progress={r.summary.total_orders ? (r.summary.completed_orders / r.summary.total_orders) * 100 : 0}
-            />
+          <div className="grid grid-cols-2 border-y border-line lg:grid-cols-4 lg:divide-x lg:divide-line">
+            <div className="py-4 pr-4">
+              <p className="text-xs text-ink-2">Pendapatan terverifikasi</p>
+              <p className="mt-1 text-2xl font-bold text-primary tabular-nums">{rupiah(r.summary.verified_revenue)}</p>
+              <p className="mt-0.5 text-xs text-ink-3">{`${r.summary.verified_payments} lunas${r.summary.refunded_payments ? ` · ${rupiah(r.summary.refunded_amount)} dikembalikan` : ''}`}</p>
+            </div>
+            <div className="py-4 pl-4 lg:px-5">
+              <p className="text-xs text-ink-2">Menunggu verifikasi</p>
+              <p className="mt-1 text-2xl font-bold text-emergency-ink tabular-nums">{rupiah(r.summary.pending_verification_amount)}</p>
+              <p className="mt-0.5 text-xs text-ink-3">{r.summary.rejected_payments} bukti ditolak</p>
+            </div>
+            <div className="border-t border-line py-4 pr-4 lg:border-t-0 lg:px-5">
+              <p className="text-xs text-ink-2">Total pesanan</p>
+              <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{r.summary.total_orders}</p>
+              <p className="mt-0.5 text-xs text-ink-3">{`${r.period.from} s/d ${r.period.to}`}</p>
+            </div>
+            <div className="border-t border-line py-4 pl-4 lg:border-t-0 lg:pl-5">
+              <p className="text-xs text-ink-2">Selesai / batal</p>
+              <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{`${r.summary.completed_orders} / ${r.summary.cancelled_orders}`}</p>
+              <p className="mt-0.5 text-xs text-ink-3">
+                {r.summary.total_orders ? `${Math.round((r.summary.completed_orders / r.summary.total_orders) * 100)}% selesai` : '-'}
+              </p>
+            </div>
           </div>
 
           <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
@@ -641,38 +627,29 @@ export function AdminReportsPage() {
           </section>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
-              <h2 className="mb-4 flex items-center gap-2 text-headline-sm text-ink">
-                <Icon name="category" className="text-primary" /> Per Tipe Layanan
-              </h2>
-              <div className="flex flex-col gap-3">
+            <section className="rounded-xl border border-line bg-card p-5">
+              <h2 className="mb-4 text-base font-bold text-ink">Per tipe layanan</h2>
+              <div className="divide-y divide-line">
                 {r.by_type.map((t) => (
-                  <div key={t.type} className="flex items-center gap-3 rounded-lg border border-line p-3">
-                    <span className={t.type === 'EMERGENCY' ? 'text-emergency-ink' : 'text-primary'}>
-                      <Icon name={t.type === 'EMERGENCY' ? 'e911_emergency' : 'event_available'} />
-                    </span>
-                    <div className="flex-1">
-                      <p className="font-semibold">{t.type === 'EMERGENCY' ? 'SOS Darurat' : 'Booking Servis'}</p>
-                      <p className="font-label text-xs text-ink-3">{t.orders} pesanan</p>
+                  <div key={t.type} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                    <div>
+                      <p className="font-semibold text-ink">{t.type === 'EMERGENCY' ? 'SOS Darurat' : 'Booking Servis'}</p>
+                      <p className="text-xs text-ink-3">{t.orders} pesanan</p>
                     </div>
-                    <span className="font-bold">{rupiah(t.verified_revenue)}</span>
+                    <span className="font-mono font-bold text-ink tabular-nums">{rupiah(t.verified_revenue)}</span>
                   </div>
                 ))}
                 {r.by_type.length === 0 && <p className="text-sm text-ink-3">Tidak ada data.</p>}
               </div>
             </section>
-            <section className="rounded-xl border border-line bg-card p-5 shadow-sm sm:p-6">
-              <h2 className="mb-4 flex items-center gap-2 text-headline-sm text-ink">
-                <Icon name="donut_small" className="text-primary" /> Per Status
-              </h2>
+            <section className="rounded-xl border border-line bg-card p-5">
+              <h2 className="mb-4 text-base font-bold text-ink">Per status</h2>
               <StatusBars r={r} />
             </section>
           </div>
 
           <section>
-            <h2 className="mb-3 flex items-center gap-2 text-headline-sm text-ink">
-              <Icon name="leaderboard" className="text-primary" /> Bengkel Teratas
-            </h2>
+            <h2 className="mb-3 text-base font-bold text-ink">Bengkel teratas</h2>
             {r.top_workshops.length ? (
               <Table head={['#', 'Mitra bengkel', 'Pesanan', 'Pendapatan terverifikasi']}>
                 {r.top_workshops.map((w, i) => (

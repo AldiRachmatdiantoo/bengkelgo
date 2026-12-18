@@ -44,13 +44,16 @@ const tooLarge = () => AppError.badRequest(`File exceeds ${Math.floor(env.MAX_UP
  * Single image upload with magic-byte verification (FR-PAY-01): JPEG/PNG/WEBP under 2MB are stored as sent;
  * iPhone HEIC photos are converted to a JPEG under 2MB first (`maxSide` px at most; QR codes need more pixels).
  */
-export function imageUpload(field: string, opts: { maxSide?: number } = {}) {
+export function imageUpload(field: string, opts: { maxSide?: number; optional?: boolean } = {}) {
   const handler = multerImage.single(field);
   return (req: Request, res: Response, next: NextFunction) => {
     handler(req, res, async (err?: unknown) => {
       if (err) return next(err);
       const file = req.file;
-      if (!file) return next(AppError.badRequest(`Image file "${field}" is required`, 'FILE_REQUIRED'));
+      if (!file) {
+        if (opts.optional) return next();
+        return next(AppError.badRequest(`Image file "${field}" is required`, 'FILE_REQUIRED'));
+      }
       const real = detectImageMime(file.buffer);
       if (real) {
         if (file.buffer.length > env.MAX_UPLOAD_BYTES) return next(tooLarge());

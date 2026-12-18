@@ -5,7 +5,13 @@ import type {
   PendingEmailChange,
   AdminSearchResult,
   AdminUser,
+  AdminPayoutList,
+  BankAccountInfo,
+  ConfirmOrderCompleteResult,
+  PayoutStatus,
   Place,
+  WorkshopPayout,
+  WorkshopWallet,
   Role,
   User,
   AdminStats,
@@ -236,10 +242,22 @@ export const orderApi = {
       http.patch(`/orders/${id}/reschedule`, b),
     ),
   history: (id: string) => call<StatusHistoryEntry[]>(http.get(`/orders/${id}/history`)),
+  confirmComplete: (id: string) => call<ConfirmOrderCompleteResult>(http.post(`/orders/${id}/confirm-complete`, {})),
+};
+
+export const walletApi = {
+  get: (q: Paging = {}) => call<WorkshopWallet>(http.get('/workshops/me/wallet', { params: q })),
+  updateBankAccount: (b: { bank_name: string; bank_account_number: string; bank_account_holder: string }) =>
+    call<BankAccountInfo>(http.put('/workshops/me/bank-account', b)),
+  payouts: (q: Paging & { status?: PayoutStatus } = {}) => call<WorkshopPayout[]>(http.get('/workshops/me/payouts', { params: q })),
+  requestPayout: (b: { amount: number; note?: string }) =>
+    call<WorkshopPayout & { available_balance: number }>(http.post('/workshops/me/payouts', b)),
+  proofPath: (id: string) => `/workshops/me/payouts/${id}/proof`,
 };
 
 export const paymentApi = {
   get: (orderId: string) => call<PaymentInfo>(http.get(`/payments/${orderId}`)),
+  checkout: (orderId: string) => call<PaymentInfo>(http.post(`/payments/${orderId}/checkout`, {})),
   qrisPath: (orderId: string) => `/payments/${orderId}/qris`,
   proofPath: (orderId: string) => `/payments/${orderId}/proof`,
   upload: (orderId: string, file: File, payer: { payer_reference?: string; payer_name?: string } = {}) => {
@@ -273,6 +291,18 @@ export const adminApi = {
   setUserActive: (id: string, active: boolean, reason?: string) => call<{ id: string; is_active: boolean }>(http.patch(`/admin/users/${id}/active`, { active, reason })),
   createAdmin: (b: { name: string; email: string; phone?: string; password: string }) => call<AdminUser>(http.post('/admin/users/admins', b)),
   verifyUserEmail: (id: string) => call<{ id: string; email_verified: boolean }>(http.patch(`/admin/users/${id}/verify-email`, {})),
+  payouts: (q: Paging & { status?: PayoutStatus } = {}) => call<AdminPayoutList>(http.get('/admin/payouts', { params: q })),
+  approvePayout: (id: string, b: { note?: string; proof?: File } = {}) => {
+    if (b.proof) {
+      const fd = new FormData();
+      if (b.note) fd.append('note', b.note);
+      fd.append('proof', b.proof);
+      return call<WorkshopPayout>(http.post(`/admin/payouts/${id}/approve`, fd));
+    }
+    return call<WorkshopPayout>(http.post(`/admin/payouts/${id}/approve`, b.note ? { note: b.note } : {}));
+  },
+  rejectPayout: (id: string, reason: string) => call<WorkshopPayout>(http.post(`/admin/payouts/${id}/reject`, { reason })),
+  payoutProofPath: (id: string) => `/admin/payouts/${id}/proof`,
 };
 
 export const notificationApi = {

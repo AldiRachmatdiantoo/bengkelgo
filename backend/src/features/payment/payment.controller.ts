@@ -19,6 +19,11 @@ export const paymentController = {
     ok(res, await paymentService.get(currentUser(req), input<unknown, unknown, OrderParams>(req).params.order_id));
   },
 
+  async createCheckout(req: Request, res: Response) {
+    const u = currentUser(req);
+    ok(res, await paymentService.createCheckout(u.id, input<unknown, unknown, OrderParams>(req).params.order_id, u.role));
+  },
+
   async qris(req: Request, res: Response) {
     const file = await paymentService.qrisFile(currentUser(req), input<unknown, unknown, OrderParams>(req).params.order_id);
     res.setHeader('Cache-Control', 'private, max-age=300');
@@ -34,5 +39,19 @@ export const paymentController = {
   async verify(req: Request, res: Response) {
     const { params, body } = input<VerifyInput, unknown, OrderParams>(req);
     ok(res, await paymentService.verify(currentUser(req).id, params.order_id, body));
+  },
+
+  async dokuWebhook(req: Request, res: Response) {
+    const rawBody = (req as Request & { rawBody?: Buffer }).rawBody ?? Buffer.from(JSON.stringify(req.body ?? {}), 'utf8');
+    const requestTarget = req.originalUrl.split('?')[0];
+    ok(
+      res,
+      await paymentService.handleDokuWebhook({
+        headers: req.headers,
+        rawBody,
+        requestTarget,
+        body: req.body,
+      }),
+    );
   },
 };
