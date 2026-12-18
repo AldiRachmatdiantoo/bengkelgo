@@ -258,6 +258,7 @@ export const walletApi = {
 export const paymentApi = {
   get: (orderId: string) => call<PaymentInfo>(http.get(`/payments/${orderId}`)),
   checkout: (orderId: string) => call<PaymentInfo>(http.post(`/payments/${orderId}/checkout`, {})),
+  sync: (orderId: string) => call<PaymentInfo>(http.post(`/payments/${orderId}/sync`, {})),
   qrisPath: (orderId: string) => `/payments/${orderId}/qris`,
   proofPath: (orderId: string) => `/payments/${orderId}/proof`,
   upload: (orderId: string, file: File, payer: { payer_reference?: string; payer_name?: string } = {}) => {

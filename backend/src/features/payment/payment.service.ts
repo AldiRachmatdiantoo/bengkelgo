@@ -1,4 +1,4 @@
-import { db, withTransaction } from '../../common/db/transaction';
+import { db, withTransaction, type TxClient } from '../../common/db/transaction';
 import { audit, setActor, SYSTEM, type ActorRole } from '../../common/db/actor';
 import { notificationService as notif } from '../notification/notification.service';
 import { AppError } from '../../common/errors/AppError';
@@ -9,12 +9,23 @@ import type { UserRole } from '../../common/utils/jwt';
 import { deleteStored, saveImage } from '../../common/utils/storage';
 import { workshopRepository } from '../workshop/workshop.repository';
 import { paymentRepository, type PaymentRow } from './payment.repository';
-import { getDokuProvider, getPaymentProvider } from './providers';
+import { getDokuProvider, getPaymentProvider, type ParsedWebhookEvent } from './providers';
 import { emailOrderAfterCommit } from '../order/order.email';
 import { walletService } from '../wallet/wallet.service';
 
 const PAYABLE_ORDER_STATUSES = ['CONFIRMED', 'ACCEPTED', 'IN_PROGRESS', 'COMPLETED'];
 const CHECKOUT_REUSE_BUFFER_MS = 2 * 60_000;
+const AUTO_SYNC_COOLDOWN_MS = 10_000;
+const lastAutoSyncAt = new Map<string, number>();
+
+function markSynced(orderId: string, now = Date.now()) {
+  if (lastAutoSyncAt.size > 500) {
+    for (const [k, t] of lastAutoSyncAt) {
+      if (now - t >= AUTO_SYNC_COOLDOWN_MS) lastAutoSyncAt.delete(k);
+    }
+  }
+  lastAutoSyncAt.set(orderId, now);
+}
 
 const view = (p: PaymentRow) => ({
   order_id: p.order_id,
@@ -51,9 +62,149 @@ async function loadAuthorized(user: { id: string; role: UserRole }, orderId: str
   throw AppError.notFound('Payment not found');
 }
 
+/**
+ * Idempotently applies a verified DOKU status event (from either incoming webhook or active status check)
+ * inside an open transaction holding FOR UPDATE on the transaction row.
+ */
+async function applyDokuEvent(tx: TxClient, p: PaymentRow, event: ParsedWebhookEvent, source: 'webhook' | 'status_sync') {
+  if (p.status === 'VERIFIED' || p.status === 'REFUNDED') {
+    return {
+      received: true,
+      idempotent: true,
+      order_id: p.order_id,
+      status: p.status,
+      invoice_number: p.invoice_number,
+    };
+  }
+
+  if (event.status === 'PAID') {
+    if (event.amount !== null && Math.round(event.amount) !== Math.round(Number(p.amount))) {
+      logger.warn(
+        { orderId: p.order_id, expectedAmount: Number(p.amount), gatewayAmount: event.amount, source },
+        'DOKU payment amount mismatch',
+      );
+      throw AppError.badRequest('Webhook amount does not match transaction amount', 'AMOUNT_MISMATCH');
+    }
+
+    const invoice = p.invoice_number ?? (await paymentRepository.nextInvoiceNumber(tx));
+    await paymentRepository.applyGatewayWebhook(tx, p.order_id, {
+      provider: event.provider,
+      providerRef: event.providerRef,
+      paymentChannel: event.paymentChannel,
+      webhookPayload: event.rawPayload,
+      markVerified: true,
+      invoiceNumber: invoice,
+    });
+    await walletService.recordEscrowHold(tx, {
+      workshopId: p.workshop_id,
+      orderId: p.order_id,
+      amount: Number(p.amount),
+      note: invoice ? `Pembayaran DOKU (${invoice})` : 'Pembayaran DOKU',
+    });
+    await audit(tx, SYSTEM, {
+      action: 'PAYMENT_VERIFIED',
+      entity: 'order',
+      entityId: p.order_id,
+      details: {
+        provider: event.provider,
+        provider_ref: event.providerRef,
+        payment_channel: event.paymentChannel,
+        amount: p.amount,
+        invoice_number: invoice,
+        source,
+      },
+    });
+    await notif.notifyOrder(tx, p.order_id, 'CUSTOMER', {
+      type: 'PAYMENT_VERIFIED',
+      title: 'Pembayaran lunas',
+      body: `${notif.rupiah(p.amount)} · ${invoice}`,
+    });
+    await notif.notifyOrder(tx, p.order_id, 'OWNER', {
+      type: 'PAYMENT_VERIFIED',
+      title: 'Pembayaran diterima (DOKU)',
+      body: `${notif.rupiah(p.amount)} · ${invoice}`,
+    });
+    await emailOrderAfterCommit(tx, p.order_id, 'payment_verified');
+    return {
+      received: true,
+      idempotent: false,
+      order_id: p.order_id,
+      status: 'VERIFIED' as const,
+      invoice_number: invoice,
+    };
+  }
+
+  await paymentRepository.applyGatewayWebhook(tx, p.order_id, {
+    provider: event.provider,
+    providerRef: event.providerRef,
+    paymentChannel: event.paymentChannel,
+    webhookPayload: event.rawPayload,
+    markVerified: false,
+    invoiceNumber: p.invoice_number,
+  });
+  if (source === 'webhook') {
+    await audit(tx, SYSTEM, {
+      action: 'PAYMENT_WEBHOOK_RECEIVED',
+      entity: 'order',
+      entityId: p.order_id,
+      details: {
+        provider: event.provider,
+        provider_ref: event.providerRef,
+        webhook_status: event.status,
+        payment_channel: event.paymentChannel,
+      },
+    });
+  }
+  return {
+    received: true,
+    idempotent: false,
+    order_id: p.order_id,
+    status: p.status,
+    invoice_number: p.invoice_number,
+  };
+}
+
+async function syncOrderFromDoku(p: PaymentRow): Promise<PaymentRow> {
+  if (p.status === 'VERIFIED' || p.status === 'REFUNDED') return p;
+  if (p.provider !== 'DOKU' || !p.provider_ref || !env.dokuEnabled) return p;
+
+  const event = await getDokuProvider().checkStatus(p.provider_ref);
+  if (!event) return p;
+
+  return withTransaction(async (tx) => {
+    await setActor(tx, SYSTEM);
+    const locked = await paymentRepository.findForUpdate(tx, p.order_id);
+    if (!locked) return p;
+    await applyDokuEvent(tx, locked, event, 'status_sync');
+    return (await paymentRepository.find(tx, p.order_id)) ?? locked;
+  });
+}
+
 export const paymentService = {
   async get(user: { id: string; role: UserRole }, orderId: string) {
-    return view(await loadAuthorized(user, orderId));
+    let p = await loadAuthorized(user, orderId);
+    // Lightweight throttled status sync on GET so delayed/missed webhooks still settle automatically.
+    if (!env.isTest && p.provider === 'DOKU' && p.provider_ref && p.status === 'UNPAID' && env.dokuEnabled) {
+      const now = Date.now();
+      const last = lastAutoSyncAt.get(orderId) ?? 0;
+      if (now - last >= AUTO_SYNC_COOLDOWN_MS) {
+        markSynced(orderId, now);
+        try {
+          p = await syncOrderFromDoku(p);
+        } catch (err) {
+          logger.warn({ err, orderId, providerRef: p.provider_ref }, 'Background DOKU status sync failed');
+        }
+      }
+    }
+    return view(p);
+  },
+
+  /** Explicit status sync against DOKU Check Status API (callable by customer, workshop owner, or admin). */
+  async syncStatus(user: { id: string; role: UserRole }, orderId: string) {
+    const p = await loadAuthorized(user, orderId);
+    markSynced(orderId);
+    const updated = await syncOrderFromDoku(p);
+    return view(updated);
   },
 
   /** PBI-401: static QRIS image of the workshop assigned to the order. */
@@ -168,6 +319,9 @@ export const paymentService = {
           throw AppError.conflict(`Order in status ${p.order_status} cannot be paid yet`, 'ORDER_NOT_PAYABLE');
         }
         if (p.status === 'VERIFIED') throw AppError.conflict('Payment is already verified', 'ALREADY_VERIFIED');
+        if (p.provider === 'DOKU') {
+          throw AppError.conflict('This order uses DOKU Checkout; manual payment proof upload is disabled', 'GATEWAY_PAYMENT_ONLY');
+        }
         if (p.amount <= 0) throw AppError.conflict('Order amount has not been set by the workshop yet', 'AMOUNT_NOT_SET');
         previous = p.proof_path;
         await paymentRepository.saveProof(tx, orderId, { path: key, mime: file.mimetype, payerReference: payer.payerReference ?? null, payerName: payer.payerName ?? null });
@@ -198,6 +352,9 @@ export const paymentService = {
       const p = await paymentRepository.findForUpdate(tx, orderId);
       // Only the owner of the workshop assigned to this order may verify (BOLA).
       if (!p || !workshop || p.workshop_id !== workshop.id) throw AppError.notFound('Payment not found');
+      if (p.provider === 'DOKU') {
+        throw AppError.conflict('DOKU payments are verified automatically by the payment gateway', 'GATEWAY_PAYMENT_ONLY');
+      }
       if (p.status !== 'PENDING_VERIFICATION') throw AppError.conflict(`Payment is ${p.status}, nothing to verify`, 'INVALID_PAYMENT_STATE');
       if (!input.approve && !input.reason) throw AppError.badRequest('reason is required when rejecting', 'REASON_REQUIRED');
       const status = input.approve ? 'VERIFIED' : 'REJECTED';
@@ -263,99 +420,7 @@ export const paymentService = {
         throw AppError.notFound('Transaction not found for webhook reference', 'TRANSACTION_NOT_FOUND');
       }
 
-      // Idempotent guard: already verified or refunded transactions are never re-processed.
-      if (p.status === 'VERIFIED' || p.status === 'REFUNDED') {
-        return {
-          received: true,
-          idempotent: true,
-          order_id: p.order_id,
-          status: p.status,
-          invoice_number: p.invoice_number,
-        };
-      }
-
-      if (event.status === 'PAID') {
-        if (event.amount !== null && Math.round(event.amount) !== Math.round(Number(p.amount))) {
-          logger.warn(
-            { orderId: p.order_id, expectedAmount: Number(p.amount), webhookAmount: event.amount },
-            'DOKU webhook amount mismatch',
-          );
-          throw AppError.badRequest('Webhook amount does not match transaction amount', 'AMOUNT_MISMATCH');
-        }
-
-        const invoice = p.invoice_number ?? (await paymentRepository.nextInvoiceNumber(tx));
-        await paymentRepository.applyGatewayWebhook(tx, p.order_id, {
-          provider: event.provider,
-          providerRef: event.providerRef,
-          paymentChannel: event.paymentChannel,
-          webhookPayload: event.rawPayload,
-          markVerified: true,
-          invoiceNumber: invoice,
-        });
-        await walletService.recordEscrowHold(tx, {
-          workshopId: p.workshop_id,
-          orderId: p.order_id,
-          amount: Number(p.amount),
-          note: invoice ? `Pembayaran DOKU (${invoice})` : 'Pembayaran DOKU',
-        });
-        await audit(tx, SYSTEM, {
-          action: 'PAYMENT_VERIFIED',
-          entity: 'order',
-          entityId: p.order_id,
-          details: {
-            provider: event.provider,
-            provider_ref: event.providerRef,
-            payment_channel: event.paymentChannel,
-            amount: p.amount,
-            invoice_number: invoice,
-          },
-        });
-        await notif.notifyOrder(tx, p.order_id, 'CUSTOMER', {
-          type: 'PAYMENT_VERIFIED',
-          title: 'Pembayaran lunas',
-          body: `${notif.rupiah(p.amount)} · ${invoice}`,
-        });
-        await notif.notifyOrder(tx, p.order_id, 'OWNER', {
-          type: 'PAYMENT_VERIFIED',
-          title: 'Pembayaran diterima (DOKU)',
-          body: `${notif.rupiah(p.amount)} · ${invoice}`,
-        });
-        await emailOrderAfterCommit(tx, p.order_id, 'payment_verified');
-        return {
-          received: true,
-          idempotent: false,
-          order_id: p.order_id,
-          status: 'VERIFIED' as const,
-          invoice_number: invoice,
-        };
-      }
-
-      await paymentRepository.applyGatewayWebhook(tx, p.order_id, {
-        provider: event.provider,
-        providerRef: event.providerRef,
-        paymentChannel: event.paymentChannel,
-        webhookPayload: event.rawPayload,
-        markVerified: false,
-        invoiceNumber: p.invoice_number,
-      });
-      await audit(tx, SYSTEM, {
-        action: 'PAYMENT_WEBHOOK_RECEIVED',
-        entity: 'order',
-        entityId: p.order_id,
-        details: {
-          provider: event.provider,
-          provider_ref: event.providerRef,
-          webhook_status: event.status,
-          payment_channel: event.paymentChannel,
-        },
-      });
-      return {
-        received: true,
-        idempotent: false,
-        order_id: p.order_id,
-        status: p.status,
-        invoice_number: p.invoice_number,
-      };
+      return applyDokuEvent(tx, p, event, 'webhook');
     });
   },
 };

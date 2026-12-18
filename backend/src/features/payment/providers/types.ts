@@ -47,4 +47,6 @@ export interface PaymentProvider {
   createInvoice(input: CreateInvoiceInput): Promise<CreateInvoiceResult>;
   verifyWebhookSignature(input: VerifyWebhookInput): boolean;
   parseWebhook(payload: unknown): ParsedWebhookEvent;
+  /** Optional active status check against the payment gateway (fallback when webhooks are delayed/unreachable). */
+  checkStatus?(invoiceNumber: string): Promise<ParsedWebhookEvent | null>;
 }

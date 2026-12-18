@@ -19,6 +19,10 @@ export const paymentController = {
     ok(res, await paymentService.get(currentUser(req), input<unknown, unknown, OrderParams>(req).params.order_id));
   },
 
+  async sync(req: Request, res: Response) {
+    ok(res, await paymentService.syncStatus(currentUser(req), input<unknown, unknown, OrderParams>(req).params.order_id));
+  },
+
   async createCheckout(req: Request, res: Response) {
     const u = currentUser(req);
     ok(res, await paymentService.createCheckout(u.id, input<unknown, unknown, OrderParams>(req).params.order_id, u.role));

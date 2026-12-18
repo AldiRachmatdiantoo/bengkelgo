@@ -347,6 +347,71 @@ describe('PaymentProvider adapters & DOKU HMAC-SHA256 signature', () => {
       }),
     ).rejects.toMatchObject({ statusCode: 502, code: 'DOKU_CHECKOUT_ERROR', message: 'Invalid Client-Id' });
   });
+
+  it('checkStatus signs GET /orders/v1/status/{invoice} without Digest and parses SUCCESS / EXPIRED / 404', async () => {
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const statusProvider = new DokuProvider({
+      env: 'sandbox',
+      clientId: CLIENT_ID,
+      secretKey: SECRET_KEY,
+      fetchImpl: async (url, init) => {
+        calls.push({ url: String(url), init });
+        return new Response(
+          JSON.stringify({
+            order: { invoice_number: 'BK-20261218-000005', amount: 10000, status: 'ORDER_GENERATED' },
+            transaction: { status: 'SUCCESS', date: '2026-12-18T10:15:00Z', channel: 'QRIS' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      },
+    });
+
+    const paid = await statusProvider.checkStatus('BK-20261218-000005');
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://api-sandbox.doku.com/orders/v1/status/BK-20261218-000005');
+    expect(calls[0].init?.method).toBe('GET');
+
+    const headers = calls[0].init?.headers as Record<string, string>;
+    const expectedSig = generateDokuSignature({
+      clientId: CLIENT_ID,
+      secretKey: SECRET_KEY,
+      requestId: headers['Request-Id'],
+      requestTimestamp: headers['Request-Timestamp'],
+      requestTarget: '/orders/v1/status/BK-20261218-000005',
+    });
+    expect(headers.Signature).toBe(expectedSig);
+    expect(paid).toMatchObject({
+      provider: 'DOKU',
+      providerRef: 'BK-20261218-000005',
+      status: 'PAID',
+      amount: 10000,
+      paymentChannel: 'QRIS',
+      paidAt: '2026-12-18T10:15:00Z',
+    });
+
+    const expiredProvider = new DokuProvider({
+      env: 'sandbox',
+      clientId: CLIENT_ID,
+      secretKey: SECRET_KEY,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            order: { invoice_number: 'BK-20261218-000006', amount: 10000, status: 'ORDER_EXPIRED' },
+            transaction: { status: null },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+    });
+    expect((await expiredProvider.checkStatus('BK-20261218-000006'))?.status).toBe('EXPIRED');
+
+    const notFoundProvider = new DokuProvider({
+      env: 'sandbox',
+      clientId: CLIENT_ID,
+      secretKey: SECRET_KEY,
+      fetchImpl: async () => new Response('', { status: 404 }),
+    });
+    expect(await notFoundProvider.checkStatus('BK-UNKNOWN')).toBeNull();
+  });
 });
 
 describe('POST /api/v1/payments/webhooks/doku route', () => {
