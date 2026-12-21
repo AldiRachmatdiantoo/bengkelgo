@@ -49,7 +49,7 @@ export function WelcomePrompts() {
   };
   const goSos = (vehicle: VehicleType) => {
     write(SOS_ASKED_KEY, String(Date.now()));
-    navigate('/emergency', { state: { vehicle } });
+    navigate(`/emergency?vehicle=${vehicle}`, { state: { vehicle, fromChoice: true } });
   };
   const closeCookie = () => {
     write(COOKIE_KEY, '1');

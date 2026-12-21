@@ -5,7 +5,7 @@ test('GPS: explanation before the browser prompt, unblock steps after a refusal'
   // No geolocation permission granted: the browser refuses the request.
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await page.goto('/emergency');
+  await page.goto('/emergency?vehicle=MOTOR');
 
   await page.getByTestId('sos-gps').click();
   await expect(page.getByRole('heading', { name: 'Izinkan RodaSiaga memakai lokasi Anda' })).toBeVisible();
@@ -28,7 +28,7 @@ test('GPS: in-app browsers are asked to open the page in Chrome/Safari', async (
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36 Instagram 330.0',
   });
   const page = await ctx.newPage();
-  await page.goto('/emergency');
+  await page.goto('/emergency?vehicle=MOTOR');
   await page.getByTestId('sos-gps').click();
   await expect(page.getByRole('heading', { name: 'Buka di Chrome atau Safari' })).toBeVisible();
   await expect(page.getByTestId('geo-copy-link')).toBeVisible();

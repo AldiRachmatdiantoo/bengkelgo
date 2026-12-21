@@ -126,7 +126,7 @@ test('customer: saved vehicle, booking with it, reschedule, history and cancel r
 });
 
 test('SOS: category, range and vehicle; owner picks the mechanic and edits the price; RRN, invoice, review reply', async () => {
-  await c.goto('/emergency');
+  await c.goto('/emergency?vehicle=MOTOR');
   await c.getByTestId('sos-gps').click();
   await expect(c.getByTestId('sos-position')).toBeVisible();
   await c.getByTestId('step-next').click();

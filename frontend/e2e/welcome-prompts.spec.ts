@@ -48,11 +48,14 @@ test('first visit: SOS question, then the cookie notice; both remembered', async
 test('"Mobil mogok" opens the SOS flow with Mobil chosen', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('sos-prompt-mobil').click();
-  await expect(page).toHaveURL(/\/emergency/);
-  // Pick a point on the map, then the workshop step shows the chosen type.
+  await expect(page).toHaveURL(/\/emergency\?vehicle=MOBIL/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Bantuan Darurat (SOS) Mobil');
+  // Pick a point on the map, then the workshop step stays locked to Mobil without asking Motor/Mobil again.
   await page.locator('.leaflet-container').first().click();
   await page.getByTestId('step-next').click();
-  await expect(page.getByRole('radio', { name: 'Mobil' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId('step-title')).toContainText('Bengkel mobil siaga');
+  await expect(page.getByRole('radio', { name: 'Motor' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'Mobil' })).toHaveCount(0);
 });
 
 test('Escape closes the SOS question', async ({ page }) => {

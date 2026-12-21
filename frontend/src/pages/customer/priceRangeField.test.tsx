@@ -26,6 +26,8 @@ describe('PriceRangeField (SOS budget)', () => {
     const min = screen.getByLabelText('Minimal (Rp)');
     await userEvent.clear(min);
     await userEvent.type(min, '300000');
-    expect(screen.getByText('Nilai minimal lebih besar dari maksimal.')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Nilai minimal lebih besar dari maksimal.');
+    expect(min).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByTestId('sos-price-range')).toHaveClass('border-error');
   });
 });

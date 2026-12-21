@@ -8,6 +8,7 @@ import { DEFAULT_CENTER, PointsMap } from '@/components/map/Maps';
 import { PlaceSearch } from '@/components/map/PlaceSearch';
 import { useReverseAddress } from '@/components/map/AddressHint';
 import { WorkshopResultsGrid, regionOf } from '@/components/workshop/WorkshopComponents';
+import { SosVehicleModal } from '@/components/layout/SosVehicleModal';
 import { OptionCard, ScreenSection } from '@/components/ui/screen';
 import { Alert, Button, Icon, Input, SectionHeading, cx } from '@/components/ui';
 import { distance, jakartaDate } from '@/utils/format';
@@ -50,6 +51,7 @@ export default function WorkshopSearchPage() {
   const [vehicle, setVehicle] = useState<VehicleType | ''>(vParam === 'MOTOR' || vParam === 'MOBIL' ? vParam : '');
   const [radiusKm, setRadiusKm] = useState(10);
   const [problem, setProblem] = useState(PROBLEMS[0].text);
+  const [sosModalOpen, setSosModalOpen] = useState(false);
 
   // Booking-specific schedule filters
   const today = jakartaDate(0);
@@ -143,10 +145,28 @@ export default function WorkshopSearchPage() {
               ))}
             </div>
           </ScreenSection>
-          <Button variant="danger" size="lg" icon="e911_emergency" onClick={() => navigate('/emergency', { state: { position: geo.position, problem } })}>
+          <Button
+            variant="danger"
+            size="lg"
+            icon="e911_emergency"
+            onClick={() => {
+              if (vehicle) {
+                navigate(`/emergency?vehicle=${vehicle}`, {
+                  state: { position: geo.position, problem, vehicle, fromChoice: true },
+                });
+              } else {
+                setSosModalOpen(true);
+              }
+            }}
+          >
             Lanjut kirim bantuan darurat
           </Button>
         </div>
+        <SosVehicleModal
+          open={sosModalOpen}
+          onClose={() => setSosModalOpen(false)}
+          extraState={{ position: geo.position, problem }}
+        />
       </div>
     );
   }

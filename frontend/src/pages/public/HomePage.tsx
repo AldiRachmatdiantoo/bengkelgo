@@ -5,6 +5,7 @@ import { sparePartApi, statsApi, workshopApi } from '@/services/api/endpoints';
 import { useAuth } from '@/services/auth/AuthProvider';
 import { useGeolocation } from '@/hooks/useGeolocation';
 import { WelcomePrompts } from '@/components/layout/WelcomePrompts';
+import { SosVehicleModal } from '@/components/layout/SosVehicleModal';
 import type { PublicSparePart, Workshop } from '@/services/api/types';
 import { StarRow, WorkshopFeatureCard } from '@/components/workshop/WorkshopComponents';
 import { Icon, Modal, cx, SkeletonCards } from '@/components/ui';
@@ -51,6 +52,7 @@ export default function HomePage() {
   const geo = useGeolocation();
   const [q, setQ] = useState('');
   const [serviceModal, setServiceModal] = useState<'PICK' | 'MOTOR' | 'MOBIL' | null>(null);
+  const [sosModalOpen, setSosModalOpen] = useState(false);
   // GPS-aware workshop & popular spare parts queries (coupled to Hero GPS state).
   const workshopParams = geo.position
     ? { latitude: geo.position.lat, longitude: geo.position.lng, sort: 'distance' as const }
@@ -88,6 +90,7 @@ export default function HomePage() {
   return (
     <div className="mx-auto flex w-full flex-col">
       <WelcomePrompts />
+      <SosVehicleModal open={sosModalOpen} onClose={() => setSosModalOpen(false)} />
       {geo.dialog}
 
       <Modal
@@ -301,17 +304,18 @@ export default function HomePage() {
             </span>
           </button>
 
-          <Link
-            to="/emergency"
+          <button
+            type="button"
+            onClick={() => setSosModalOpen(true)}
             data-testid="hero-sos"
-            className="group flex items-center gap-3.5 px-4 py-3.5 text-left transition hover:bg-emergency/[0.06] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emergency"
+            className="group flex cursor-pointer items-center gap-3.5 px-4 py-3.5 text-left transition hover:bg-emergency/[0.06] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-emergency"
           >
             <Icon name="auto_towing" className="shrink-0 text-[1.35rem] text-emergency-ink" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold text-ink">Bantuan Darurat (SOS)</span>
               <span className="block truncate text-xs font-medium text-emergency-ink">Tanpa akun · Radius 5 km</span>
             </span>
-          </Link>
+          </button>
 
           <Link
             to="/katalog"
@@ -387,7 +391,7 @@ export default function HomePage() {
         )}
 
         {/* ---------------------------------------------- how it works: compact 3-step (01 / 02 / 03) with tabs */}
-        <HowItWorksSection />
+        <HowItWorksSection onOpenSos={() => setSosModalOpen(true)} />
 
         {/* ---------------------------------------------- emergency SOS horizontal banner */}
         <section
@@ -424,9 +428,9 @@ export default function HomePage() {
             </div>
 
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row lg:flex-col lg:items-end">
-              <Link to="/emergency" className={cx(LANDING_BUTTON, DANGER, 'w-full sm:w-auto')}>
+              <button type="button" onClick={() => setSosModalOpen(true)} className={cx(LANDING_BUTTON, DANGER, 'w-full cursor-pointer sm:w-auto')}>
                 Kirim SOS Sekarang
-              </Link>
+              </button>
               <span className="text-center text-xs text-ink-3 lg:text-right">Gratis kirim permintaan · Bayar di lokasi via QRIS</span>
             </div>
           </div>
@@ -634,7 +638,7 @@ const GUIDES: Record<Guide, { label: string; intro: string; steps: Step[]; cta: 
 };
 
 /** Compact Swiss Utility "Cara Kerja": 3 pill tabs + 3 numbered columns (01 / 02 / 03) separated by crisp 1px lines. */
-function HowItWorksSection() {
+function HowItWorksSection({ onOpenSos }: { onOpenSos: () => void }) {
   const [active, setActive] = useState<Guide>('booking');
   const current = GUIDES[active];
   const ctaToneClass = current.cta.tone === 'danger' ? DANGER : current.cta.tone === 'primary' ? PRIMARY : SECONDARY;
@@ -649,9 +653,15 @@ function HowItWorksSection() {
           <p className="mt-2.5 text-sm leading-relaxed text-ink-2 sm:text-subtitle">{current.intro}</p>
         </div>
 
-        <Link to={current.cta.to} className={cx(LANDING_BUTTON, ctaToneClass, 'w-full shrink-0 sm:w-auto')}>
-          {current.cta.label}
-        </Link>
+        {current.cta.to === '/emergency' ? (
+          <button type="button" onClick={onOpenSos} className={cx(LANDING_BUTTON, ctaToneClass, 'w-full shrink-0 cursor-pointer sm:w-auto')}>
+            {current.cta.label}
+          </button>
+        ) : (
+          <Link to={current.cta.to} className={cx(LANDING_BUTTON, ctaToneClass, 'w-full shrink-0 sm:w-auto')}>
+            {current.cta.label}
+          </Link>
+        )}
       </div>
 
       {/* 3 compact pill tabs */}

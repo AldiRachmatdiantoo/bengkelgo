@@ -1,4 +1,5 @@
 import { AdminSearchBox } from './AdminSearchBox';
+import { SosVehicleModal } from './SosVehicleModal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -232,9 +233,11 @@ function PublicShell() {
   const { user } = useAuth();
   const doLogout = useLogout();
   const [open, setOpen] = useState(false);
+  const [sosModalOpen, setSosModalOpen] = useState(false);
   const { pathname, hash, search } = useLocation();
   useEffect(() => {
     setOpen(false);
+    setSosModalOpen(false);
   }, [pathname, hash, search]);
   const portal = user ? PORTAL_HOME[user.role] : undefined;
   const isActive = (l: NavItem) => (l.search ? pathname === l.to && search === l.search : l.end ? pathname === l.to && !hash : pathname.startsWith(l.to));
@@ -324,15 +327,29 @@ function PublicShell() {
         </div>
         {open && (
           <nav className="flex flex-col gap-1 border-t border-line bg-card px-4 py-3 lg:hidden">
-            {PUBLIC_NAV.map((l) => (
-              <Link
-                key={l.label}
-                to={{ pathname: l.to, search: l.search }}
-                className={cx('flex items-center gap-3 rounded-lg px-3 py-3 font-semibold', isActive(l) ? 'bg-sky text-primary' : 'text-ink')}
-              >
-                <Icon name={l.icon} /> {l.label}
-              </Link>
-            ))}
+            {PUBLIC_NAV.map((l) =>
+              l.to === '/emergency' ? (
+                <button
+                  key={l.label}
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    setSosModalOpen(true);
+                  }}
+                  className={cx('flex cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-left font-semibold', isActive(l) ? 'bg-sky text-primary' : 'text-ink')}
+                >
+                  <Icon name={l.icon} /> {l.label}
+                </button>
+              ) : (
+                <Link
+                  key={l.label}
+                  to={{ pathname: l.to, search: l.search }}
+                  className={cx('flex items-center gap-3 rounded-lg px-3 py-3 font-semibold', isActive(l) ? 'bg-sky text-primary' : 'text-ink')}
+                >
+                  <Icon name={l.icon} /> {l.label}
+                </Link>
+              ),
+            )}
             {user ? (
               <>
                 {!portal && (
@@ -384,7 +401,12 @@ function PublicShell() {
               Platform servis kendaraan dan pertolongan darurat di jalan. Menghubungkan pengendara dengan bengkel UMKM terverifikasi di sekitarnya.
             </p>
             {/* No public hotline number yet (KONTEN), so this points to the in-app SOS instead of a made-up number. */}
-            <Link to="/emergency" className="mt-5 flex items-center gap-3 rounded-xl border border-emergency/25 bg-emergency-soft p-3 transition hover:border-emergency/50" data-testid="footer-hotline">
+            <button
+              type="button"
+              onClick={() => setSosModalOpen(true)}
+              className="mt-5 flex w-full cursor-pointer items-center gap-3 rounded-xl border border-emergency/25 bg-emergency-soft p-3 text-left transition hover:border-emergency/50"
+              data-testid="footer-hotline"
+            >
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emergency text-on-emergency shadow-sm">
                 <Icon name="call" filled />
               </span>
@@ -392,10 +414,11 @@ function PublicShell() {
                 <span className="block font-label text-label-sm text-emergency-ink uppercase">Kendaraan mogok?</span>
                 <span className="block text-sm font-bold text-ink">Kirim SOS dari RodaSiaga</span>
               </span>
-            </Link>
+            </button>
           </div>
           <FooterCol
             title="Layanan"
+            onSosClick={() => setSosModalOpen(true)}
             links={[
               ['Cara kerja RodaSiaga', '/#cara-kerja'],
               ['Booking servis terjadwal', '/workshops?tab=booking'],
@@ -442,19 +465,21 @@ function PublicShell() {
 
       {/* Floating SOS button (FAB): always bottom-right while scrolling. Hidden on the SOS form itself, which has its own send bar. */}
       {!portal && !flow && pathname !== '/emergency' && (
-        <Link
-          to="/emergency"
+        <button
+          type="button"
+          onClick={() => setSosModalOpen(true)}
           data-testid="nav-sos"
           data-print-hide
           aria-label="Bantuan darurat (SOS)"
           title="Bantuan darurat (SOS)"
           // Small on phones so it never covers much of the page; full size from tablet up.
-          className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[950] flex h-12 w-12 animate-beacon flex-col items-center justify-center rounded-full bg-emergency font-label text-on-emergency shadow-float transition hover:-translate-y-0.5 hover:bg-emergency-dark sm:right-6 sm:bottom-6 sm:h-16 sm:w-16"
+          className="fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-[950] flex h-12 w-12 cursor-pointer animate-beacon flex-col items-center justify-center rounded-full bg-emergency font-label text-on-emergency shadow-float transition hover:-translate-y-0.5 hover:bg-emergency-dark sm:right-6 sm:bottom-6 sm:h-16 sm:w-16"
         >
           <Icon name="e911_emergency" filled className="text-[1.25rem] sm:text-[1.5rem]" />
           <span className="text-[0.5625rem] leading-none font-extrabold tracking-[0.06em] sm:text-[0.625rem]">SOS</span>
-        </Link>
+        </button>
       )}
+      <SosVehicleModal open={sosModalOpen} onClose={() => setSosModalOpen(false)} />
     </div>
   );
 }
@@ -494,16 +519,22 @@ function VerifyEmailStrip({ wide }: { wide?: boolean }) {
   );
 }
 
-function FooterCol({ title, links }: { title: string; links: [string, string][] }) {
+function FooterCol({ title, links, onSosClick }: { title: string; links: [string, string][]; onSosClick?: () => void }) {
   return (
     <div>
       <h3 className="mb-4 font-label text-sm font-bold text-ink uppercase">{title}</h3>
       <ul className="space-y-2.5 text-sm text-ink-2">
         {links.map(([label, to]) => (
           <li key={label}>
-            <Link to={to} className="hover:text-primary">
-              {label}
-            </Link>
+            {to === '/emergency' && onSosClick ? (
+              <button type="button" onClick={onSosClick} className="cursor-pointer text-left hover:text-primary">
+                {label}
+              </button>
+            ) : (
+              <Link to={to} className="hover:text-primary">
+                {label}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

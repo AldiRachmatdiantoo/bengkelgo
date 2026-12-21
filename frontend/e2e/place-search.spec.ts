@@ -81,7 +81,7 @@ test('location search on the SOS form: Enter never submits the form, an outage s
     sosRequests++;
     return route.abort();
   });
-  await page.goto('/emergency');
+  await page.goto('/emergency?vehicle=MOTOR');
 
   const input = page.getByTestId('place-search-input');
   await input.fill('Stasiun Bogor');

@@ -108,6 +108,8 @@ test('journey 1: guest SOS with price range -> accept -> pay -> verify -> comple
   const guest = await newPage(browser, { geolocation: { latitude: location.lat, longitude: location.lng }, permissions: ['geolocation'] });
   const g = guest.page;
   await g.goto('/emergency');
+  await g.getByTestId('sos-choose-motor').click();
+  await expect(g).toHaveURL(/\/emergency\?vehicle=MOTOR/);
   // Step flow: location -> workshops nearby -> problem -> contact -> review.
   await g.getByTestId('sos-gps').click();
   await expect(g.getByTestId('sos-position')).toBeVisible();
@@ -175,6 +177,8 @@ test('cancelling a paid order: blocked while the proof is checked, then needs a 
   const guest = await newPage(browser, { geolocation: { latitude: location.lat, longitude: location.lng }, permissions: ['geolocation'] });
   const g = guest.page;
   await g.goto('/emergency');
+  await g.getByTestId('sos-choose-motor').click();
+  await expect(g).toHaveURL(/\/emergency\?vehicle=MOTOR/);
   await g.getByTestId('sos-gps').click();
   await expect(g.getByTestId('sos-position')).toBeVisible();
   await g.getByTestId('step-next').click();

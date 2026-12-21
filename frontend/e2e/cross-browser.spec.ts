@@ -45,7 +45,7 @@ test('workshop page shows dates and hourly slots', async ({ page }) => {
 
 test('SOS page loads the map and lets you drop a pin', async ({ page }) => {
   const errors = trackErrors(page);
-  await page.goto('/emergency');
+  await page.goto('/emergency?vehicle=MOTOR');
   const map = page.locator('.leaflet-container').first();
   await expect(map).toBeVisible();
   await map.click();
