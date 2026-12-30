@@ -15,6 +15,7 @@ import { ORDER_STATUS, WORKSHOP_STATUS, dateTime, distance, jakartaDate, longDat
 import { NEGOTIABLE, customerRange, splitPriceRange } from '@/utils/priceRange';
 import { ACCEPT_IMAGES, ImageCheckError, fileSize, prepareImage } from '@/utils/imageUpload';
 import { usePreparedImage } from '@/hooks/usePreparedImage';
+import { useGatewayMode } from '@/hooks/useGatewayMode';
 import { useProtectedImage } from '@/hooks/useProtectedImage';
 import { OwnerBankAccountSection, OwnerWalletLedgerCard, OwnerWalletStrip, useOwnerPayouts, useOwnerWallet } from './OwnerWalletSection';
 
@@ -68,6 +69,7 @@ export function OwnerDashboardPage() {
   const mechanics = useQuery({ queryKey: ['owner-mechanics'], queryFn: ownerApi.mechanics });
   const wallet = useOwnerWallet();
   const payouts = useOwnerPayouts();
+  const gateway = useGatewayMode();
 
   if (ws.isLoading) return <SkeletonPage stats />;
   if (ws.error || !ws.data) return <Alert tone="danger">{errorMessage(ws.error)}</Alert>;
@@ -75,6 +77,8 @@ export function OwnerDashboardPage() {
 
   const recentOrders = recent.data ?? [];
   const toVerify = recentOrders.filter((o) => o.payment.status === 'PENDING_VERIFICATION');
+  // DOKU confirms payments by itself; only proofs from manual QRIS orders still need the owner's check.
+  const checkProofs = !gateway || toVerify.length > 0;
   const pendingVerifyAmount = toVerify.reduce((s, o) => s + (o.payment.amount || o.total_amount), 0);
 
   const paidAll = recentOrders.filter((o) => o.payment.status === 'VERIFIED');
@@ -96,7 +100,7 @@ export function OwnerDashboardPage() {
   return (
     <div className="flex flex-col gap-8">
       <StatusNotice w={w} />
-      {!w.has_qris && (
+      {w.manual_qris_enabled && !w.has_qris && (
         <Alert tone="warning">
           Kode QRIS bengkel belum dipasang, jadi pelanggan belum bisa transfer bayar.{' '}
           <Link to="/owner/profile" className="font-semibold underline">
@@ -130,7 +134,7 @@ export function OwnerDashboardPage() {
                   : 'bg-primary text-on-primary hover:bg-primary-dark',
               )}
             >
-              Cek bukti bayar
+              {checkProofs ? 'Cek bukti bayar' : 'Lihat pembayaran'}
               {toVerify.length > 0 && <span className="rounded-full bg-canvas/20 px-1.5 py-0.5 text-xs tabular-nums">{toVerify.length}</span>}
             </Link>
             <Link
@@ -145,8 +149,8 @@ export function OwnerDashboardPage() {
         {/* Dompet Mitra: Saldo Siap Tarik + Escrow + Tarik Saldo */}
         <OwnerWalletStrip wallet={wallet.data} loading={wallet.isLoading} />
 
-        {/* 4-column flat money ledger */}
-        <div className="grid grid-cols-2 border-y border-line lg:grid-cols-4 lg:divide-x lg:divide-line">
+        {/* Flat money ledger */}
+        <div className={cx('grid grid-cols-2 border-y border-line lg:divide-x lg:divide-line', checkProofs ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
           <div className="py-5 pr-4">
             <p className="text-xs text-ink-2">Uang masuk hari ini</p>
             <p className="mt-1.5 text-2xl font-bold tracking-tight text-primary tabular-nums sm:text-3xl">{rupiah(revenueToday)}</p>
@@ -159,6 +163,7 @@ export function OwnerDashboardPage() {
             <p className="mt-1 text-xs text-ink-3">{paidMonth.length} transaksi lunas</p>
           </div>
 
+          {checkProofs && (
           <Link to="/owner/payments" className="group border-t border-line py-5 pr-4 lg:border-t-0 lg:px-5">
             <p className={cx('text-xs', toVerify.length > 0 ? 'font-semibold text-emergency-ink' : 'text-ink-2')}>Menunggu dicek</p>
             <p className={cx('mt-1.5 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl', toVerify.length > 0 ? 'text-emergency-ink' : 'text-ink')}>
@@ -168,8 +173,9 @@ export function OwnerDashboardPage() {
               {toVerify.length > 0 ? `${toVerify.length} bukti transfer →` : 'Semua sudah dicek'}
             </p>
           </Link>
+          )}
 
-          <div className="border-t border-line py-5 pl-4 lg:border-t-0 lg:pl-5">
+          <div className={cx('border-t border-line py-5 lg:border-t-0 lg:pl-5', checkProofs ? 'pl-4' : 'col-span-2 lg:col-span-1')}>
             <p className="text-xs text-ink-2">Belum dibayar</p>
             <p className="mt-1.5 text-2xl font-bold tracking-tight text-ink tabular-nums sm:text-3xl">{rupiah(unpaidAmount)}</p>
             <p className="mt-1 text-xs text-ink-3">{unpaidOrders.length} pesanan aktif</p>
@@ -265,7 +271,7 @@ export function OwnerDashboardPage() {
           {/* Pending payment proof check */}
           <section className="rounded-xl border border-line bg-card p-5">
             <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 className="text-base font-bold text-ink">Cek bukti bayar</h2>
+              <h2 className="text-base font-bold text-ink">{checkProofs ? 'Cek bukti bayar' : 'Pembayaran'}</h2>
               {toVerify.length > 0 && <span className="text-xs font-bold text-emergency-ink">{toVerify.length} menunggu</span>}
             </div>
             {toVerify.length ? (
@@ -277,7 +283,9 @@ export function OwnerDashboardPage() {
                 <ProofVerifyPanel order={toVerify[0]} compact />
               </div>
             ) : (
-              <p className="text-sm text-ink-3">Tidak ada bukti transfer yang menunggu dicek.</p>
+              <p className="text-sm text-ink-3">
+                {gateway ? 'Pembayaran pelanggan masuk otomatis lewat DOKU, jadi tidak ada bukti yang perlu dicek.' : 'Tidak ada bukti transfer yang menunggu dicek.'}
+              </p>
             )}
             <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs text-ink-3">
               <span>{paidToday.length} lunas hari ini</span>
@@ -570,22 +578,39 @@ export function OwnerEmergencyPage() {
 // ================================================================ payment verification tab
 export function OwnerPaymentsPage() {
   const recent = useRecentOrders();
-  const [tab, setTab] = useState<'PENDING' | 'VERIFIED' | 'REJECTED'>('PENDING');
-  const map = { PENDING: 'PENDING_VERIFICATION', VERIFIED: 'VERIFIED', REJECTED: 'REJECTED' } as const;
-  const list = (recent.data ?? []).filter((o) => o.payment.status === map[tab]);
-  const count = (k: keyof typeof map) => (recent.data ?? []).filter((o) => o.payment.status === map[k]).length;
+  const gateway = useGatewayMode();
+  const map = { PENDING: 'PENDING_VERIFICATION', VERIFIED: 'VERIFIED', REJECTED: 'REJECTED', UNPAID: 'UNPAID', REFUNDED: 'REFUNDED' } as const;
+  type Tab = keyof typeof map;
+  const [picked, setTab] = useState<Tab | null>(null);
+  const inTab = (k: Tab) => (recent.data ?? []).filter((o) => o.payment.status === map[k] && (k !== 'UNPAID' || o.status !== 'CANCELLED'));
+  const count = (k: Tab) => inTab(k).length;
+  // DOKU mode: nothing to verify by hand, except proofs sent before the switch.
+  const tabs: { value: Tab; label: string; icon: string }[] = gateway
+    ? [
+        { value: 'VERIFIED', label: `Lunas (${count('VERIFIED')})`, icon: 'verified' },
+        { value: 'UNPAID', label: `Belum dibayar (${count('UNPAID')})`, icon: 'hourglass_top' },
+        { value: 'REFUNDED', label: `Dikembalikan (${count('REFUNDED')})`, icon: 'currency_exchange' },
+        ...(count('PENDING') > 0 ? [{ value: 'PENDING' as const, label: `Cek bukti (${count('PENDING')})`, icon: 'receipt_long' }] : []),
+      ]
+    : [
+        { value: 'PENDING', label: `Menunggu (${count('PENDING')})`, icon: 'hourglass_top' },
+        { value: 'VERIFIED', label: `Lunas (${count('VERIFIED')})`, icon: 'verified' },
+        { value: 'REJECTED', label: `Ditolak (${count('REJECTED')})`, icon: 'block' },
+      ];
+  const tab = tabs.find((t) => t.value === picked)?.value ?? tabs[0].value;
+  const list = inTab(tab);
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Pembayaran" title="Verifikasi pembayaran QRIS" subtitle="Cocokkan bukti transfer pelanggan dengan mutasi QRIS bengkel Anda, lalu verifikasi atau minta unggah ulang." />
+      {gateway ? (
+        <PageHeader eyebrow="Pembayaran" title="Pembayaran pelanggan" subtitle="Status masuk otomatis dari DOKU. Dana ditahan dulu, lalu masuk saldo Anda setelah pelanggan mengonfirmasi servis selesai." />
+      ) : (
+        <PageHeader eyebrow="Pembayaran" title="Verifikasi pembayaran QRIS" subtitle="Cocokkan bukti transfer pelanggan dengan mutasi QRIS bengkel Anda, lalu verifikasi atau minta unggah ulang." />
+      )}
       <Segmented
         label="Status pembayaran"
         value={tab}
         onChange={setTab}
-        options={[
-          { value: 'PENDING', label: `Menunggu (${count('PENDING')})`, icon: 'hourglass_top' },
-          { value: 'VERIFIED', label: `Lunas (${count('VERIFIED')})`, icon: 'verified' },
-          { value: 'REJECTED', label: `Ditolak (${count('REJECTED')})`, icon: 'block' },
-        ]}
+        options={tabs}
       />
       {recent.isLoading ? (
         <SkeletonCards count={2} className="grid gap-4 lg:grid-cols-2" />
@@ -1263,7 +1288,10 @@ export function OwnerProfilePage() {
   const { hash } = useLocation();
   const navigate = useNavigate();
   const fromHash = (h: string): Section => (SECTIONS.includes(h as Section) ? (h as Section) : 'profil');
-  const [section, setSectionState] = useState<Section>(() => fromHash(hash.slice(1)));
+  const [picked, setSectionState] = useState<Section>(() => fromHash(hash.slice(1)));
+  const manualQris = ws.data?.manual_qris_enabled ?? false;
+  // The workshop's own QRIS is not used while payments go through DOKU.
+  const section: Section = picked === 'qris' && !manualQris ? 'profil' : picked;
   useEffect(() => setSectionState(fromHash(hash.slice(1))), [hash]);
   const setSection = (next: Section) => {
     setSectionState(next);
@@ -1317,7 +1345,8 @@ export function OwnerProfilePage() {
   ];
 
   const hasServices = (servicesList.data?.length ?? 0) > 0;
-  const needsSetup = servicesList.isSuccess && (!ws.data!.has_qris || !hasServices);
+  const payStepDone = manualQris ? ws.data!.has_qris : !!ws.data!.bank_account_number;
+  const needsSetup = servicesList.isSuccess && ((manualQris && !ws.data!.has_qris) || !hasServices);
 
   return (
     <div className="flex flex-col gap-6">
@@ -1326,7 +1355,7 @@ export function OwnerProfilePage() {
         <section className="rounded-xl border border-primary/40 bg-primary-fixed/40 p-5">
           <p className="text-sm font-bold text-ink">Langkah awal: Lengkapi pengaturan bengkel dulu</p>
           <p className="mt-1 text-xs text-ink-2">
-            Selesaikan 2 syarat di bawah agar seluruh menu portal mitra (beranda, pesanan, katalog, montir) terbuka.
+            {manualQris ? 'Selesaikan 2 syarat di bawah' : 'Tambah minimal 1 layanan servis'} agar seluruh menu portal mitra (beranda, pesanan, katalog, montir) terbuka.
           </p>
           <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
             <button
@@ -1352,22 +1381,36 @@ export function OwnerProfilePage() {
 
             <button
               type="button"
-              onClick={() => setSection('qris')}
+              onClick={() => setSection(manualQris ? 'qris' : 'rekening')}
               className={cx(
                 'flex items-center justify-between gap-3 rounded-lg border px-3.5 py-3 text-left text-xs transition',
-                ws.data!.has_qris
+                payStepDone
                   ? 'border-success/40 bg-success-soft/40 text-ink'
                   : 'border-primary/40 bg-card text-ink hover:border-primary',
               )}
             >
               <span>
-                <span className="block font-bold">{ws.data!.has_qris ? 'QRIS pembayaran sudah dipasang' : '2. Pasang QRIS bengkel'}</span>
+                <span className="block font-bold">
+                  {manualQris
+                    ? payStepDone
+                      ? 'QRIS pembayaran sudah dipasang'
+                      : '2. Pasang QRIS bengkel'
+                    : payStepDone
+                      ? 'Rekening pencairan sudah diisi'
+                      : '2. Isi rekening pencairan (boleh nanti)'}
+                </span>
                 <span className="mt-0.5 block text-ink-2">
-                  {ws.data!.has_qris ? 'Siap menerima pembayaran pelanggan' : 'Klik untuk unggah gambar QRIS'}
+                  {manualQris
+                    ? payStepDone
+                      ? 'Siap menerima pembayaran pelanggan'
+                      : 'Klik untuk unggah gambar QRIS'
+                    : payStepDone
+                      ? 'Siap untuk tarik saldo'
+                      : 'Tujuan transfer saat Anda menarik saldo'}
                 </span>
               </span>
-              <span className={cx('shrink-0 font-bold', ws.data!.has_qris ? 'text-success' : 'text-primary')}>
-                {ws.data!.has_qris ? 'Selesai' : 'Pasang →'}
+              <span className={cx('shrink-0 font-bold', payStepDone ? 'text-success' : 'text-primary')}>
+                {payStepDone ? 'Selesai' : 'Isi →'}
               </span>
             </button>
           </div>
@@ -1383,7 +1426,7 @@ export function OwnerProfilePage() {
           { value: 'layanan', label: 'Layanan servis', icon: 'build' },
           { value: 'jadwal', label: 'Jadwal & libur', icon: 'event_busy' },
           { value: 'foto', label: 'Foto', icon: 'photo_library' },
-          { value: 'qris', label: 'QRIS Pembayaran', icon: 'qr_code_2' },
+          ...(manualQris ? [{ value: 'qris' as const, label: 'QRIS Pembayaran', icon: 'qr_code_2' }] : []),
           { value: 'rekening', label: 'Rekening Pencairan' },
         ]}
       />

@@ -3,6 +3,7 @@ import { AppError } from '../../../common/errors/AppError';
 import type {
   CreateInvoiceInput,
   CreateInvoiceResult,
+  GatewayEnv,
   ParsedWebhookEvent,
   PaymentProvider,
   VerifyWebhookInput,
@@ -115,10 +116,12 @@ function mapDokuStatus(rawStatus: unknown): WebhookPaymentStatus {
  */
 export class DokuProvider implements PaymentProvider {
   readonly code = 'DOKU' as const;
+  readonly environment: GatewayEnv;
   readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(private readonly config: DokuProviderConfig) {
+    this.environment = config.env;
     this.baseUrl = DOKU_BASE_URL[config.env];
     this.fetchImpl = config.fetchImpl ?? fetch;
   }
@@ -161,6 +164,7 @@ export class DokuProvider implements PaymentProvider {
       order: orderPayload,
       payment: {
         payment_due_date: dueMinutes,
+        ...(input.paymentMethod ? { payment_method_types: [input.paymentMethod] } : {}),
       },
     };
     if (Object.keys(customer).length > 0) {

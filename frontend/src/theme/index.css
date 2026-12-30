@@ -2,7 +2,7 @@
 @import "leaflet/dist/leaflet.css";
 
 /*
- * RodaSiaga design tokens. Dark only, by the team's decision (14 Nov 2026). Palette revised 8 Des 2026 after
+ * SOS (Siaga Operasional Servis) design tokens. Dark only, by the team's decision (14 Nov 2026). Palette revised 8 Des 2026 after
  * comparing professional green brands (Spotify, Gojek, Wise): near-neutral graphite surfaces with only a trace of
  * green, and one emerald accent (#27c46b) used for actions and key words; Inter throughout.
  * Contrast (WCAG AA): ink-2 8.9:1 and ink-3 6.7:1 on cards, accent 7.5:1 on cards, on-primary 8.3:1 on the

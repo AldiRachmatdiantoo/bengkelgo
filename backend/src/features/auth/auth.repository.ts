@@ -61,6 +61,14 @@ export const authRepository = {
 
   /** Google has confirmed the address, so linking also marks the email verified. */
   async linkGoogle(q: Queryable, userId: string, sub: string) {
+    // An unconfirmed account may have been registered by someone who does not own the address. Whoever set that
+    // password must not keep access once the real owner signs in with Google, so its password and sessions are dropped.
+    const { rowCount } = await q.query('UPDATE users SET password_hash = NULL WHERE id = $1 AND email_verified_at IS NULL', [userId]);
+    if (rowCount) {
+      await q.query('UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+      await q.query('DELETE FROM email_verifications WHERE user_id = $1', [userId]);
+      await q.query('DELETE FROM password_resets WHERE user_id = $1', [userId]);
+    }
     await q.query('UPDATE users SET google_sub = $2, email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW() WHERE id = $1', [userId, sub]);
   },
 

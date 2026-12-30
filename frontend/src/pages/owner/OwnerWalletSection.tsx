@@ -15,7 +15,7 @@ export const PAYOUT_STATUS_META: Record<PayoutStatus, { label: string; tone: Ton
 };
 
 const WALLET_TX_META: Record<WalletTxType, { label: string; sign: '+' | '-' | ''; tone: string }> = {
-  ESCROW_HOLD: { label: 'Dana ditahan (Escrow)', sign: '', tone: 'text-ink-2' },
+  ESCROW_HOLD: { label: 'Dana ditahan', sign: '', tone: 'text-ink-2' },
   ESCROW_RELEASE: { label: 'Dana cair ke saldo siap tarik', sign: '+', tone: 'text-primary' },
   PLATFORM_FEE: { label: 'Biaya layanan platform', sign: '-', tone: 'text-ink-2' },
   PAYOUT_REQUEST: { label: 'Pengajuan tarik saldo', sign: '-', tone: 'text-ink' },
@@ -48,6 +48,7 @@ export function OwnerWalletStrip({ wallet, loading }: { wallet?: WorkshopWallet;
   const [openWithdraw, setOpenWithdraw] = useState(false);
 
   const available = wallet?.available_balance ?? 0;
+  const sandbox = Math.max(0, available - (wallet?.withdrawable_balance ?? available));
   const escrow = wallet?.escrow_balance ?? 0;
   const pendingPayout = wallet?.pending_payout_balance ?? 0;
   const withdrawn = wallet?.total_withdrawn ?? 0;
@@ -61,6 +62,11 @@ export function OwnerWalletStrip({ wallet, loading }: { wallet?: WorkshopWallet;
           <p className="mt-1.5 text-3xl font-bold tracking-tight text-primary tabular-nums sm:text-4xl" data-testid="wallet-available">
             {loading ? '…' : rupiah(available)}
           </p>
+          {sandbox > 0 && (
+            <p className="mt-1 text-xs font-semibold text-warning-ink" data-testid="wallet-sandbox-note">
+              {rupiah(sandbox)} berasal dari pembayaran uji coba dan belum bisa ditarik.
+            </p>
+          )}
           <p className="mt-1 text-xs text-ink-3">
             {bankReady ? (
               <>
@@ -100,11 +106,11 @@ export function OwnerWalletStrip({ wallet, loading }: { wallet?: WorkshopWallet;
 
       <div className="grid grid-cols-1 gap-4 pt-4 sm:grid-cols-3 sm:divide-x sm:divide-line">
         <div className="sm:pr-4">
-          <p className="text-xs text-ink-2">Uang aman (Escrow)</p>
+          <p className="text-xs text-ink-2">Dana ditahan</p>
           <p className="mt-1 text-xl font-bold tracking-tight text-ink tabular-nums" data-testid="wallet-escrow">
             {loading ? '…' : rupiah(escrow)}
           </p>
-          <p className="mt-0.5 text-xs text-ink-3">Menunggu servis selesai &amp; konfirmasi pelanggan</p>
+          <p className="mt-0.5 text-xs text-ink-3">Cair setelah pelanggan konfirmasi servis selesai</p>
         </div>
 
         <div className="border-t border-line pt-4 sm:border-t-0 sm:px-4 sm:pt-0">
@@ -156,7 +162,9 @@ function WithdrawModal({
     }
   }, [open]);
 
-  const available = wallet?.available_balance ?? 0;
+  // Only money from real payments can leave the platform; sandbox balances stay visible but locked.
+  const available = wallet?.withdrawable_balance ?? 0;
+  const locked = Math.max(0, (wallet?.available_balance ?? 0) - available);
   const bank = wallet?.bank_account;
   const bankReady = hasBankAccount(bank);
   const parsedAmount = Number(amountStr);
@@ -167,7 +175,7 @@ function WithdrawModal({
       : !Number.isFinite(parsedAmount) || parsedAmount <= 0
         ? 'Nominal penarikan harus lebih dari Rp 0'
         : parsedAmount > available
-          ? `Nominal melebihi saldo siap tarik (${rupiah(available)})`
+          ? `Nominal melebihi saldo yang bisa ditarik (${rupiah(available)})`
           : undefined;
 
   const issues: (MissingField | false)[] = [
@@ -217,7 +225,7 @@ function WithdrawModal({
       <form id="withdraw-form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <div className="rounded-lg border border-line bg-surface-low p-3.5">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-ink-2">Saldo siap tarik</span>
+            <span className="text-xs text-ink-2">Bisa ditarik sekarang</span>
             <span className="text-base font-bold text-primary tabular-nums">{rupiah(available)}</span>
           </div>
           {bankReady ? (
@@ -238,7 +246,11 @@ function WithdrawModal({
         </div>
 
         {available <= 0 && (
-          <Alert tone="info">Belum ada saldo siap tarik. Dana akan otomatis tersedia setelah servis selesai dan dikonfirmasi pelanggan.</Alert>
+          <Alert tone="info">
+            {locked > 0
+              ? `Saldo ${rupiah(locked)} berasal dari pembayaran uji coba (sandbox), jadi belum bisa ditarik.`
+              : 'Belum ada saldo siap tarik. Dana masuk setelah pelanggan mengonfirmasi servis selesai.'}
+          </Alert>
         )}
 
         <div>

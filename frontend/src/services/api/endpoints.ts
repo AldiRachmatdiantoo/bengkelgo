@@ -41,6 +41,7 @@ import type {
   OrderType,
   OwnWorkshop,
   PaymentInfo,
+  PaymentQuote,
   Review,
   ScanWorkshop,
   Service,
@@ -257,7 +258,10 @@ export const walletApi = {
 
 export const paymentApi = {
   get: (orderId: string) => call<PaymentInfo>(http.get(`/payments/${orderId}`)),
-  checkout: (orderId: string) => call<PaymentInfo>(http.post(`/payments/${orderId}/checkout`, {})),
+  /** The bill per payment method for a workshop price (public). */
+  quote: (amount: number) => call<PaymentQuote>(http.get('/payments/quote', { params: { amount } })),
+  checkout: (orderId: string, paymentMethod: string) =>
+    call<PaymentInfo>(http.post(`/payments/${orderId}/checkout`, { payment_method: paymentMethod })),
   sync: (orderId: string) => call<PaymentInfo>(http.post(`/payments/${orderId}/sync`, {})),
   qrisPath: (orderId: string) => `/payments/${orderId}/qris`,
   proofPath: (orderId: string) => `/payments/${orderId}/proof`,

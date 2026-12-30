@@ -7,7 +7,7 @@ import { useGeolocation } from '@/hooks/useGeolocation';
 import { WelcomePrompts } from '@/components/layout/WelcomePrompts';
 import { SosVehicleModal } from '@/components/layout/SosVehicleModal';
 import type { PublicSparePart, Workshop } from '@/services/api/types';
-import { StarRow, WorkshopFeatureCard } from '@/components/workshop/WorkshopComponents';
+import { StarRow, WorkshopFeatureCard, areaOf } from '@/components/workshop/WorkshopComponents';
 import { Icon, Modal, cx, SkeletonCards } from '@/components/ui';
 import { SplitAccordion } from '@/components/watermelon/split-accordion';
 import { Reveal, RevealGroup, RevealItem } from '@/components/ui/motion';
@@ -18,7 +18,7 @@ import photoMitraSm from '@/assets/landing/mitra-sm.webp';
 const ADVANTAGES = [
   { metric: '0', unit: 'bentrok', title: 'Slot kapasitas per jam', text: 'Setiap jam punya batas kuota. Saat Anda konfirmasi, slot langsung terkunci.' },
   { metric: '5 km', unit: 'radius SOS', title: 'Pengalihan otomatis 2 menit', text: 'Bengkel aktif terdekat dihubungi dulu; tanpa respons, dialihkan otomatis.' },
-  { metric: '100%', unit: 'QRIS bengkel', title: 'Bayar langsung ke mitra', text: 'Scan QRIS resmi bengkel dan unggah bukti bayar untuk verifikasi transparan.' },
+  { metric: '1', unit: 'tagihan jelas', title: 'Rincian sebelum bayar', text: 'Jasa servis, spare part, jasa admin, dan jasa DOKU tertulis lengkap sebelum Anda membayar.' },
   { metric: 'Asli', unit: 'dari ulasan', title: 'Rating mekanik terukur', text: 'Skor mekanik berasal dari ulasan pesanan selesai dan menentukan prioritas SOS.' },
 ];
 
@@ -33,11 +33,11 @@ const FAQ = [
   },
   {
     q: 'Bagaimana cara membayar servis?',
-    a: 'Setelah pesanan dikonfirmasi dan harga ditetapkan, scan QRIS milik bengkel dari aplikasi m-banking atau e-wallet, lalu unggah foto atau screenshot bukti bayar. Bengkel memverifikasi bukti tersebut dan status pembayaran berubah menjadi Lunas.',
+    a: 'Setelah pesanan dikonfirmasi dan harga ditetapkan, pilih metode bayar (QRIS, transfer virtual account, atau DANA). Rincian tagihan dan totalnya tampil sebelum Anda membayar, dan statusnya berubah menjadi Lunas secara otomatis. Dana baru diteruskan ke bengkel setelah Anda mengonfirmasi servis selesai.',
   },
   {
     q: 'Apakah pesanan bisa dibatalkan?',
-    a: 'Bisa, dari halaman detail pesanan selama pesanan belum mulai dikerjakan dan pembayaran belum diverifikasi bengkel.',
+    a: 'Bisa, dari halaman detail pesanan selama pesanan belum mulai dikerjakan dan pesanan belum dibayar.',
   },
   {
     q: 'Apakah saya harus punya akun?',
@@ -269,8 +269,8 @@ export default function HomePage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cari nama bengkel atau spare part…"
-              aria-label="Cari bengkel atau spare part"
+              placeholder="Cari daerah, mis. Wonokromo"
+              aria-label="Cari bengkel berdasarkan daerah"
               className="h-full min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-ink-2/70 focus:outline-none"
             />
             <button type="submit" className="h-9 shrink-0 cursor-pointer rounded-lg bg-primary px-5 text-sm font-bold text-on-primary transition hover:bg-primary-dark">
@@ -338,11 +338,11 @@ export default function HomePage() {
         <section aria-labelledby="bengkel-title" data-testid="home-workshops">
           <LandingHeading
             id="bengkel-title"
-            title={geo.position ? 'Bengkel terdekat dari posisi Anda' : 'Bengkel terverifikasi pilihan'}
+            title={geo.position ? 'Bengkel terdekat dari posisi Anda' : 'Pilih bengkel dari lokasi dan rating'}
             description={
               geo.position
                 ? 'Diurutkan otomatis dari bengkel aktif terdekat dengan lokasi GPS Anda.'
-                : 'Data, alamat, dan layanan setiap bengkel telah diverifikasi sebelum tampil.'
+                : 'Semua bengkel sudah diverifikasi admin. Aktifkan GPS untuk mengurutkan dari yang terdekat.'
             }
             action={
               <Link to="/workshops?tab=cari" className={cx(LANDING_BUTTON, SECONDARY)}>
@@ -431,7 +431,7 @@ export default function HomePage() {
               <button type="button" onClick={() => setSosModalOpen(true)} className={cx(LANDING_BUTTON, DANGER, 'w-full cursor-pointer sm:w-auto')}>
                 Kirim SOS Sekarang
               </button>
-              <span className="text-center text-xs text-ink-3 lg:text-right">Gratis kirim permintaan · Bayar di lokasi via QRIS</span>
+              <span className="text-center text-xs text-ink-3 lg:text-right">Gratis kirim permintaan · Bayar setelah harga disepakati</span>
             </div>
           </div>
         </section>
@@ -476,7 +476,7 @@ export default function HomePage() {
               Pertanyaan yang sering diajukan
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-ink-2 sm:text-subtitle">
-              Cara kerja bantuan darurat, kuota antrean per jam, dan pembayaran QRIS.
+              Cara kerja bantuan darurat, kuota antrean per jam, dan pembayaran.
             </p>
           </Reveal>
           <Reveal>
@@ -499,7 +499,7 @@ export default function HomePage() {
                 Punya bengkel? Antrean jadi lebih rapi.
               </h2>
               <p className="mt-4 max-w-xl text-sm leading-relaxed font-medium text-on-primary/85 sm:text-subtitle">
-                Atur kapasitas per jam, kelola tim mekanik, terima panggilan darurat dalam radius 5 km, dan verifikasi pembayaran QRIS dari satu dashboard.
+                Atur kapasitas per jam, kelola tim mekanik, terima panggilan darurat dalam radius 5 km, dan pantau pembayaran dari satu dashboard.
               </p>
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -578,8 +578,8 @@ const GUIDES: Record<Guide, { label: string; intro: string; steps: Step[]; cta: 
       },
       {
         num: '03',
-        title: 'Datang & bayar QRIS',
-        text: 'Tunjukkan nomor pesanan saat tiba di bengkel, scan QRIS resmi bengkel, unggah bukti bayar, lalu beri ulasan untuk mekanik.',
+        title: 'Datang & bayar',
+        text: 'Tunjukkan nomor pesanan saat tiba di bengkel, bayar sesuai rincian tagihan, konfirmasi servis selesai, lalu beri ulasan.',
         note: 'Menu Pesanan Saya',
       },
     ],
@@ -604,7 +604,7 @@ const GUIDES: Record<Guide, { label: string; intro: string; steps: Step[]; cta: 
       {
         num: '03',
         title: 'Mekanik datang ke lokasi',
-        text: 'Pantau status penanganan secara langsung, hubungi mekanik via telepon/WhatsApp, lalu bayar melalui QRIS bengkel.',
+        text: 'Pantau status penanganan secara langsung, hubungi mekanik via telepon/WhatsApp, lalu bayar sesuai rincian tagihan.',
         note: 'Halaman tracking SOS',
       },
     ],
@@ -623,13 +623,13 @@ const GUIDES: Record<Guide, { label: string; intro: string; steps: Step[]; cta: 
       {
         num: '02',
         title: 'Atur layanan, stok & tim',
-        text: 'Tambahkan daftar layanan, katalog spare part, mekanik beserta keahliannya, serta kode QRIS resmi bengkel.',
+        text: 'Tambahkan daftar layanan, katalog spare part, mekanik beserta keahliannya, serta rekening pencairan.',
         note: 'Portal Mitra Bengkel',
       },
       {
         num: '03',
         title: 'Terima booking & panggilan SOS',
-        text: 'Kelola antrean harian, tanggapi panggilan darurat radius 5 km dalam 2 menit, dan verifikasi pembayaran dari satu dashboard.',
+        text: 'Kelola antrean harian, tanggapi panggilan darurat radius 5 km dalam 2 menit, dan tarik saldo dari satu dashboard.',
         note: 'Ringkasan harian mitra',
       },
     ],
@@ -711,13 +711,13 @@ function HowItWorksSection({ onOpenSos }: { onOpenSos: () => void }) {
   );
 }
 
-/** Testimonials from real customer reviews of the best-rated workshops (nothing invented). */
+/** Real customer reviews of the best-rated workshops (nothing invented), shown with the area instead of the name. */
 function ReviewsSection({ workshops }: { workshops: Workshop[] }) {
   const rated = [...workshops].filter((w) => w.total_reviews > 0).sort((a, b) => b.avg_rating - a.avg_rating).slice(0, 3);
   const results = useQueries({ queries: rated.map((w) => ({ queryKey: ['reviews', w.id, 'featured'], queryFn: () => workshopApi.reviews(w.id, { limit: 5 }) })) });
   const reviews = results
-    .flatMap((r, i) => (r.data ?? []).map((rv) => ({ ...rv, workshop: rated[i].name })))
-    .filter((r) => r.rating >= 4 && r.comment)
+    .flatMap((r, i) => (r.data ?? []).map((rv) => ({ ...rv, area: areaOf(rated[i].address, rated[i].name), workshopName: rated[i].name })))
+    .filter((r) => r.rating >= 4 && r.comment && !r.comment.toLowerCase().includes(r.workshopName.toLowerCase()))
     .slice(0, 3);
   if (reviews.length === 0) return null;
   const total = rated.reduce((s, w) => s + w.total_reviews, 0);
@@ -751,7 +751,7 @@ function ReviewsSection({ workshops }: { workshops: Workshop[] }) {
                 <img src="/default-avatar.svg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-line object-cover" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-bold text-ink">{r.customer_name}</span>
-                  <span className="block truncate text-xs text-ink-2">{r.workshop}</span>
+                  <span className="block truncate text-xs text-ink-2">Bengkel di {r.area}</span>
                 </span>
               </figcaption>
             </figure>
@@ -805,7 +805,7 @@ function HomeSparePartCard({ part }: { part: PublicSparePart }) {
           {part.name}
         </h3>
 
-        <p className="mt-1.5 truncate text-xs text-ink-2">{part.workshop_name}</p>
+        <p className="mt-1.5 truncate text-xs text-ink-2">{areaOf(part.workshop_address, part.workshop_name)}</p>
 
         <div className="mt-auto pt-4">
           <div className="flex items-center justify-between gap-2 border-t border-line/70 pt-3">
@@ -831,7 +831,7 @@ function PlatformNumbers() {
   ].filter((x): x is { value: string; label: string } => !!x);
   const colsClass = items.length === 4 ? 'lg:grid-cols-4' : items.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-5';
   return (
-    <div role="group" aria-label="RodaSiaga dalam angka" data-testid="platform-numbers" className="mt-6 border-y border-line py-4 sm:mt-7 sm:py-5">
+    <div role="group" aria-label="SOS dalam angka" data-testid="platform-numbers" className="mt-6 border-y border-line py-4 sm:mt-7 sm:py-5">
       <RevealGroup className={cx('grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3', colsClass)}>
         {items.map((i) => (
           <RevealItem key={i.label} className="min-w-0">

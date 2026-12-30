@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { orderApi, paymentApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { Order, OrderStatus } from '@/services/api/types';
+import { useGatewayMode } from '@/hooks/useGatewayMode';
 import { useAuth } from '@/services/auth/AuthProvider';
 import {
   BookingHero,
@@ -117,12 +118,13 @@ function useOrder(id: string) {
   });
 }
 
-/** Pay the workshop's QRIS (manual mode) or via DOKU Checkout (gateway mode). */
+/** DOKU: pick a method, see the bill, pay. The workshop's own QRIS only appears when the API runs in manual mode. */
 export function PaymentPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data: order, isLoading, error } = useOrder(id);
+  const gateway = useGatewayMode();
   const { data: payment } = useQuery({
     queryKey: ['payment', id],
     queryFn: () => paymentApi.get(id),
@@ -134,7 +136,7 @@ export function PaymentPage() {
   if (error || !order) return <Alert tone="danger">{errorMessage(error)}</Alert>;
   if (user?.id !== order.customer_id || !canUploadProof(order)) return <Navigate to={`/orders/${order.id}`} replace />;
   const b = order.booking;
-  const isDokuMode = payment?.provider === 'DOKU' || payment?.gateway_enabled === true || order.payment.provider === 'DOKU';
+  const isDokuMode = payment?.gateway_enabled ?? gateway;
 
   return (
     <div className="mx-auto w-full max-w-xl">
@@ -142,7 +144,7 @@ export function PaymentPage() {
         back={`/orders/${order.id}`}
         backLabel="Lihat tiket booking"
         title="Pembayaran"
-        subtitle={isDokuMode ? 'Bayar otomatis via QRIS, Virtual Account, atau E-Wallet.' : 'Bayar ke QRIS bengkel, lalu kirim buktinya.'}
+        subtitle={isDokuMode ? 'Pilih metode bayar dan periksa rincian tagihan Anda.' : 'Bayar ke QRIS bengkel, lalu kirim buktinya.'}
       />
 
       <NoteBox tone="warning" title="Menunggu pembayaran">
@@ -164,7 +166,7 @@ export function PaymentPage() {
           rows={[
             ['Bengkel', order.workshop?.name ?? '-'],
             b && ['Layanan', b.service_name],
-            ...(order.spare_parts ?? []).map((sp): [string, string] => [`+ ${sp.name}`, rupiah(sp.price)]),
+            ...(isDokuMode ? [] : (order.spare_parts ?? []).map((sp): [string, string] => [`+ ${sp.name}`, rupiah(sp.price)])),
             ['Kendaraan', [vehicleLabel(order.vehicle_type), order.vehicle_plate].filter(Boolean).join(' · ')],
             b && ['Jadwal', `${shortDate(b.booking_date)} · ${dotTime(b.time_slot)} WIB`],
             [
@@ -174,7 +176,7 @@ export function PaymentPage() {
                 <CopyButton text={order.order_number} label="Salin" className="h-8 px-2" />
               </span>,
             ],
-            ['Total', rupiah(order.total_amount)],
+            !isDokuMode && ['Total', rupiah(order.total_amount)],
           ]}
         />
       </ScreenSection>
@@ -201,6 +203,7 @@ export function OrderDetailPage() {
   const [rescheduling, setRescheduling] = useState(false);
   const navigate = useNavigate();
   const { data: order, isLoading, error } = useOrder(id);
+  const gateway = useGatewayMode();
   const autoSyncedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!order || order.payment.provider !== 'DOKU' || order.payment.status !== 'UNPAID' || !order.payment.provider_ref) return;
@@ -317,9 +320,9 @@ export function OrderDetailPage() {
         {cancel.error && <Alert tone="danger">{errorMessage(cancel.error)}</Alert>}
       </div>
       {pay ? (
-        <BottomBar caption="Total bayar" amount={rupiah(order.payment.amount || order.total_amount)}>
+        <BottomBar caption={gateway ? 'Biaya bengkel' : 'Total bayar'} amount={rupiah(order.payment.amount || order.total_amount)}>
           <ScreenLink to={`/orders/${order.id}/pay`} data-testid="pay-now">
-            Bayar sekarang →
+            Lihat tagihan →
           </ScreenLink>
         </BottomBar>
       ) : (

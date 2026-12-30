@@ -21,4 +21,7 @@ process.env.GMAIL_REFRESH_TOKEN = '';
 process.env.STORAGE_DRIVER = 'local';
 process.env.PAYMENT_PROVIDER = 'manual';
 process.env.PLATFORM_FEE_PERCENT = '0';
+process.env.ADMIN_FEE = '2000';
+process.env.ESCROW_AUTO_RELEASE_HOURS = '0';
+process.env.DOKU_ENV = 'sandbox';
 process.env.HEIC_MAX_MEGAPIXELS = '13'; // exercise the server-side HEIC fallback

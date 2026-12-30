@@ -8,6 +8,7 @@ import { MAX_WORKSHOP_PHOTOS, holidayRepository, mechanicRepository, photoReposi
 import { sparePartRepository } from '../spare-part/spare-part.repository';
 import type { ListWorkshopsQuery, MechanicInput, ServiceInput, UpdateMechanicInput, UpdateProfileInput, UpdateServiceInput } from './workshop.schema';
 import { mechanicPhoto, workshopPhotoVariants } from '../../common/utils/photos';
+import { env } from '../../config/env';
 import { logger } from '../../config/logger';
 
 /** Public projection: hides internal/owner-only fields. */
@@ -66,7 +67,7 @@ export const workshopService = {
   async myWorkshop(ownerId: string) {
     const w = await ownedWorkshop(ownerId);
     const { qris_image_path, ...rest } = w;
-    return { ...rest, has_qris: Boolean(qris_image_path) };
+    return { ...rest, has_qris: Boolean(qris_image_path), manual_qris_enabled: env.PAYMENT_PROVIDER === 'manual' };
   },
 
   async updateProfile(ownerId: string, patch: UpdateProfileInput) {
@@ -76,6 +77,7 @@ export const workshopService = {
   },
 
   async uploadQris(ownerId: string, file: { buffer: Buffer; mimetype: string }) {
+    if (env.PAYMENT_PROVIDER !== 'manual') throw AppError.conflict('Payments go through DOKU; a workshop QRIS is no longer used', 'GATEWAY_PAYMENT_ONLY');
     const w = await ownedWorkshop(ownerId);
     const key = await saveImage('qris', file.buffer, file.mimetype as AllowedImageMime);
     try {

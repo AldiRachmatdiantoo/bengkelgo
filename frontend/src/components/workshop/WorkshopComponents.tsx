@@ -53,6 +53,16 @@ export function friendlyDay(isoDate: string) {
 /** Last meaningful part of an address ("Gambir, Jakarta Pusat"). */
 export const regionOf = (address: string) => address.split(',').map((p) => p.trim()).filter(Boolean).slice(-2).join(', ');
 
+/** Area of a workshop without naming it ("Semampir, Surabaya"): the landing page compares location and rating only. */
+export function areaOf(address: string, workshopName: string) {
+  const name = workshopName.trim().toLowerCase();
+  const parts = address
+    .split(/[,\n]/)
+    .map((p) => p.replace(/\b\d{5}\b/, '').trim())
+    .filter((p) => p && !p.toLowerCase().includes(name));
+  return parts.slice(-2).join(', ') || 'Lokasi di peta';
+}
+
 /**
  * Workshop card (Figma "Pilih bengkel"): cover photo or the line art, name with the rating on the right, address,
  * and the distance (or opening hours) in the accent. Two sit side by side on phones, so the text stays short there.
@@ -127,8 +137,8 @@ export function WorkshopCard({ workshop, featured, date, vehicle }: { workshop: 
 }
 
 /**
- * Landing workshop card (modern dark-mode listing style): clean media header with subtle gradient & frosted status
- * pills, 3-tier typography hierarchy (meta row -> title -> address), and a lightweight footer with hours + inline CTA.
+ * Landing workshop card: clean media header with status pills, then vehicle type + rating, the area, and a footer with
+ * distance or hours. The workshop's name is left out on purpose: visitors choose by location and rating.
  * The whole card is one link so there are no nested interactive elements.
  */
 export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
@@ -193,15 +203,9 @@ export function WorkshopFeatureCard({ workshop }: { workshop: Workshop }) {
           </span>
         </div>
 
-        {/* Tier 2 primary: workshop name */}
-        <h3 className="mt-2.5 line-clamp-1 text-sm leading-snug font-bold text-ink transition-colors group-hover:text-primary sm:text-subtitle">
-          {workshop.name}
+        <h3 className="mt-2.5 line-clamp-2 text-sm leading-snug font-bold text-ink transition-colors group-hover:text-primary sm:text-subtitle">
+          {areaOf(workshop.address, workshop.name)}
         </h3>
-
-        {/* Tier 3 secondary: address */}
-        {workshop.address && (
-          <p className="mt-1 line-clamp-1 text-xs text-ink-3">{workshop.address}</p>
-        )}
 
         {/* Lightweight footer: distance (when GPS active) or hours + inline CTA */}
         <div className="mt-auto pt-4">

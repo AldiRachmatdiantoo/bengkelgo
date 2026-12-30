@@ -36,6 +36,11 @@ export interface PlatformWalletSummary {
   total_pending_payout_balance: number;
   total_withdrawn: number;
   total_platform_fee: number;
+  /** Admin and DOKU fees customers paid on settled orders. */
+  total_admin_fee: number;
+  total_gateway_fee: number;
+  /** Part of total_available_balance backed by real (production) payments. */
+  total_withdrawable_balance: number;
   pending_count: number;
 }
 
@@ -52,6 +57,7 @@ export interface LockedWorkshopPayoutInfo extends BankAccountInfo {
 }
 
 export interface WorkshopPayoutRow {
+  gateway_env: 'sandbox' | 'production';
   id: string;
   workshop_id: string;
   amount: number;
@@ -89,7 +95,28 @@ const BALANCE_AGG_SQL = `
   COALESCE(SUM(amount) FILTER (WHERE type = 'PLATFORM_FEE'), 0)::float8 AS total_platform_fee
 `;
 
+/**
+ * Money that may really be paid out: released earnings of orders paid through DOKU in production, minus the payouts
+ * requested against them. Sandbox payments are test money, and manual proofs never passed through the platform.
+ */
+const withdrawableSql = (where: string) => `
+  SELECT GREATEST(0, COALESCE(SUM(CASE
+           WHEN wt.type = 'ESCROW_RELEASE' AND t.gateway_env = 'production' THEN wt.amount
+           WHEN wt.type = 'PLATFORM_FEE'   AND t.gateway_env = 'production' THEN -wt.amount
+           WHEN wt.type = 'PAYOUT_REQUEST' AND wp.gateway_env = 'production' THEN -wt.amount
+           WHEN wt.type = 'PAYOUT_REFUND'  AND wp.gateway_env = 'production' THEN wt.amount
+           ELSE 0 END), 0))::float8 AS withdrawable
+  FROM workshop_wallet_transactions wt
+  LEFT JOIN transactions t ON t.order_id = wt.order_id
+  LEFT JOIN workshop_payouts wp ON wp.id = wt.payout_id
+  ${where}`;
+
 export const walletRepository = {
+  async getWithdrawable(q: Queryable, workshopId: string): Promise<number> {
+    const { rows } = await q.query<{ withdrawable: number }>(withdrawableSql('WHERE wt.workshop_id = $1'), [workshopId]);
+    return rows[0].withdrawable;
+  },
+
   /** Idempotent: uq_wallet_tx_escrow_hold_order guarantees at most one ESCROW_HOLD per order. */
   async insertEscrowHold(
     q: Queryable,
@@ -175,7 +202,17 @@ export const walletRepository = {
        FROM workshop_wallet_transactions`,
     );
     const r = rows[0];
+    const [fees, real] = await Promise.all([
+      q.query<{ admin_fee: number; gateway_fee: number }>(
+        `SELECT COALESCE(SUM(admin_fee), 0)::float8 AS admin_fee, COALESCE(SUM(gateway_fee), 0)::float8 AS gateway_fee
+         FROM transactions WHERE status = 'VERIFIED'`,
+      ),
+      q.query<{ withdrawable: number }>(withdrawableSql('')),
+    ]);
     return {
+      total_admin_fee: fees.rows[0].admin_fee,
+      total_gateway_fee: fees.rows[0].gateway_fee,
+      total_withdrawable_balance: real.rows[0].withdrawable,
       total_escrow_balance: r.escrow_balance,
       total_available_balance: r.available_balance,
       total_pending_payout_balance: r.pending_payout_balance,
@@ -247,7 +284,7 @@ export const walletRepository = {
     const { rows } = await q.query<WorkshopPayoutRow>(
       `INSERT INTO workshop_payouts (workshop_id, amount, bank_name, bank_account_number, bank_account_holder, note)
        VALUES ($1, $2, $3, $4, $5, $6)
-       RETURNING id, workshop_id, amount::float8 AS amount, bank_name, bank_account_number, bank_account_holder,
+       RETURNING id, gateway_env, workshop_id, amount::float8 AS amount, bank_name, bank_account_number, bank_account_holder,
                  status, proof_path, note, processed_by, processed_at, created_at`,
       [p.workshopId, p.amount, p.bank_name, p.bank_account_number, p.bank_account_holder, p.note ?? null],
     );
@@ -260,7 +297,7 @@ export const walletRepository = {
     p: { status?: PayoutStatus; limit: number; offset: number },
   ): Promise<WorkshopPayoutRow[]> {
     const { rows } = await q.query<WorkshopPayoutRow>(
-      `SELECT id, workshop_id, amount::float8 AS amount, bank_name, bank_account_number, bank_account_holder,
+      `SELECT id, gateway_env, workshop_id, amount::float8 AS amount, bank_name, bank_account_number, bank_account_holder,
               status, proof_path, note, processed_by, processed_at, created_at
        FROM workshop_payouts
        WHERE workshop_id = $1 AND ($2::payout_status IS NULL OR status = $2)
@@ -276,7 +313,7 @@ export const walletRepository = {
     p: { status?: PayoutStatus; limit: number; offset: number },
   ): Promise<AdminPayoutRow[]> {
     const { rows } = await q.query<AdminPayoutRow>(
-      `SELECT wp.id, wp.workshop_id, wp.amount::float8 AS amount, wp.bank_name, wp.bank_account_number,
+      `SELECT wp.id, wp.gateway_env, wp.workshop_id, wp.amount::float8 AS amount, wp.bank_name, wp.bank_account_number,
               wp.bank_account_holder, wp.status, wp.proof_path, wp.note, wp.processed_by, wp.processed_at, wp.created_at,
               w.name AS workshop_name, w.owner_id, u.name AS owner_name, u.phone AS owner_phone,
               adm.name AS processed_by_name
@@ -294,7 +331,7 @@ export const walletRepository = {
 
   async findPayoutById(q: Queryable, id: string): Promise<AdminPayoutRow | null> {
     const { rows } = await q.query<AdminPayoutRow>(
-      `SELECT wp.id, wp.workshop_id, wp.amount::float8 AS amount, wp.bank_name, wp.bank_account_number,
+      `SELECT wp.id, wp.gateway_env, wp.workshop_id, wp.amount::float8 AS amount, wp.bank_name, wp.bank_account_number,
               wp.bank_account_holder, wp.status, wp.proof_path, wp.note, wp.processed_by, wp.processed_at, wp.created_at,
               w.name AS workshop_name, w.owner_id, u.name AS owner_name, u.phone AS owner_phone,
               adm.name AS processed_by_name
@@ -310,7 +347,7 @@ export const walletRepository = {
 
   async findPayoutForUpdate(q: Queryable, id: string): Promise<AdminPayoutRow | null> {
     const { rows } = await q.query<AdminPayoutRow>(
-      `SELECT wp.id, wp.workshop_id, wp.amount::float8 AS amount, wp.bank_name, wp.bank_account_number,
+      `SELECT wp.id, wp.gateway_env, wp.workshop_id, wp.amount::float8 AS amount, wp.bank_name, wp.bank_account_number,
               wp.bank_account_holder, wp.status, wp.proof_path, wp.note, wp.processed_by, wp.processed_at, wp.created_at,
               w.name AS workshop_name, w.owner_id, u.name AS owner_name, u.phone AS owner_phone,
               adm.name AS processed_by_name
@@ -338,7 +375,7 @@ export const walletRepository = {
            processed_by = $5,
            processed_at = NOW()
        WHERE id = $1
-       RETURNING id, workshop_id, amount::float8 AS amount, bank_name, bank_account_number, bank_account_holder,
+       RETURNING id, gateway_env, workshop_id, amount::float8 AS amount, bank_name, bank_account_number, bank_account_holder,
                  status, proof_path, note, processed_by, processed_at, created_at`,
       [id, p.status, p.proofPath ?? null, p.note ?? null, p.processedBy],
     );

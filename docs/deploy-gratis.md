@@ -113,9 +113,9 @@ Output `Admin account ready: ...` berarti berhasil. Akun bengkel & pelanggan dib
 2. Login admin → **Kesehatan sistem** (`/admin/health`):
    - Database, PostGIS: hijau; Migrasi: 001–005; Penjadwal: aktif.
    - **IP Anda menurut server** harus sama dengan IP internet Anda (cek di [whatismyip.com](https://www.whatismyip.com)). Kalau yang tampil IP lain, lihat baris `x-forwarded-for` di kartu yang sama: hitung berapa alamat (termasuk `remote_address`) yang ada di sebelah kanan IP Anda, lalu isi angka itu di `TRUST_PROXY` di Render. Hasil pengukuran 20 Okt 2026 (Vercel → Cloudflare → Render): `TRUST_PROXY=4`. Ini penting: kalau salah, semua pengguna berbagi satu batas percobaan login.
-3. Daftarkan bengkel → setujui di admin → owner unggah QRIS & foto → buka halaman bengkel: gambar tampil (tersimpan di Supabase Storage).
+3. Daftarkan bengkel → setujui di admin → owner unggah foto dan isi rekening pencairan → buka halaman bengkel: gambar tampil (tersimpan di Supabase Storage).
 4. Buat booking dengan akun pelanggan → email **"Booking terkonfirmasi"** masuk dalam ±1 menit (cek juga Spam). Kalau tidak masuk: Render → **Logs**, cari `Booking email failed`.
-5. Unggah bukti bayar → owner memverifikasi → selesai.
+5. Buka tagihan → pilih metode → bayar lewat simulator DOKU sandbox → status menjadi Lunas → owner menyelesaikan servis → pelanggan mengonfirmasi → saldo masuk ke dompet bengkel. Saldo sandbox tidak bisa ditarik. Variabel di Render: `PAYMENT_PROVIDER=doku`, `DOKU_ENV`, `DOKU_CLIENT_ID`, `DOKU_SECRET_KEY`, dan `ADMIN_FEE` (opsional, bawaan 2000).
 
 ## Setelah ini
 

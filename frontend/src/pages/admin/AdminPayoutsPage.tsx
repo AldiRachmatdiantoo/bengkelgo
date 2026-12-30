@@ -47,10 +47,10 @@ export default function AdminPayoutsPage() {
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold text-primary">Escrow &amp; Pencairan</p>
+          <p className="text-xs font-semibold text-primary">Dana &amp; pencairan</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">Pencairan mitra</h1>
           <p className="mt-1 max-w-2xl text-sm text-ink-2">
-            Pantau total dana escrow platform dan proses pengajuan tarik saldo ke rekening bengkel mitra.
+            Pantau dana yang ditahan, pembagian biaya, dan setujui pengajuan tarik saldo bengkel mitra.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void payouts.refetch()} loading={payouts.isFetching}>
@@ -61,15 +61,15 @@ export default function AdminPayoutsPage() {
       {payouts.error && <Alert tone="danger">{errorMessage(payouts.error)}</Alert>}
 
       {payouts.isLoading ? (
-        <SkeletonStats count={4} />
+        <SkeletonStats count={6} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="admin-payout-summary">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="admin-payout-summary">
           <div className="rounded-xl border border-line bg-card p-4">
-            <p className="text-xs text-ink-2">Total escrow tertahan</p>
+            <p className="text-xs text-ink-2">Dana ditahan</p>
             <p className="mt-1.5 text-xl font-bold text-ink tabular-nums">
               {summary ? rupiah(summary.total_escrow_balance) : '-'}
             </p>
-            <p className="mt-1 text-xs text-ink-3">Menunggu servis selesai</p>
+            <p className="mt-1 text-xs text-ink-3">Menunggu konfirmasi pelanggan</p>
           </div>
 
           <div className="rounded-xl border border-line bg-card p-4">
@@ -94,7 +94,11 @@ export default function AdminPayoutsPage() {
             <p className="mt-1.5 text-xl font-bold text-ink tabular-nums">
               {summary ? rupiah(summary.total_available_balance) : '-'}
             </p>
-            <p className="mt-1 text-xs text-ink-3">Belum diajukan pencairan</p>
+            <p className="mt-1 text-xs text-ink-3">
+              {summary && summary.total_withdrawable_balance < summary.total_available_balance
+                ? `${rupiah(summary.total_withdrawable_balance)} bisa dicairkan, sisanya uji coba`
+                : 'Belum diajukan pencairan'}
+            </p>
           </div>
 
           <div className="rounded-xl border border-line bg-card p-4">
@@ -103,6 +107,22 @@ export default function AdminPayoutsPage() {
               {summary ? rupiah(summary.total_withdrawn) : '-'}
             </p>
             <p className="mt-1 text-xs text-ink-3">Total transfer selesai ke mitra</p>
+          </div>
+
+          <div className="rounded-xl border border-line bg-card p-4">
+            <p className="text-xs text-ink-2">Jasa admin</p>
+            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums" data-testid="admin-fee-total">
+              {summary ? rupiah(summary.total_admin_fee) : '-'}
+            </p>
+            <p className="mt-1 text-xs text-ink-3">Bagian platform dari pesanan lunas</p>
+          </div>
+
+          <div className="rounded-xl border border-line bg-card p-4">
+            <p className="text-xs text-ink-2">Jasa DOKU</p>
+            <p className="mt-1.5 text-xl font-bold text-ink tabular-nums" data-testid="gateway-fee-total">
+              {summary ? rupiah(summary.total_gateway_fee) : '-'}
+            </p>
+            <p className="mt-1 text-xs text-ink-3">Dibayar pelanggan untuk biaya DOKU</p>
           </div>
         </div>
       )}
@@ -148,7 +168,10 @@ export default function AdminPayoutsPage() {
                 </Td>
                 <Td className="font-mono font-bold text-ink tabular-nums whitespace-nowrap">{rupiah(p.amount)}</Td>
                 <Td>
-                  <Badge tone={st.tone}>{st.label}</Badge>
+                  <div className="flex flex-wrap gap-1.5">
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                    {p.gateway_env === 'sandbox' && <Badge tone="warning">Uji coba</Badge>}
+                  </div>
                   {p.note && <p className="mt-1 max-w-52 text-xs text-ink-2">{p.note}</p>}
                 </Td>
                 <Td className="text-xs text-ink-2 whitespace-nowrap">
@@ -163,9 +186,13 @@ export default function AdminPayoutsPage() {
                 <Td className="whitespace-nowrap">
                   {p.status === 'PENDING' ? (
                     <div className="flex items-center gap-2">
-                      <Button size="sm" onClick={() => setApproveTarget(p)} data-testid={`approve-payout-${p.id}`}>
-                        Tandai Ditransfer
-                      </Button>
+                      {p.gateway_env === 'sandbox' ? (
+                        <span className="text-xs text-ink-3">Dana uji coba, tidak bisa dicairkan</span>
+                      ) : (
+                        <Button size="sm" onClick={() => setApproveTarget(p)} data-testid={`approve-payout-${p.id}`}>
+                          Tandai Ditransfer
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="sm"

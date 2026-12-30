@@ -34,7 +34,9 @@ const DETAIL_SQL = `
            ) ORDER BY bsp.created_at, bsp.name)
            FROM booking_spare_parts bsp WHERE bsp.order_id = o.id
          ), '[]'::json) AS spare_parts,
-         json_build_object('status', t.status, 'amount', t.amount, 'uploaded_at', t.uploaded_at,
+         json_build_object('status', t.status, 'amount', t.amount,
+           'payment_method', t.payment_method, 'gateway_fee', t.gateway_fee, 'admin_fee', t.admin_fee,
+           'total_amount', t.amount + t.gateway_fee + t.admin_fee, 'gateway_env', t.gateway_env, 'uploaded_at', t.uploaded_at,
            'verified_at', t.verified_at, 'rejection_reason', t.rejection_reason,
            'refunded_at', t.refunded_at, 'refund_note', t.refund_note,
            'invoice_number', t.invoice_number, 'payer_reference', t.payer_reference, 'payer_name', t.payer_name,
@@ -70,9 +72,9 @@ async function lockPaymentStatus(tx: TxClient, orderId: string) {
 }
 
 /**
- * Money of a cancelled order must not stay "paid". Payments go straight to the workshop's QRIS, so the
- * workshop returns the money itself and confirms it here (payment -> REFUNDED). A proof that is still
- * waiting for verification has to be verified or rejected first, so no transfer is left unaccounted for.
+ * Money of a cancelled order must not stay "paid". The workshop confirms here that the customer got the money
+ * back (payment -> REFUNDED, escrow reversed); DOKU money is held by the platform, so it arranges that with the
+ * admin first. A proof that is still waiting for verification has to be verified or rejected first.
  */
 async function settlePaymentOnOwnerCancel(tx: TxClient, orderId: string, workshopId: string | null, ownerId: string, input: UpdateStatusInput) {
   const payment = await lockPaymentStatus(tx, orderId);
@@ -83,9 +85,9 @@ async function settlePaymentOnOwnerCancel(tx: TxClient, orderId: string, worksho
   if (!input.refund_confirmed) {
     throw AppError.conflict('This order is paid: return the money to the customer and confirm the refund to cancel', 'REFUND_CONFIRMATION_REQUIRED');
   }
-  const { rows } = await tx.query<{ amount: number }>(
+  const { rows } = await tx.query<{ amount: number; total: number }>(
     `UPDATE transactions SET status = 'REFUNDED', refunded_at = NOW(), refunded_by = $2, refund_note = $3, updated_at = NOW()
-     WHERE order_id = $1 RETURNING amount`,
+     WHERE order_id = $1 RETURNING amount, amount + gateway_fee + admin_fee AS total`,
     [orderId, ownerId, input.refund_note ?? null],
   );
   await walletService.recordOrderRefund(tx, {
@@ -98,9 +100,9 @@ async function settlePaymentOnOwnerCancel(tx: TxClient, orderId: string, worksho
     action: 'PAYMENT_REFUNDED',
     entity: 'order',
     entityId: orderId,
-    details: { amount: rows[0].amount, note: input.refund_note ?? null },
+    details: { amount: rows[0].amount, total: rows[0].total, note: input.refund_note ?? null },
   });
-  await notif.notifyOrder(tx, orderId, 'CUSTOMER', { type: 'PAYMENT_REFUNDED', title: 'Dana dikembalikan bengkel', body: notif.rupiah(rows[0].amount) });
+  await notif.notifyOrder(tx, orderId, 'CUSTOMER', { type: 'PAYMENT_REFUNDED', title: 'Dana dikembalikan', body: notif.rupiah(rows[0].total) });
 }
 
 const STATUS_NOTICE: Record<string, { type: string; title: string }> = {
