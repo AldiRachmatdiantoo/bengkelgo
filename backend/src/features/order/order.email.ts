@@ -17,6 +17,11 @@ export interface OrderEmailData {
   order_number: string;
   type: 'BOOKING' | 'EMERGENCY';
   total_amount: number;
+  /** Payment bill; total_paid = workshop price + both fees. */
+  spare_parts_amount: number;
+  gateway_fee: number;
+  admin_fee: number;
+  total_paid: number;
   customer_name: string;
   customer_email: string | null;
   workshop_name: string | null;
@@ -40,12 +45,25 @@ function whatOf(r: OrderEmailData) {
   return [r.service_name ?? 'Booking servis', when].filter(Boolean).join(', ');
 }
 
+/** The itemised bill, like a restaurant receipt. */
+function billRows(r: OrderEmailData): [string, string][] {
+  const parts = Number(r.spare_parts_amount);
+  const fees = Number(r.gateway_fee) + Number(r.admin_fee);
+  return [
+    ['Jasa servis', rupiah(Number(r.total_paid) - fees - parts)],
+    ...(parts > 0 ? ([['Spare part', rupiah(parts)]] as [string, string][]) : []),
+    ...(Number(r.admin_fee) > 0 ? ([['Jasa admin', rupiah(r.admin_fee)]] as [string, string][]) : []),
+    ...(Number(r.gateway_fee) > 0 ? ([['Jasa pembayaran DOKU', rupiah(r.gateway_fee)]] as [string, string][]) : []),
+    ['Total dibayar', rupiah(r.total_paid)],
+  ];
+}
+
 export function renderOrderEmail(kind: OrderEmailKind, r: OrderEmailData) {
   const what = whatOf(r);
   const orderUrl = appUrl(`/orders/${r.order_id}`);
   const searchUrl = appUrl('/workshops');
   const contact = r.workshop_phone ? `hubungi bengkel di ${r.workshop_phone} bila ada pertanyaan.` : 'hubungi bengkel melalui halaman pesanan bila ada pertanyaan.';
-  const footer = `Email ini dikirim otomatis karena Anda memiliki pesanan di RodaSiaga. Mohon tidak membalas email ini; ${contact}`;
+  const footer = `Email ini dikirim otomatis karena Anda memiliki pesanan di SOS. Mohon tidak membalas email ini; ${contact}`;
   const base: [string, string][] = [
     ['Pesanan', what],
     ...(r.workshop_name ? ([['Bengkel', r.workshop_name]] as [string, string][]) : []),
@@ -60,7 +78,7 @@ export function renderOrderEmail(kind: OrderEmailKind, r: OrderEmailData) {
         tag: 'Pesanan dibatalkan',
         preheader: `${r.workshop_name ?? 'Bengkel'} membatalkan pesanan ${r.order_number}.`,
         name: r.customer_name,
-        intro: `Mohon maaf, ${r.workshop_name ?? 'bengkel'} membatalkan pesanan Anda.${refunded ? ' Dana yang sudah Anda bayarkan dikembalikan oleh bengkel.' : ''}`,
+        intro: `Mohon maaf, ${r.workshop_name ?? 'bengkel'} membatalkan pesanan Anda.${refunded ? ' Dana yang sudah Anda bayarkan dikembalikan.' : ''}`,
         rows: [
           ...base,
           ...(r.cancel_reason ? ([['Alasan', r.cancel_reason]] as [string, string][]) : []),
@@ -93,11 +111,11 @@ export function renderOrderEmail(kind: OrderEmailKind, r: OrderEmailData) {
       return renderEmail({
         subject: `Pembayaran lunas: ${r.order_number}`,
         tag: 'Pembayaran lunas',
-        preheader: `Pembayaran ${rupiah(r.total_amount)} untuk ${r.order_number} sudah diverifikasi bengkel.`,
+        preheader: `Pembayaran ${rupiah(r.total_paid)} untuk ${r.order_number} sudah diterima.`,
         name: r.customer_name,
-        intro: 'Pembayaran Anda sudah diperiksa dan diverifikasi oleh bengkel. Simpan email ini sebagai bukti pembayaran.',
-        highlight: { label: 'Total dibayar', title: rupiah(r.total_amount), subtitle: r.invoice_number ?? undefined },
-        rows: [...base, ...(r.invoice_number ? ([['Nomor invoice', r.invoice_number]] as [string, string][]) : []), ['Status', 'Lunas']],
+        intro: 'Pembayaran Anda sudah kami terima. Dana ditahan dulu dan baru diteruskan ke bengkel setelah Anda mengonfirmasi servis selesai. Simpan email ini sebagai bukti pembayaran.',
+        highlight: { label: 'Total dibayar', title: rupiah(r.total_paid), subtitle: r.invoice_number ?? undefined },
+        rows: [...base, ...(r.invoice_number ? ([['Nomor invoice', r.invoice_number]] as [string, string][]) : []), ...billRows(r), ['Status', 'Lunas']],
         button: { text: 'Lihat bukti bayar', url: orderUrl },
         tips: ['Bukti bayar resmi (e-receipt) bisa dicetak atau disimpan sebagai PDF dari halaman pesanan.'],
         footer,
@@ -105,19 +123,21 @@ export function renderOrderEmail(kind: OrderEmailKind, r: OrderEmailData) {
     case 'completed': {
       const paid = r.payment_status === 'VERIFIED';
       return renderEmail({
-        subject: `Pesanan selesai: ${r.workshop_name ?? 'RodaSiaga'}`,
+        subject: `Pesanan selesai: ${r.workshop_name ?? 'SOS'}`,
         tag: 'Pesanan selesai',
         preheader: `Pesanan ${r.order_number} sudah selesai. Bagaimana pengalaman Anda?`,
         name: r.customer_name,
-        intro: `Pesanan Anda di ${r.workshop_name ?? 'bengkel'} sudah selesai dikerjakan. Terima kasih sudah memakai RodaSiaga!`,
+        intro: `Pesanan Anda di ${r.workshop_name ?? 'bengkel'} sudah selesai dikerjakan. Terima kasih sudah memakai SOS!`,
         rows: [
           ...base,
-          ...(r.total_amount > 0 ? ([['Total biaya', rupiah(r.total_amount)]] as [string, string][]) : []),
+          ...(r.total_amount > 0 ? ([['Total biaya', rupiah(paid ? r.total_paid : r.total_amount)]] as [string, string][]) : []),
           ['Pembayaran', paid ? 'Lunas' : 'Belum lunas'],
         ],
         button: { text: 'Beri ulasan', url: orderUrl },
         tips: [
-          ...(paid ? [] : ['Belum membayar? Bayar lewat QRIS bengkel di halaman pesanan, lalu unggah bukti bayarnya.']),
+          paid
+            ? 'Jika servis sudah sesuai, tekan "Konfirmasi Servis Selesai" di halaman pesanan agar dana diteruskan ke bengkel.'
+            : 'Belum membayar? Buka halaman pesanan, pilih metode pembayaran, dan lihat rincian biayanya sebelum membayar.',
           'Ulasan Anda membantu pelanggan lain memilih bengkel yang tepat.',
         ],
         footer,
@@ -133,7 +153,11 @@ export async function emailOrderAfterCommit(tx: Queryable, orderId: string, kind
             u.name AS customer_name, u.email AS customer_email,
             w.name AS workshop_name, w.phone AS workshop_phone,
             to_char(b.booking_date, 'YYYY-MM-DD') AS booking_date, to_char(b.time_slot, 'HH24:MI') AS time_slot, s.name AS service_name,
-            t.status AS payment_status, t.invoice_number, CASE WHEN t.status = 'REFUNDED' THEN t.amount END AS refunded_amount, t.refund_note
+            t.status AS payment_status, t.invoice_number, t.refund_note,
+            COALESCE(t.gateway_fee, 0) AS gateway_fee, COALESCE(t.admin_fee, 0) AS admin_fee,
+            COALESCE(t.amount + t.gateway_fee + t.admin_fee, o.total_amount) AS total_paid,
+            CASE WHEN t.status = 'REFUNDED' THEN t.amount + t.gateway_fee + t.admin_fee END AS refunded_amount,
+            (SELECT COALESCE(SUM(price), 0) FROM booking_spare_parts bsp WHERE bsp.order_id = o.id) AS spare_parts_amount
      FROM orders o
      JOIN users u ON u.id = o.customer_id
      LEFT JOIN workshops w ON w.id = o.workshop_id

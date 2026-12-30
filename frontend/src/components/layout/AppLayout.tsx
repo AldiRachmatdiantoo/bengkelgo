@@ -8,7 +8,7 @@ import { useAuth } from '@/services/auth/AuthProvider';
 import { adminApi, orderApi, ownerApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import type { Role, User } from '@/services/api/types';
-import { BrandMark, Icon, Toaster, cx, toast, Skeleton, SkeletonPage } from '@/components/ui';
+import { BrandWordmark, Icon, Toaster, cx, toast, Skeleton, SkeletonPage } from '@/components/ui';
 import { PageFade } from '@/components/ui/motion';
 import { useProtectedImage } from '@/hooks/useProtectedImage';
 import { NotificationProvider, useOptionalNotifications } from '@/services/notifications/NotificationCenter';
@@ -26,16 +26,13 @@ const PORTAL_HOME: Partial<Record<Role, { to: string; title: string }>> = {
 
 export function Brand({ suffix, sub, light, compact }: { suffix?: string; sub?: string; light?: boolean; compact?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5" role={compact ? 'img' : undefined} aria-label={compact ? `RodaSiaga${suffix ?? ''}` : undefined}>
-      <BrandMark className="h-9 w-9" />
-      {/* compact: very narrow phones keep only the logo mark so the portal top bar fits in 375px */}
-      <span className={cx('leading-none', compact && 'max-[25rem]:hidden')}>
-        <span className={cx('text-[1.125rem] font-bold tracking-tight', light ? 'text-white' : 'text-ink')}>
-          Roda<span className={light ? 'text-sky' : 'text-primary'}>Siaga</span>
-          {suffix && <span className={light ? 'text-sky' : 'text-primary'}>{suffix}</span>}
-        </span>
-        {sub && <span className="mt-1 block font-label text-[0.625rem] font-semibold tracking-[0.04em] text-ink-3 uppercase">{sub}</span>}
+    <span className="block leading-none">
+      <span className={cx('flex items-center gap-2 text-[1.625rem]', light ? 'text-white' : 'text-ink')}>
+        <BrandWordmark />
+        {/* compact: very narrow phones keep only the logo so the portal top bar fits in 375px */}
+        {suffix && <span className={cx('text-[1.125rem] font-bold tracking-tight', light ? 'text-sky' : 'text-primary', compact && 'max-[25rem]:hidden')}>{suffix}</span>}
       </span>
+      {!compact && <span className="mt-1 block font-label text-[0.6875rem] font-semibold text-ink-2">{sub ?? 'Siaga Operasional Servis'}</span>}
     </span>
   );
 }
@@ -201,7 +198,7 @@ export function AppLayout() {
           </div>
         </div>
         <div className="mx-auto max-w-[73.5rem] px-5 py-8 sm:px-8 lg:px-10">
-          <SkeletonPage label="Menyiapkan RodaSiaga…" />
+          <SkeletonPage label="Menyiapkan halaman…" />
         </div>
       </div>
     );
@@ -250,7 +247,7 @@ function PublicShell() {
     <div className="flex min-h-screen flex-col overflow-x-clip">
       <header className={cx('sticky top-0 z-[1000] bg-card shadow-header sm:bg-card/95 sm:backdrop-blur-xl', flow && 'hidden md:block')}>
         <div className="mx-auto flex h-14 max-w-[73.5rem] items-center gap-4 px-4 sm:h-20 sm:px-8 lg:px-10">
-          <Link to="/" aria-label="RodaSiaga beranda" className="shrink-0">
+          <Link to="/" aria-label="SOS, Siaga Operasional Servis: beranda" className="shrink-0">
             <Brand />
           </Link>
           {/* Menu sits on the right, next to the account actions. */}
@@ -412,7 +409,7 @@ function PublicShell() {
               </span>
               <span className="min-w-0">
                 <span className="block font-label text-label-sm text-emergency-ink uppercase">Kendaraan mogok?</span>
-                <span className="block text-sm font-bold text-ink">Kirim SOS dari RodaSiaga</span>
+                <span className="block text-sm font-bold text-ink">Kirim permintaan darurat</span>
               </span>
             </button>
           </div>
@@ -420,7 +417,7 @@ function PublicShell() {
             title="Layanan"
             onSosClick={() => setSosModalOpen(true)}
             links={[
-              ['Cara kerja RodaSiaga', '/#cara-kerja'],
+              ['Cara kerja aplikasi', '/#cara-kerja'],
               ['Booking servis terjadwal', '/workshops?tab=booking'],
               ['Cari bengkel terdekat', '/workshops?tab=cari'],
               ['Katalog spare part', '/katalog'],
@@ -447,7 +444,7 @@ function PublicShell() {
           <div className="mx-auto flex max-w-[73.5rem] flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-24 font-label text-xs text-ink-3 sm:px-8 lg:px-10">
             <span className="flex flex-wrap items-center gap-x-5 gap-y-2 font-semibold text-ink-2">
               <span className="inline-flex items-center gap-1.5">
-                <Icon name="qr_code_2" className="text-success" /> Bayar langsung ke QRIS bengkel
+                <Icon name="receipt_long" className="text-success" /> Rincian tagihan jelas sebelum bayar
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Icon name="verified_user" className="text-primary" /> Bengkel diverifikasi admin
@@ -457,7 +454,7 @@ function PublicShell() {
               <Link to="/privasi" className="font-semibold text-ink-2 hover:text-primary hover:underline">
                 Kebijakan Privasi
               </Link>
-              <span>© {new Date().getFullYear()} RodaSiaga.</span>
+              <span>© {new Date().getFullYear()} SOS, Siaga Operasional Servis.</span>
             </span>
           </div>
         </div>
@@ -545,7 +542,7 @@ function FooterCol({ title, links, onSosClick }: { title: string; links: [string
 // ---------------------------------------------------------------- owner portal: sidebar + top bar (same pattern as admin)
 const OWNER_NAV: NavItem[] = [
   { to: '/owner', label: 'Uang & Beranda', icon: 'account_balance_wallet', end: true },
-  { to: '/owner/payments', label: 'Cek Pembayaran', icon: 'qr_code_scanner' },
+  { to: '/owner/payments', label: 'Pembayaran', icon: 'payments' },
   { to: '/owner/orders', label: 'Semua Pesanan', icon: 'receipt_long' },
   { to: '/owner/spareparts', label: 'Katalog Barang', icon: 'inventory_2' },
   { to: '/owner/emergency', label: 'Panggilan Darurat', icon: 'e911_emergency' },
@@ -578,8 +575,8 @@ function OwnerShell({ user }: { user: User }) {
 
   const w = ws.data;
   const hasServices = (services.data?.length ?? 0) > 0;
-  // Newly created workshop accounts must complete Pengaturan Bengkel (at least 1 service + QRIS) before accessing other sidebar menus.
-  const needsSetup = !!w && services.isSuccess && (!w.has_qris || !hasServices);
+  // Newly created workshop accounts must complete Pengaturan Bengkel (at least 1 service, plus QRIS when the API runs in manual mode) before accessing other sidebar menus.
+  const needsSetup = !!w && services.isSuccess && ((w.manual_qris_enabled && !w.has_qris) || !hasServices);
   const allowedDuringSetup = pathname.startsWith('/owner/profile') || pathname.startsWith('/owner/akun');
   const live = !!w && w.is_open && w.accepts_emergency;
   const toggle = useMutation({
@@ -629,7 +626,7 @@ function OwnerShell({ user }: { user: User }) {
       })}
       {needsSetup && (
         <p className="mt-2 rounded-lg border border-primary/30 bg-primary-fixed/35 px-3 py-2 text-xs leading-relaxed text-ink-2">
-          Lengkapi <b className="text-ink">Pengaturan Bengkel</b> (minimal 1 layanan &amp; QRIS) untuk membuka semua menu.
+          Lengkapi <b className="text-ink">Pengaturan Bengkel</b> (minimal 1 layanan{w?.manual_qris_enabled ? ' & QRIS' : ''}) untuk membuka semua menu.
         </p>
       )}
     </nav>
@@ -672,7 +669,7 @@ function OwnerShell({ user }: { user: User }) {
                 </div>
                 <p className={cx('mt-2 truncate text-sm font-bold', isActive ? 'text-on-primary' : 'text-ink')}>{w.name}</p>
                 <p className={cx('mt-0.5 font-label text-xs', isActive ? 'text-on-primary/80' : 'text-ink-2')}>
-                  Profil, QRIS, foto &amp; jam buka
+                  Profil, layanan, foto &amp; rekening
                 </p>
               </>
             )}

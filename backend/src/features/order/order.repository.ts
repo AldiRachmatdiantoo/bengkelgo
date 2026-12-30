@@ -84,6 +84,9 @@ export const orderRepository = {
           SET amount = $2,
               payment_url = CASE WHEN amount IS DISTINCT FROM $2 THEN NULL ELSE payment_url END,
               expired_at = CASE WHEN amount IS DISTINCT FROM $2 THEN NULL ELSE expired_at END,
+              payment_method = CASE WHEN amount IS DISTINCT FROM $2 THEN NULL ELSE payment_method END,
+              gateway_fee = CASE WHEN amount IS DISTINCT FROM $2 THEN 0 ELSE gateway_fee END,
+              admin_fee = CASE WHEN amount IS DISTINCT FROM $2 THEN 0 ELSE admin_fee END,
               updated_at = NOW()
         WHERE order_id = $1 AND status NOT IN ('VERIFIED', 'REFUNDED')`,
       [orderId, amount],

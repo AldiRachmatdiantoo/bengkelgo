@@ -68,13 +68,17 @@ const schema = z.object({
   REMINDER_CRON: z.string().default('0 8-20 * * *'),
   CRON_TIMEZONE: z.string().default('Asia/Jakarta'),
 
-  /** Active payment provider: `manual` (static QRIS + proof upload) or `doku` (DOKU Checkout). */
+  /** Active payment provider: `doku` (DOKU Checkout) or `manual` (static QRIS + proof upload; local development and tests). */
   PAYMENT_PROVIDER: z.enum(['manual', 'doku']).default('manual'),
   DOKU_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
   DOKU_CLIENT_ID: z.string().optional().default(''),
   DOKU_SECRET_KEY: z.string().optional().default(''),
-  /** Platform fee percentage (0-100) deducted on escrow release. */
+  /** Admin (platform) fee in rupiah, shown on the bill and paid by the customer on top of the workshop's price. */
+  ADMIN_FEE: z.coerce.number().int().min(0).default(2000),
+  /** Extra commission percentage (0-100) taken from the workshop's share on escrow release. */
   PLATFORM_FEE_PERCENT: z.coerce.number().min(0).max(100).default(0),
+  /** Release escrow without the customer's confirmation after this many hours. 0 = never (customer must confirm). */
+  ESCROW_AUTO_RELEASE_HOURS: z.coerce.number().min(0).default(0),
 });
 
 const parsed = schema.safeParse(process.env);

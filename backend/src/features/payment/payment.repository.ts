@@ -1,5 +1,6 @@
 import type { Queryable } from '../../common/db/transaction';
 import { localNow } from '../../common/utils/time';
+import type { GatewayEnv } from './providers/types';
 
 export interface PaymentRow {
   order_id: string;
@@ -28,7 +29,27 @@ export interface PaymentRow {
   payment_url: string | null;
   payment_channel: string | null;
   expired_at: string | null;
+  payment_method: string | null;
+  gateway_fee: number;
+  admin_fee: number;
+  gateway_env: GatewayEnv | null;
 }
+
+/** One DOKU checkout opened for an order, with the bill it was opened for. */
+export interface PaymentInvoiceRow {
+  provider_ref: string;
+  order_id: string;
+  payment_method: string | null;
+  amount: number;
+  gateway_fee: number;
+  admin_fee: number;
+  gateway_env: GatewayEnv;
+  payment_url: string | null;
+  expired_at: string | null;
+  paid_at: string | null;
+}
+
+const INVOICE_COLS = 'provider_ref, order_id, payment_method, amount, gateway_fee, admin_fee, gateway_env, payment_url, expired_at, paid_at';
 
 const SELECT_PAYMENT_BASE = `
   SELECT t.order_id, o.order_number, o.status AS order_status, o.customer_id,
@@ -36,7 +57,8 @@ const SELECT_PAYMENT_BASE = `
          o.workshop_id, t.amount, t.status,
          t.proof_path, t.proof_mime, w.qris_image_path, t.uploaded_at, t.verified_at, t.rejection_reason,
          t.refunded_at, t.refund_note, t.invoice_number, t.payer_reference, t.payer_name,
-         t.provider, t.provider_ref, t.payment_url, t.payment_channel, t.expired_at
+         t.provider, t.provider_ref, t.payment_url, t.payment_channel, t.expired_at,
+         t.payment_method, t.gateway_fee, t.admin_fee, t.gateway_env
   FROM transactions t
   JOIN orders o ON o.id = t.order_id
   JOIN users c ON c.id = o.customer_id
@@ -58,39 +80,70 @@ export const paymentRepository = {
     return rows[0] ?? null;
   },
 
-  /** Lookup a transaction by gateway provider_ref or order_number, locking the transaction row. */
+  /** Lookup a transaction by any invoice ever opened for it, or by order_number, locking the transaction row. */
   async findByRefForUpdate(q: Queryable, ref: string) {
     const { rows } = await q.query<PaymentRow>(
       `${SELECT_PAYMENT_BASE}
        WHERE t.provider_ref = $1 OR o.order_number = $1
+          OR t.order_id = (SELECT i.order_id FROM payment_invoices i WHERE i.provider_ref = $1)
        FOR UPDATE OF t`,
       [ref],
     );
     return rows[0] ?? null;
   },
 
-  /** Save gateway checkout invoice details (payment URL, reference, expiry) on the transaction row. */
-  async saveGatewayInvoice(
+  async insertInvoice(q: Queryable, i: Omit<PaymentInvoiceRow, 'paid_at'>) {
+    const { rows } = await q.query<PaymentInvoiceRow>(
+      `INSERT INTO payment_invoices (provider_ref, order_id, payment_method, amount, gateway_fee, admin_fee, gateway_env, payment_url, expired_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${INVOICE_COLS}`,
+      [i.provider_ref, i.order_id, i.payment_method, i.amount, i.gateway_fee, i.admin_fee, i.gateway_env, i.payment_url, i.expired_at],
+    );
+    return rows[0];
+  },
+
+  async findInvoice(q: Queryable, providerRef: string) {
+    const { rows } = await q.query<PaymentInvoiceRow>(`SELECT ${INVOICE_COLS} FROM payment_invoices WHERE provider_ref = $1`, [providerRef]);
+    return rows[0] ?? null;
+  },
+
+  /** Still payable checkout for exactly this bill, so switching methods back and forth does not pile up invoices. */
+  async findReusableInvoice(
     q: Queryable,
-    orderId: string,
-    inv: {
-      provider: string;
-      providerRef: string | null;
-      paymentUrl: string | null;
-      paymentChannel: string | null;
-      expiredAt: Date | null;
-    },
+    f: { orderId: string; method: string; amount: number; gatewayFee: number; adminFee: number; gatewayEnv: GatewayEnv; validUntil: Date },
   ) {
+    const { rows } = await q.query<PaymentInvoiceRow>(
+      `SELECT ${INVOICE_COLS} FROM payment_invoices
+       WHERE order_id = $1 AND payment_method = $2 AND amount = $3 AND gateway_fee = $4 AND admin_fee = $5 AND gateway_env = $6
+         AND payment_url IS NOT NULL AND paid_at IS NULL AND expired_at > $7
+       ORDER BY created_at DESC LIMIT 1`,
+      [f.orderId, f.method, f.amount, f.gatewayFee, f.adminFee, f.gatewayEnv, f.validUntil.toISOString()],
+    );
+    return rows[0] ?? null;
+  },
+
+  /** Unpaid invoices of an order, newest first (each may still be paid by the customer). */
+  async openInvoiceRefs(q: Queryable, orderId: string, gatewayEnv: GatewayEnv, limit = 4) {
+    const { rows } = await q.query<{ provider_ref: string }>(
+      `SELECT provider_ref FROM payment_invoices WHERE order_id = $1 AND gateway_env = $2 AND paid_at IS NULL ORDER BY created_at DESC LIMIT $3`,
+      [orderId, gatewayEnv, limit],
+    );
+    return rows.map((r) => r.provider_ref);
+  },
+
+  /** True the first time only, so repeated webhooks for one invoice are recognised. */
+  async markInvoicePaid(q: Queryable, providerRef: string) {
+    const { rowCount } = await q.query(`UPDATE payment_invoices SET paid_at = NOW() WHERE provider_ref = $1 AND paid_at IS NULL`, [providerRef]);
+    return (rowCount ?? 0) > 0;
+  },
+
+  /** Copies an invoice (its link and its bill) onto the transaction row as the current one. */
+  async useInvoice(q: Queryable, orderId: string, i: PaymentInvoiceRow) {
     await q.query(
       `UPDATE transactions
-          SET provider = $2,
-              provider_ref = $3,
-              payment_url = $4,
-              payment_channel = COALESCE($5, payment_channel),
-              expired_at = $6,
-              updated_at = NOW()
+          SET provider = 'DOKU', provider_ref = $2, payment_url = $3, expired_at = $4,
+              payment_method = $5, gateway_fee = $6, admin_fee = $7, gateway_env = $8, updated_at = NOW()
         WHERE order_id = $1`,
-      [orderId, inv.provider, inv.providerRef, inv.paymentUrl, inv.paymentChannel, inv.expiredAt ? inv.expiredAt.toISOString() : null],
+      [orderId, i.provider_ref, i.payment_url, i.expired_at, i.payment_method, i.gateway_fee, i.admin_fee, i.gateway_env],
     );
   },
 

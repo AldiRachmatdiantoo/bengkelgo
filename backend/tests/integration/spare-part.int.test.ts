@@ -1,7 +1,9 @@
 import request from 'supertest';
-import { app } from '../../src/app';
+import { createApp } from '../../src/app';
 import { pool } from '../../src/config/database';
 import { API, ORIGIN, createUser, createWorkshop, describeDb, pointAt, resetDb, tomorrow } from './helpers';
+
+const app = createApp();
 
 describeDb('Spare parts catalog & booking add-on (integration)', () => {
   beforeAll(async () => {

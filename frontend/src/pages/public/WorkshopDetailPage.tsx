@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { accountApi, apiAsset, bookingApi, vehicleApi, workshopApi } from '@/services/api/endpoints';
+import { accountApi, apiAsset, bookingApi, paymentApi, vehicleApi, workshopApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import { useAuth } from '@/services/auth/AuthProvider';
 import { directionsUrl, type LatLng } from '@/components/map/Maps';
@@ -123,19 +123,28 @@ export default function WorkshopDetailPage() {
     },
   });
 
-  if (detail.isLoading) return <SkeletonDetail />;
-  if (detail.error || !detail.data) return <Alert tone="danger">{errorMessage(detail.error)}</Alert>;
-  const w = detail.data;
-  const service = w.services.find((s) => s.id === serviceId);
-  const matchingServices = focusVehicle ? w.services.filter((s) => s.vehicle_type === focusVehicle) : w.services;
-  const shownServices = focusVehicle && !showAllServices && matchingServices.length > 0 ? matchingServices : w.services;
-  const hasOtherServices = !!focusVehicle && matchingServices.length > 0 && matchingServices.length < w.services.length;
+  const service = detail.data?.services.find((s) => s.id === serviceId);
   const activeVehicleFilter = service?.vehicle_type ?? focusVehicle;
-  const availableSpareParts = (w.spare_parts ?? []).filter((p) => p.is_available);
+  const availableSpareParts = (detail.data?.spare_parts ?? []).filter((p) => p.is_available);
   const matchingSpareParts = availableSpareParts.filter((p) => !activeVehicleFilter || p.vehicle_type === 'BOTH' || p.vehicle_type === activeVehicleFilter);
   const selectedParts = matchingSpareParts.filter((p) => selectedPartIds.includes(p.id));
   const sparePartsTotal = selectedParts.reduce((sum, p) => sum + p.price, 0);
   const totalEstimate = (service?.price ?? 0) + sparePartsTotal;
+  // Fees for this price (first method: QRIS); the final bill is shown again, per method, before paying.
+  const estimate = useQuery({
+    queryKey: ['payment-quote', totalEstimate],
+    queryFn: () => paymentApi.quote(totalEstimate),
+    enabled: totalEstimate > 0,
+    staleTime: 5 * 60_000,
+  });
+  const fees = totalEstimate > 0 ? estimate.data?.methods[0] : undefined;
+
+  if (detail.isLoading) return <SkeletonDetail />;
+  if (detail.error || !detail.data) return <Alert tone="danger">{errorMessage(detail.error)}</Alert>;
+  const w = detail.data;
+  const matchingServices = focusVehicle ? w.services.filter((s) => s.vehicle_type === focusVehicle) : w.services;
+  const shownServices = focusVehicle && !showAllServices && matchingServices.length > 0 ? matchingServices : w.services;
+  const hasOtherServices = !!focusVehicle && matchingServices.length > 0 && matchingServices.length < w.services.length;
   // Saved vehicles of the matching type (the API rejects a motorbike for a car service).
   const myVehicles = (vehicles.data ?? []).filter((v) => !activeVehicleFilter || v.vehicle_type === activeVehicleFilter);
   const vehicle = myVehicles.find((v) => v.id === vehicleId);
@@ -213,7 +222,7 @@ export default function WorkshopDetailPage() {
           <Icon name="chevron_right" className="text-[0.875rem]" />
           <span className="font-semibold text-ink">Detail booking</span>
           <Icon name="chevron_right" className="text-[0.875rem]" />
-          <span>Pembayaran QRIS</span>
+          <span>Pembayaran</span>
         </div>
       </div>
 
@@ -256,12 +265,10 @@ export default function WorkshopDetailPage() {
                 <Icon name="directions_car" className="text-[0.95rem] text-primary" />
                 {w.vehicle_types.map(vehicleLabel).join(' & ')}
               </span>
-              {w.has_qris && (
-                <span className="inline-flex items-center gap-1 text-ink-2">
-                  <Icon name="qr_code_2" className="text-[0.95rem] text-primary" />
-                  Bayar QRIS
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1 text-ink-2">
+                <Icon name="qr_code_2" className="text-[0.95rem] text-primary" />
+                Bayar QRIS, transfer VA, atau DANA
+              </span>
               {geo.position ? (
                 <span className="inline-flex items-center gap-1 font-bold text-primary" data-testid="workshop-distance">
                   <Icon name="near_me" className="text-[0.9rem]" />
@@ -579,7 +586,7 @@ export default function WorkshopDetailPage() {
               {book.error && <Alert tone="danger">{errorMessage(book.error)}</Alert>}
               <p className="text-xs text-ink-2">
                 {user
-                  ? 'Bayar langsung ke QRIS bengkel setelah booking dikonfirmasi.'
+                  ? 'Bayar setelah booking dikonfirmasi. Rincian tagihan tampil sebelum Anda membayar.'
                   : 'Anda diminta masuk dulu, lalu kembali ke halaman ini dengan pilihan yang sama.'}
               </p>
             </div>
@@ -677,16 +684,25 @@ export default function WorkshopDetailPage() {
                     ))}
                   </div>
                 )}
-                <div className="flex items-center justify-between gap-2 text-ink-2">
-                  <span>Biaya platform</span>
-                  <span className="font-semibold text-primary">Gratis</span>
-                </div>
+                {fees && (
+                  <>
+                    <div className="flex items-center justify-between gap-2 text-ink-2">
+                      <span>Jasa admin</span>
+                      <span className="font-medium text-ink tabular-nums">{rupiah(fees.admin_fee)}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-ink-2">
+                      <span>Jasa DOKU ({fees.label})</span>
+                      <span className="font-medium text-ink tabular-nums">{rupiah(fees.gateway_fee)}</span>
+                    </div>
+                  </>
+                )}
                 <div className="flex items-baseline justify-between border-t border-line pt-2.5">
                   <span className="font-bold text-ink">Total estimasi</span>
                   <span className="text-xl font-bold tabular-nums text-ink" data-testid="summary-total">
-                    {rupiah(totalEstimate)}
+                    {rupiah(fees?.total ?? totalEstimate)}
                   </span>
                 </div>
+                {fees && <p className="text-xs text-ink-3">Jasa DOKU mengikuti metode bayar yang Anda pilih nanti.</p>}
               </div>
 
               {/* Validation & errors */}
@@ -712,7 +728,7 @@ export default function WorkshopDetailPage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <Icon name="qr_code_2" className="mt-px shrink-0 text-[0.95rem] text-primary" />
-                  <span>Bayar langsung ke QRIS bengkel setelah booking dikonfirmasi.</span>
+                  <span>Dana ditahan dulu dan baru diteruskan ke bengkel setelah Anda konfirmasi servis selesai.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Icon name="event_available" className="mt-px shrink-0 text-[0.95rem] text-primary" />
@@ -726,8 +742,8 @@ export default function WorkshopDetailPage() {
         {/* Mobile Sticky Bottom Bar */}
         {!isDesktop && (
           <BottomBar
-            caption={selectedParts.length > 0 ? `Estimasi biaya (+${selectedParts.length} spare part)` : 'Estimasi biaya'}
-            amount={rupiah(totalEstimate)}
+            caption={selectedParts.length > 0 ? `Estimasi biaya (+${selectedParts.length} spare part)` : fees ? 'Estimasi total bayar' : 'Estimasi biaya'}
+            amount={rupiah(fees?.total ?? totalEstimate)}
           >
             <ScreenAction type="submit" disabled={wrongRole} loading={book.isPending} data-testid="booking-submit">
               Booking →

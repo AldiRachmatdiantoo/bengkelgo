@@ -163,7 +163,7 @@ export const workshopRepository = {
          WHERE w.status = 'APPROVED'
            AND ($1::float8 IS NULL OR ST_DWithin(w.location, ST_SetSRID(ST_MakePoint($2::float8, $1::float8), 4326)::geography, $3::float8))
            AND ($4::vehicle_type IS NULL OR $4::vehicle_type = ANY(w.vehicle_types))
-           AND ($5::text IS NULL OR w.name ILIKE '%' || $5::text || '%')
+           AND ($5::text IS NULL OR w.name ILIKE '%' || $5::text || '%' OR w.address ILIKE '%' || $5::text || '%')
            AND ($8::date IS NULL OR (
              w.is_open
              -- seconds since midnight: TIME + interval wraps past 24:00 (23:00 + 1h = 00:00)

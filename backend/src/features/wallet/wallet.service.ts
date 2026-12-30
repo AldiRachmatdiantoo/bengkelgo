@@ -31,6 +31,7 @@ const payoutView = (p: WorkshopPayoutRow) => ({
   bank_account_number: p.bank_account_number,
   bank_account_holder: p.bank_account_holder,
   status: p.status,
+  gateway_env: p.gateway_env,
   has_proof: Boolean(p.proof_path),
   note: p.note,
   processed_by: p.processed_by,
@@ -103,7 +104,7 @@ export const walletService = {
   async releaseEscrowForOrder(
     tx: TxClient,
     orderId: string,
-    opts: { actor: Actor; reason: 'CUSTOMER_CONFIRMED' | 'AUTO_COMPLETE_24H'; feePercent?: number },
+    opts: { actor: Actor; reason: 'CUSTOMER_CONFIRMED' | 'AUTO_COMPLETE'; feePercent?: number },
   ) {
     const order = await orderRepository.findByIdForUpdate(tx, orderId);
     if (!order || !order.workshop_id) throw AppError.notFound('Order not found');
@@ -134,8 +135,8 @@ export const walletService = {
     const grossAmount = hold ? Number(hold.amount) : Number(payment.amount);
 
     const releaseNote =
-      opts.reason === 'AUTO_COMPLETE_24H'
-        ? 'Pelepasan dana escrow otomatis (24 jam setelah selesai)'
+      opts.reason === 'AUTO_COMPLETE'
+        ? 'Pelepasan dana escrow otomatis'
         : 'Pelepasan dana escrow (dikonfirmasi pelanggan)';
 
     const releaseRow = await repo.insertEscrowRelease(tx, {
@@ -172,7 +173,7 @@ export const walletService = {
 
     const netAmount = grossAmount - platformFee;
     await audit(tx, opts.actor, {
-      action: opts.reason === 'AUTO_COMPLETE_24H' ? 'ESCROW_AUTO_RELEASED' : 'ESCROW_RELEASED',
+      action: opts.reason === 'AUTO_COMPLETE' ? 'ESCROW_AUTO_RELEASED' : 'ESCROW_RELEASED',
       entity: 'order',
       entityId: orderId,
       details: {
@@ -211,7 +212,7 @@ export const walletService = {
     });
   },
 
-  /** Cron job worker: auto-releases escrow for COMPLETED orders past 24 hours without complaint/confirmation. */
+  /** Cron worker, only scheduled when ESCROW_AUTO_RELEASE_HOURS > 0: releases escrow the customer never confirmed. */
   async autoReleaseDueOrders(olderThanHours = 24, batchSize = 50) {
     const orderIds = await repo.findOrdersEligibleForAutoRelease(db, { olderThanHours, limit: batchSize });
     let released = 0;
@@ -222,7 +223,7 @@ export const walletService = {
       try {
         const res = await withTransaction(async (tx) => {
           await setActor(tx, SYSTEM);
-          return this.releaseEscrowForOrder(tx, orderId, { actor: SYSTEM, reason: 'AUTO_COMPLETE_24H' });
+          return this.releaseEscrowForOrder(tx, orderId, { actor: SYSTEM, reason: 'AUTO_COMPLETE' });
         });
         if (res.released) released++;
         else skipped++;
@@ -239,13 +240,15 @@ export const walletService = {
 
   async getOwnerWallet(ownerId: string, q: WalletQuery) {
     const w = await ownedWorkshop(ownerId);
-    const [balances, transactions] = await Promise.all([
+    const [balances, withdrawable, transactions] = await Promise.all([
       repo.getWorkshopBalances(db, w.id),
+      repo.getWithdrawable(db, w.id),
       repo.listWorkshopTransactions(db, w.id, { limit: q.limit, offset: (q.page - 1) * q.limit }),
     ]);
     return {
       escrow_balance: balances.escrow_balance,
       available_balance: balances.available_balance,
+      withdrawable_balance: Math.min(withdrawable, balances.available_balance),
       pending_payout_balance: balances.pending_payout_balance,
       total_withdrawn: balances.total_withdrawn,
       total_platform_fee: balances.total_platform_fee,
@@ -308,6 +311,9 @@ export const walletService = {
       const balances = await repo.getWorkshopBalances(tx, locked.id);
       if (amount > balances.available_balance) {
         throw AppError.conflict('Saldo siap tarik tidak mencukupi', 'INSUFFICIENT_BALANCE');
+      }
+      if (amount > (await repo.getWithdrawable(tx, locked.id))) {
+        throw AppError.conflict('Saldo dari pembayaran uji coba (sandbox) tidak bisa ditarik', 'SANDBOX_BALANCE');
       }
 
       const payout = await repo.insertPayout(tx, {
@@ -394,6 +400,9 @@ export const walletService = {
         if (!payout) throw AppError.notFound('Payout not found');
         if (payout.status !== 'PENDING') {
           throw AppError.conflict(`Payout is already ${payout.status}`, 'INVALID_PAYOUT_STATE');
+        }
+        if (payout.gateway_env !== 'production') {
+          throw AppError.conflict('This payout comes from test (sandbox) payments; reject it instead', 'SANDBOX_PAYOUT');
         }
 
         const updated = await repo.markPayoutProcessed(tx, payoutId, {

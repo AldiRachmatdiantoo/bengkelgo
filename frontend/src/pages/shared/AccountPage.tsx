@@ -536,7 +536,7 @@ function DeleteAccountCard({ user }: { user: User }) {
       setOpen(false);
       navigate('/', { replace: true });
       await logout();
-      toast('Akun Anda sudah dihapus', { text: 'Terima kasih sudah memakai RodaSiaga.' });
+      toast('Akun Anda sudah dihapus', { text: 'Terima kasih sudah memakai SOS.' });
     },
   });
 

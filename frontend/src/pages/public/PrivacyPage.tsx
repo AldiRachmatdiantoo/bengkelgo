@@ -13,12 +13,12 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl py-6 sm:py-10">
       <p className="font-label text-label-sm text-primary uppercase">Kebijakan</p>
-      <h1 className="mt-2 text-headline-lg text-balance text-ink">Kebijakan Privasi RodaSiaga</h1>
+      <h1 className="mt-2 text-headline-lg text-balance text-ink">Kebijakan Privasi SOS</h1>
       <p className="mt-3 text-sm text-ink-3">Berlaku sejak 20 Oktober 2026 · Versi draf, akan disempurnakan</p>
 
       <div className="mt-8 space-y-8 text-[0.9375rem] leading-relaxed text-ink-2">
         <p>
-          RodaSiaga menghubungkan pengendara dengan bengkel UMKM untuk booking servis dan bantuan darurat di jalan. Halaman ini menjelaskan data apa yang kami
+          SOS (Siaga Operasional Servis) menghubungkan pengendara dengan bengkel UMKM untuk booking servis dan bantuan darurat di jalan. Halaman ini menjelaskan data apa yang kami
           simpan, untuk apa, dengan siapa dibagikan, dan hak Anda atas data tersebut sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi.
         </p>
 
@@ -35,10 +35,10 @@ export default function PrivacyPage() {
               <b>Kendaraan dan pesanan:</b> jenis dan pelat kendaraan, layanan yang dipesan, jadwal booking, catatan, riwayat status pesanan, dan ulasan.
             </li>
             <li>
-              <b>Pembayaran:</b> foto bukti transfer/QRIS yang Anda unggah, nomor referensi, dan nama pengirim. Kami tidak menyimpan nomor kartu atau rekening.
+              <b>Pembayaran:</b> metode bayar, jumlah, waktu, dan status pembayaran yang kami terima dari DOKU, penyedia layanan pembayaran kami. Kami tidak menyimpan nomor kartu atau rekening Anda.
             </li>
             <li>
-              <b>Data mitra bengkel:</b> nama dan alamat bengkel, lokasi, jam buka, layanan dan harga, foto bengkel, foto mekanik, dan gambar QRIS.
+              <b>Data mitra bengkel:</b> nama dan alamat bengkel, lokasi, jam buka, layanan dan harga, foto bengkel, foto mekanik, dan rekening pencairan.
             </li>
             <li>
               <b>Data teknis:</b> alamat IP dan waktu akses, untuk membatasi percobaan login berulang, mencegah penyalahgunaan, dan catatan audit tindakan admin.
@@ -58,12 +58,12 @@ export default function PrivacyPage() {
         <Section title="3. Dengan siapa data dibagikan">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
-              <b>Bengkel yang Anda pesan:</b> nama, nomor telepon, data kendaraan, detail pesanan, bukti pembayaran, dan (untuk darurat) lokasi Anda, agar bengkel bisa
+              <b>Bengkel yang Anda pesan:</b> nama, nomor telepon, data kendaraan, detail pesanan, status pembayaran, dan (untuk darurat) lokasi Anda, agar bengkel bisa
               melayani.
             </li>
             <li>
               <b>Penyedia layanan teknis</b> yang memproses data atas nama kami: Supabase (penyimpanan data dan file, Singapura), Render (tempat aplikasi berjalan,
-              Singapura), Vercel (situs web), dan Google (pengiriman email dan masuk dengan Google).
+              Singapura), Vercel (situs web), Google (pengiriman email dan masuk dengan Google), dan DOKU (pemrosesan pembayaran: nama, email, dan nomor telepon Anda).
             </li>
             <li>Pihak berwenang, bila diwajibkan oleh hukum.</li>
           </ul>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
 
         <Section title="4. Keamanan dan penyimpanan">
           <p>
-            Semua koneksi memakai HTTPS. File seperti bukti pembayaran dan QRIS disimpan secara privat dan hanya bisa dibuka oleh pihak yang berhak. Data disimpan selama
+            Semua koneksi memakai HTTPS. File seperti bukti transfer disimpan secara privat dan hanya bisa dibuka oleh pihak yang berhak. Data disimpan selama
             akun Anda aktif dan selama diperlukan untuk riwayat transaksi; setelah itu dihapus atau dianonimkan.
           </p>
         </Section>

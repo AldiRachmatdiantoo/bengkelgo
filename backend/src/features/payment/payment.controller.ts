@@ -3,7 +3,7 @@ import { currentUser } from '../../common/middlewares/auth';
 import { input } from '../../common/middlewares/validate';
 import { ok } from '../../common/utils/http';
 import { sendStored } from '../../common/utils/storage';
-import type { UploadProofInput, VerifyInput } from './payment.schema';
+import type { CheckoutInput, QuoteQuery, UploadProofInput, VerifyInput } from './payment.schema';
 import { paymentService } from './payment.service';
 
 type OrderParams = { order_id: string };
@@ -13,6 +13,10 @@ export const paymentController = {
   async uploadProof(req: Request, res: Response) {
     const { order_id, payer_reference, payer_name } = input<UploadProofInput>(req).body;
     ok(res, await paymentService.uploadProof(currentUser(req).id, order_id, req.file!, { payerReference: payer_reference, payerName: payer_name }, currentUser(req).role));
+  },
+
+  quote(req: Request, res: Response) {
+    ok(res, paymentService.quote(input<unknown, QuoteQuery>(req).query.amount));
   },
 
   async get(req: Request, res: Response) {
@@ -25,7 +29,8 @@ export const paymentController = {
 
   async createCheckout(req: Request, res: Response) {
     const u = currentUser(req);
-    ok(res, await paymentService.createCheckout(u.id, input<unknown, unknown, OrderParams>(req).params.order_id, u.role));
+    const { params, body } = input<CheckoutInput, unknown, OrderParams>(req);
+    ok(res, await paymentService.createCheckout(u.id, params.order_id, body.payment_method, u.role));
   },
 
   async qris(req: Request, res: Response) {

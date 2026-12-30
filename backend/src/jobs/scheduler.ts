@@ -73,17 +73,19 @@ export function startScheduler() {
     ),
   );
 
-  // Escrow auto-release: release funds for COMPLETED orders past 24 hours without complaint (checked every 15m)
-  tasks.push(
-    cron.schedule(
-      '*/15 * * * *',
-      guarded('escrow-auto-release', async () => {
-        const r = await releaseDueEscrows(24);
-        if (r.released || r.failed) logger.info(r, 'Escrow auto-release processed');
-      }),
-      { timezone: env.CRON_TIMEZONE },
-    ),
-  );
+  // Escrow auto-release is off by default: funds only move when the customer confirms the service.
+  if (env.ESCROW_AUTO_RELEASE_HOURS > 0) {
+    tasks.push(
+      cron.schedule(
+        '*/15 * * * *',
+        guarded('escrow-auto-release', async () => {
+          const r = await releaseDueEscrows(env.ESCROW_AUTO_RELEASE_HOURS);
+          if (r.released || r.failed) logger.info(r, 'Escrow auto-release processed');
+        }),
+        { timezone: env.CRON_TIMEZONE },
+      ),
+    );
+  }
 
   logger.info('Scheduler started');
 }

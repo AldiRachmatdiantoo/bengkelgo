@@ -1,4 +1,5 @@
 export type PaymentProviderCode = 'MANUAL_QRIS' | 'DOKU';
+export type GatewayEnv = 'sandbox' | 'production';
 
 export interface CreateInvoiceInput {
   orderId: string;
@@ -6,6 +7,8 @@ export interface CreateInvoiceInput {
   /** Optional override for the gateway invoice number (defaults to orderNumber). */
   invoiceNumber?: string;
   amount: number;
+  /** Restricts the hosted checkout to the method the bill was calculated for. */
+  paymentMethod?: string;
   customerId?: string;
   customerName?: string;
   customerEmail?: string | null;
@@ -44,6 +47,8 @@ export interface ParsedWebhookEvent {
 
 export interface PaymentProvider {
   readonly code: PaymentProviderCode;
+  /** Which gateway environment the money moves in (null when there is no gateway). */
+  readonly environment: GatewayEnv | null;
   createInvoice(input: CreateInvoiceInput): Promise<CreateInvoiceResult>;
   verifyWebhookSignature(input: VerifyWebhookInput): boolean;
   parseWebhook(payload: unknown): ParsedWebhookEvent;

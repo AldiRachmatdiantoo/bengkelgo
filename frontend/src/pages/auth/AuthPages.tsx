@@ -9,7 +9,7 @@ import { checkCallback, googleEnabled, startGoogleLogin, takePendingGoogleLogin 
 import { MapPicker, type LatLng } from '@/components/map/Maps';
 import { PlaceSearch } from '@/components/map/PlaceSearch';
 import { AddressHint } from '@/components/map/AddressHint';
-import { Alert, BrandMark, Button, Icon, Input, MissingFields, Segmented, Spinner, TextArea, SkeletonPage } from '@/components/ui';
+import { Alert, BrandWordmark, Button, Icon, Input, MissingFields, Segmented, Spinner, TextArea, SkeletonPage } from '@/components/ui';
 import { BottomBar, ScreenAction, ScreenHeader } from '@/components/ui/screen';
 import { ReviewRow, StepHeading, StepProgress, useStepDraft, useStepFlow } from '@/components/ui/steps';
 import { fieldIssue, isEmail, isIdPhone, isStrongPassword } from '@/utils/formChecks';
@@ -25,7 +25,7 @@ function useAfterAuth() {
 const PERKS = [
   { icon: 'event_available', text: 'Pesan jam servis, tanpa antre panjang' },
   { icon: 'e911_emergency', text: 'Bantuan darurat dari bengkel dalam radius 5 km' },
-  { icon: 'qr_code_2', text: 'Bayar lewat QRIS bengkel' },
+  { icon: 'receipt_long', text: 'Total tagihan jelas sebelum membayar' },
   { icon: 'verified', text: 'Bengkel mitra diverifikasi admin' },
 ];
 
@@ -34,12 +34,8 @@ function AuthShell({ title, subtitle, children, footer }: { title: string; subti
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl border border-line bg-card lg:grid-cols-[1fr_1.1fr]">
       <div className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-surface-low p-10 text-ink lg:flex">
         <div className="relative">
-          <span className="inline-flex items-center gap-2.5 text-2xl font-bold tracking-tight text-ink">
-            <BrandMark className="h-9 w-9" />
-            <span>
-              Roda<span className="text-primary">Siaga</span>
-            </span>
-          </span>
+          <BrandWordmark className="text-4xl text-ink" />
+          <p className="mt-1.5 text-sm font-semibold text-ink-2">Siaga Operasional Servis</p>
           <p className="mt-6 text-3xl leading-tight font-bold">Booking servis dan minta bantuan darurat dari satu aplikasi.</p>
         </div>
         <ul className="relative mt-10 space-y-4">
@@ -74,7 +70,7 @@ export function LoginPage() {
   if (user) return <Navigate to={target(user.role)} replace />;
   return (
     <AuthShell
-      title="Masuk ke RodaSiaga"
+      title="Masuk ke SOS"
       subtitle="Pelanggan, pemilik bengkel, dan admin masuk di sini."
       footer={
         <>
@@ -641,7 +637,7 @@ export function ForgotPasswordPage() {
       {forgot.isSuccess ? (
         <div className="flex flex-col gap-4" data-testid="forgot-sent">
           <Alert tone="success">
-            Kalau <b>{email.trim()}</b> terdaftar di RodaSiaga, tautan untuk membuat password baru sudah kami kirim. Tautan berlaku 30 menit.
+            Kalau <b>{email.trim()}</b> terdaftar di SOS, tautan untuk membuat password baru sudah kami kirim. Tautan berlaku 30 menit.
           </Alert>
           <p className="text-sm text-ink-2">Tidak ada di kotak masuk? Cek juga folder Spam atau Promosi, atau coba lagi beberapa menit lagi.</p>
           <Button variant="secondary" onClick={() => forgot.reset()}>

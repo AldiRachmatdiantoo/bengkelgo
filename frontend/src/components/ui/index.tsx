@@ -601,17 +601,28 @@ export function Stars({ value, count }: { value: number; count?: number }) {
   );
 }
 
-/**
- * RodaSiaga logo mark: a tyre left open at the top right, where the red standby signal sits. Colours come from the
- * theme tokens; sized by the caller with h-/w- classes. Source files: src/assets/brand/.
- */
-export function BrandMark({ className }: { className?: string }) {
+/** The wheel that stands for the O in the SOS logo: tyre, five spokes, hub. Source files: src/assets/brand/. */
+export function BrandWheel({ className }: { className?: string }) {
   return (
-    <svg aria-hidden viewBox="0 0 48 48" fill="none" className={cx('shrink-0', className)}>
-      <path d="M39.04 18.53A16 16 0 1 1 29.47 8.96" stroke="var(--color-primary)" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="24" cy="24" r="5.5" stroke="var(--color-primary)" strokeWidth="3.5" />
-      <circle cx="35.3" cy="12.7" r="4" fill="var(--color-emergency)" />
+    <svg aria-hidden viewBox="0 0 48 48" fill="none" stroke="var(--color-primary)" className={cx('shrink-0', className)}>
+      <circle cx="24" cy="24" r="19.5" strokeWidth="8" />
+      <path d="M24 24V9M24 24l14.27-4.64M24 24l8.82 12.14M24 24l-8.82 12.14M24 24L9.73 19.36" strokeWidth="3.5" />
+      <circle cx="24" cy="24" r="5" fill="var(--color-primary)" stroke="none" />
     </svg>
+  );
+}
+
+/**
+ * Wordmark "SOS" (Siaga Operasional Servis) with a wheel as the O. Scales with the font size of its parent; the
+ * accessible name spells the brand out so it is not confused with the SOS emergency button.
+ */
+export function BrandWordmark({ className }: { className?: string }) {
+  return (
+    <span role="img" aria-label="SOS, Siaga Operasional Servis" className={cx('inline-flex items-center leading-none font-extrabold', className)}>
+      <span aria-hidden>S</span>
+      <BrandWheel className="mx-[0.05em] h-[0.8em] w-[0.8em]" />
+      <span aria-hidden>S</span>
+    </span>
   );
 }
 

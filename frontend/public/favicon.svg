@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="RodaSiaga">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="SOS, Siaga Operasional Servis">
   <rect width="64" height="64" rx="14" fill="#0E100F"/>
-  <g transform="translate(8 8) scale(1)">
-    <path d="M39.04 18.53A16 16 0 1 1 29.47 8.96" stroke="#27C46B" stroke-width="6" stroke-linecap="round"/>
-    <circle cx="24" cy="24" r="5.5" stroke="#27C46B" stroke-width="3.5"/>
-    <circle cx="35.3" cy="12.7" r="4" fill="#B7252C"/>
+  <g transform="translate(8 8)" stroke="#27C46B">
+    <circle cx="24" cy="24" r="19.5" stroke-width="8"/>
+    <path d="M24 24V9M24 24l14.27-4.64M24 24l8.82 12.14M24 24l-8.82 12.14M24 24L9.73 19.36" stroke-width="3.5"/>
+    <circle cx="24" cy="24" r="5" fill="#27C46B" stroke="none"/>
   </g>
 </svg>

@@ -79,6 +79,17 @@ describeDb('Auth (integration)', () => {
     expect(rows[0].lat).toBeCloseTo(ORIGIN.lat, 5);
   });
 
+  it('Google sign-in locks out whoever registered the address first without confirming it', async () => {
+    const creds = { email: 'korban@gmail.com', password: 'Penyerang123' };
+    const attacker = await request(app).post(`${API}/auth/register/customer`).send({ name: 'Penyerang', phone: '081234567890', ...creds }).expect(201);
+    const cookie = attacker.headers['set-cookie'];
+    const spy = jest.spyOn(googleVerifier, 'exchange').mockResolvedValue({ sub: 'google-korban', email: creds.email, name: 'Korban', emailVerified: true });
+    await request(app).post(`${API}/auth/google`).send({ code: 'c'.repeat(20), code_verifier: 'v'.repeat(50) }).expect(200);
+    spy.mockRestore();
+    await request(app).post(`${API}/auth/login`).send(creds).expect(401);
+    await request(app).post(`${API}/auth/refresh`).set('Cookie', cookie).expect(401);
+  });
+
   it('Google OAuth auto-creates a CUSTOMER and links on next login', async () => {
     const spy = jest
       .spyOn(googleVerifier, 'exchange')

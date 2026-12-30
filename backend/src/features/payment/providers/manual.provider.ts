@@ -13,6 +13,7 @@ import type {
  */
 export class ManualQrisProvider implements PaymentProvider {
   readonly code = 'MANUAL_QRIS' as const;
+  readonly environment = null;
 
   async createInvoice(input: CreateInvoiceInput): Promise<CreateInvoiceResult> {
     return {

@@ -1,5 +1,5 @@
 // Shown on the landing page: first "Kendaraan Anda mogok sekarang?" (a shortcut into the SOS flow with the vehicle
-// type chosen), then, once that is closed, a one-time cookie notice. RodaSiaga only sets the login cookie, which
+// type chosen), then, once that is closed, a one-time cookie notice. The site only sets the login cookie, which
 // the site cannot work without, so the notice informs instead of offering a refusal that would do nothing.
 // Last, a one-time pointer to the floating SOS button (bottom right) saying what it is for.
 import { useEffect, useRef, useState } from 'react';

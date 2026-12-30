@@ -92,6 +92,8 @@ export interface OwnWorkshop extends Workshop {
   bank_name?: string | null;
   bank_account_number?: string | null;
   bank_account_holder?: string | null;
+  /** False when payments go through DOKU: the workshop's own QRIS is not used then. */
+  manual_qris_enabled?: boolean;
 }
 
 export interface Service {
@@ -386,7 +388,13 @@ export interface Order {
   spare_parts?: BookingSparePart[];
   payment: {
     status: PaymentStatus;
+    /** The workshop's share (service + spare parts); what the customer pays is total_amount. */
     amount: number;
+    payment_method?: string | null;
+    gateway_fee?: number;
+    admin_fee?: number;
+    total_amount?: number;
+    gateway_env?: GatewayEnv | null;
     uploaded_at: string | null;
     verified_at: string | null;
     rejection_reason: string | null;
@@ -423,7 +431,32 @@ export interface CreatedEmergency {
   assigned_workshop: { id: string; name: string; phone: string; address: string; distance_meters: number; score: number };
 }
 
+export type GatewayEnv = 'sandbox' | 'production';
+
+/** One payment method with its exact bill: amount + admin_fee + gateway_fee = total. */
+export interface PaymentMethodQuote {
+  code: string;
+  label: string;
+  description: string;
+  amount: number;
+  admin_fee: number;
+  gateway_fee: number;
+  total: number;
+}
+
+export interface PaymentQuote {
+  amount: number;
+  gateway_enabled: boolean;
+  methods: PaymentMethodQuote[];
+}
+
 export interface PaymentInfo {
+  payment_method?: string | null;
+  gateway_fee?: number;
+  admin_fee?: number;
+  total_amount?: number;
+  gateway_env?: GatewayEnv | null;
+  methods?: PaymentMethodQuote[];
   order_id: string;
   order_number: string;
   amount: number;
@@ -513,6 +546,8 @@ export interface WalletTransaction {
 export interface WorkshopWallet {
   escrow_balance: number;
   available_balance: number;
+  /** Part of the available balance backed by real payments; sandbox payments cannot be withdrawn. */
+  withdrawable_balance: number;
   pending_payout_balance: number;
   total_withdrawn: number;
   total_platform_fee: number;
@@ -528,6 +563,7 @@ export interface WorkshopPayout {
   bank_account_number: string;
   bank_account_holder: string;
   status: PayoutStatus;
+  gateway_env: GatewayEnv;
   has_proof: boolean;
   note: string | null;
   processed_by: string | null;
@@ -549,6 +585,9 @@ export interface PlatformWalletSummary {
   total_pending_payout_balance: number;
   total_withdrawn: number;
   total_platform_fee: number;
+  total_admin_fee: number;
+  total_gateway_fee: number;
+  total_withdrawable_balance: number;
   pending_count: number;
 }
 

@@ -3,7 +3,7 @@
 // action on the right.
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BrandMark, cx, Icon, Spinner } from './index';
+import { BrandWordmark, cx, Icon, Spinner } from './index';
 
 /** Chevron from the Figma back button (icons/back.svg). */
 function BackChevron() {
@@ -40,11 +40,8 @@ export function ScreenTopBar({ back, onBack, backLabel = 'Kembali', action }: { 
           <BackChevron />
         </button>
       )}
-      <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight text-ink md:hidden">
-        <BrandMark className="h-7 w-7" />
-        <span>
-          Roda<span className="text-primary">Siaga</span>
-        </span>
+      <Link to="/" className="flex items-center text-2xl text-ink md:hidden">
+        <BrandWordmark />
       </Link>
       {action && <div className="ml-auto">{action}</div>}
     </div>

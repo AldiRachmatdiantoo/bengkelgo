@@ -7,7 +7,7 @@ import { API, createUser, createWorkshop, describeDb, ORIGIN, PNG, resetDb, tomo
 
 const app = createApp();
 
-describeDb('Escrow, Workshop Wallet, 24h Auto-Complete & Admin Payouts (integration)', () => {
+describeDb('Escrow, Workshop Wallet & Admin Payouts (integration)', () => {
   beforeAll(() => resetDb());
   beforeEach(() => memoryStore.reset());
   afterAll(() => pool.end());
@@ -112,6 +112,12 @@ describeDb('Escrow, Workshop Wallet, 24h Auto-Complete & Admin Payouts (integrat
     const publicWs = await request(app).get(`${API}/workshops/${ws.workshopId}`).expect(200);
     expect(publicWs.body.data.bank_account_number).toBeUndefined();
 
+    // Manually verified money never passed through the platform, so it cannot be paid out
+    const notReal = await request(app).post(`${API}/workshops/me/payouts`).set(ws.owner.auth).send({ amount: 60000 }).expect(409);
+    expect(notReal.body.error.code).toBe('SANDBOX_BALANCE');
+    // From here on the order counts as paid through DOKU in production
+    await pool.query(`UPDATE transactions SET gateway_env = 'production' WHERE order_id = $1`, [orderId]);
+
     // Insufficient balance rejected
     const overdraw = await request(app)
       .post(`${API}/workshops/me/payouts`)
@@ -168,6 +174,12 @@ describeDb('Escrow, Workshop Wallet, 24h Auto-Complete & Admin Payouts (integrat
     expect(walletAfterPaid.body.data.pending_payout_balance).toBe(0);
     expect(walletAfterPaid.body.data.total_withdrawn).toBe(60000);
 
+    // A payout left over from the sandbox period can only be rejected
+    await pool.query(`UPDATE workshop_payouts SET gateway_env = 'sandbox', status = 'PENDING' WHERE id = $1`, [payoutId]);
+    const sandboxPayout = await request(app).post(`${API}/admin/payouts/${payoutId}/approve`).set(admin.auth).send({}).expect(409);
+    expect(sandboxPayout.body.error.code).toBe('SANDBOX_PAYOUT');
+    await pool.query(`UPDATE workshop_payouts SET gateway_env = 'production', status = 'PAID' WHERE id = $1`, [payoutId]);
+
     // 7. Request remaining 40,000 and test Admin REJECT -> PAYOUT_REFUND restores balance
     const payout2Res = await request(app)
       .post(`${API}/workshops/me/payouts`)
@@ -189,7 +201,7 @@ describeDb('Escrow, Workshop Wallet, 24h Auto-Complete & Admin Payouts (integrat
     expect(walletAfterReject.body.data.total_withdrawn).toBe(60000);
   });
 
-  it('auto-releases escrow via 24h cron job when customer does not confirm', async () => {
+  it('can auto-release unconfirmed escrow when the optional job is enabled', async () => {
     const ws = await createWorkshop({ lat: ORIGIN.lat, lng: ORIGIN.lng, name: 'Bengkel Auto Cron', maxSlot: 2, price: 85000 });
     const customer = await createUser('CUSTOMER', 'Siti Pelanggan');
 

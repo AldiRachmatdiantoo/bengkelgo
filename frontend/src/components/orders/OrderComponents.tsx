@@ -1,14 +1,15 @@
 import { useEffect, useState, type DragEvent, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Order, OrderStatus, PaymentInfo } from '@/services/api/types';
+import type { Order, OrderStatus, PaymentInfo, PaymentMethodQuote } from '@/services/api/types';
 import { emergencyApi, orderApi, ownerApi, paymentApi, reviewApi, workshopApi } from '@/services/api/endpoints';
 import { errorMessage } from '@/services/api/client';
 import { useProtectedImage } from '@/hooks/useProtectedImage';
 import { usePreparedImage } from '@/hooks/usePreparedImage';
+import { useGatewayMode } from '@/hooks/useGatewayMode';
 import { ACCEPT_IMAGES, fileSize } from '@/utils/imageUpload';
 import { PointsMap, directionsUrl } from '@/components/map/Maps';
-import { BottomBar, ScreenAction } from '@/components/ui/screen';
+import { BottomBar, OptionCard, ScreenAction } from '@/components/ui/screen';
 import { DateStrip, SlotPicker, addMinutes, dotTime, shortDate, vehicleIcon, vehicleLabel } from '@/components/workshop/WorkshopComponents';
 import { Alert, Badge, Button, Card, Icon, Input, StarIcon, Modal, QrCode, Select, TextArea, cx, jumpTo, toast, SkeletonSlots, SkeletonTimeline } from '@/components/ui';
 import { ORDER_STATUS, PAYMENT_STATUS, PROBLEM_CATEGORY, dateTime, distance, longDate, rupiah, vehicleName } from '@/utils/format';
@@ -17,6 +18,21 @@ import { NEGOTIABLE, customerRange, emergencyPrice, splitPriceRange } from '@/ut
 /** "0812…" -> "62812…" for wa.me links. */
 const waNumber = (phone: string) => phone.replace(/\D/g, '').replace(/^0/, '62');
 const timeOnly = (iso: string) => new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' }).format(new Date(iso));
+
+const METHOD_LABEL: Record<string, string> = {
+  QRIS: 'QRIS',
+  VIRTUAL_ACCOUNT_BCA: 'VA BCA',
+  VIRTUAL_ACCOUNT_BANK_MANDIRI: 'VA Mandiri',
+  VIRTUAL_ACCOUNT_BRI: 'VA BRI',
+  VIRTUAL_ACCOUNT_BNI: 'VA BNI',
+  EMONEY_DANA: 'DANA',
+};
+const methodLabel = (code: string) => METHOD_LABEL[code] ?? code;
+/** "Jasa DOKU (QRIS)" */
+const gatewayFeeLabel = (method?: string | null) => `Jasa DOKU${method ? ` (${methodLabel(method)})` : ''}`;
+/** What the customer paid: the workshop's price plus the fees on the bill. */
+const paidTotal = (order: Order) => order.payment.total_amount ?? order.payment.amount;
+const isSettled = (order: Order) => order.payment.status === 'VERIFIED' || order.payment.status === 'REFUNDED';
 
 export function OrderStatusBadge({ order }: { order: Pick<Order, 'status'> }) {
   const s = ORDER_STATUS[order.status];
@@ -83,13 +99,13 @@ function icsFor(order: Order) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//RodaSiaga//Booking//ID',
+    'PRODID:-//SOS Siaga Operasional Servis//Booking//ID',
     'BEGIN:VEVENT',
-    `UID:${order.id}@rodasiaga`,
+    `UID:${order.id}@siaga-operasional-servis`,
     `DTSTAMP:${f(new Date())}`,
     `DTSTART:${f(start)}`,
     `DTEND:${f(end)}`,
-    `SUMMARY:Servis ${b.service_name} di ${order.workshop?.name ?? 'RodaSiaga'}`,
+    `SUMMARY:Servis ${b.service_name} di ${order.workshop?.name ?? 'bengkel'}`,
     `DESCRIPTION:No. pesanan ${order.order_number} · Antrean #${b.queue_number}`,
     `LOCATION:${(order.workshop?.address ?? '').replace(/[,;]/g, ' ')}`,
     'BEGIN:VALARM',
@@ -105,7 +121,7 @@ function icsFor(order: Order) {
 
 async function shareOrder(order: Order) {
   const url = window.location.href;
-  const title = `${order.order_number} · ${order.workshop?.name ?? 'RodaSiaga'}`;
+  const title = `${order.order_number} · ${order.workshop?.name ?? 'bengkel'}`;
   try {
     if (navigator.share) await navigator.share({ title, url });
     else {
@@ -219,7 +235,11 @@ export function WorkshopContactCard({ order, title = 'Bengkel' }: { order: Order
 
 /** Receipt (Figma "Nota akhir"): cost rows and the total box; printable through the "Nota" button. */
 export function OrderReceipt({ order }: { order: Order }) {
+  const gateway = useGatewayMode();
   const paid = order.payment.status === 'VERIFIED';
+  const settled = isSettled(order);
+  const adminFee = order.payment.admin_fee ?? 0;
+  const gatewayFee = order.payment.gateway_fee ?? 0;
   const spareParts = order.spare_parts ?? [];
   const sparePartsTotal = spareParts.reduce((sum, p) => sum + p.price, 0);
   const serviceAmount = order.booking ? Math.max(0, order.total_amount - sparePartsTotal) : order.total_amount;
@@ -245,7 +265,7 @@ export function OrderReceipt({ order }: { order: Order }) {
         {order.notes && row('Keluhan', <span className="font-normal">“{order.notes}”</span>)}
         <div className="border-t border-line" />
         {row(
-          order.booking ? order.booking.service_name : `Bantuan darurat · ${splitPriceRange(order.emergency?.problem_description).text}`,
+          order.booking ? `Jasa servis: ${order.booking.service_name}` : `Jasa servis darurat · ${splitPriceRange(order.emergency?.problem_description).text}`,
           order.booking ? rupiah(serviceAmount) : emergencyPrice(order.total_amount),
         )}
         {spareParts.length > 0 && (
@@ -262,17 +282,27 @@ export function OrderReceipt({ order }: { order: Order }) {
             ))}
           </div>
         )}
+        {settled && (adminFee > 0 || gatewayFee > 0) && (
+          <div className="flex flex-col gap-3.5 border-t border-dashed border-line pt-3" data-testid="receipt-fees">
+            {row('Jasa admin', rupiah(adminFee))}
+            {row(gatewayFeeLabel(order.payment.payment_method), rupiah(gatewayFee))}
+          </div>
+        )}
       </dl>
       <div className={cx('mt-3 flex items-center justify-between gap-4 rounded-lg px-4 py-4', paid ? 'bg-success-soft' : 'bg-surface')}>
         <div>
-          <p className="text-subtitle font-bold text-primary">{paid ? 'Lunas' : 'Total tagihan'}</p>
+          <p className="text-subtitle font-bold text-primary">{paid ? 'Total dibayar' : settled ? 'Total dikembalikan' : gateway ? 'Biaya bengkel' : 'Total tagihan'}</p>
           <p className="text-xs text-ink-2">
-            {order.payment.provider === 'DOKU' ? 'DOKU Checkout' : 'QRIS'} · {PAYMENT_STATUS[order.payment.status].label}
+            {settled && order.payment.payment_method ? `${methodLabel(order.payment.payment_method)} · ` : ''}
+            {PAYMENT_STATUS[order.payment.status].label}
             {paid && order.payment.verified_at ? `, ${dateTime(order.payment.verified_at)}` : ''}
+            {!settled && gateway && order.total_amount > 0 && order.status !== 'CANCELLED' && (
+              <span className="block">Belum termasuk jasa admin dan jasa DOKU.</span>
+            )}
           </p>
         </div>
         <p className="text-right text-[1.6875rem] leading-tight font-bold text-primary">
-          {order.total_amount > 0 ? rupiah(order.total_amount) : order.type === 'EMERGENCY' ? NEGOTIABLE : 'Menunggu harga'}
+          {order.total_amount > 0 ? rupiah(settled ? paidTotal(order) : order.total_amount) : order.type === 'EMERGENCY' ? NEGOTIABLE : 'Menunggu harga'}
         </p>
       </div>
     </section>
@@ -422,7 +452,7 @@ const TIMELINE: { key: string; title: string; text: (o: Order) => string; at?: (
     text: (o) => (o.status === 'PENDING' ? 'Menunggu bengkel menerima permintaan.' : o.mechanic ? `${o.mechanic.name} menuju lokasi Anda. Harap tetap berada di titik aman.` : 'Mekanik ditugaskan bengkel.'),
   },
   { key: 'progress', title: 'Penanganan & diagnosa di lokasi', text: () => 'Mekanik memeriksa dan memperbaiki kendaraan.' },
-  { key: 'done', title: 'Penyelesaian & pembayaran', text: () => 'Bayar via QRIS bengkel, lalu beri ulasan untuk mekanik.', at: (o) => o.completed_at },
+  { key: 'done', title: 'Penyelesaian & pembayaran', text: () => 'Bayar sesuai rincian tagihan, konfirmasi servis selesai, lalu beri ulasan untuk mekanik.', at: (o) => o.completed_at },
 ];
 /** Index of the step currently happening; earlier steps are done. */
 const CURRENT_STEP: Partial<Record<OrderStatus, number>> = { PENDING: 2, ACCEPTED: 2, IN_PROGRESS: 3, COMPLETED: TIMELINE.length };
@@ -579,38 +609,48 @@ export function EmergencyCostCard({ order }: { order: Order }) {
   const done = order.status === 'COMPLETED';
   const range = customerRange(order.emergency);
   const priced = order.total_amount > 0;
+  const settled = isSettled(order);
   return (
     <section className="rounded-xl border border-line bg-card p-5 shadow-sm">
       <div className="flex items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-headline-sm text-ink">
           <Icon name="receipt_long" className="text-primary" /> {done ? 'Biaya akhir' : 'Estimasi biaya'}
         </h3>
-        <span className="rounded-md bg-success-soft px-1.5 py-0.5 font-label text-[0.625rem] font-bold text-success uppercase">Tanpa biaya platform</span>
       </div>
       <dl className="mt-4 space-y-2 text-sm">
         <div className="flex justify-between gap-3">
-          <dt className="text-ink-2">Penanganan darurat ({vehicleLabel(order.vehicle_type)})</dt>
+          <dt className="text-ink-2">Jasa servis darurat ({vehicleLabel(order.vehicle_type)})</dt>
           <dd className="text-right font-semibold text-ink">{emergencyPrice(order.total_amount)}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-ink-2">Kisaran yang Anda siapkan</dt>
           <dd className="text-right font-semibold text-ink">{range ?? NEGOTIABLE}</dd>
         </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-ink-2">Biaya platform</dt>
-          <dd className="font-semibold text-ink-2">Rp0</dd>
-        </div>
+        {settled && (
+          <>
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-2">Jasa admin</dt>
+              <dd className="font-semibold text-ink">{rupiah(order.payment.admin_fee ?? 0)}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-ink-2">{gatewayFeeLabel(order.payment.payment_method)}</dt>
+              <dd className="font-semibold text-ink">{rupiah(order.payment.gateway_fee ?? 0)}</dd>
+            </div>
+          </>
+        )}
       </dl>
       <div className="mt-4 flex items-end justify-between gap-3 border-t border-line pt-4">
         <div>
-          <p className="font-bold text-ink">{done ? 'Total biaya' : 'Total estimasi'}</p>
-          <p className="font-label text-[0.6875rem] text-ink-3">{done ? 'Ditetapkan bengkel saat selesai' : priced ? 'Dapat berubah setelah diagnosa di lokasi' : 'Disepakati dengan mekanik setelah diagnosa'}</p>
+          <p className="font-bold text-ink">{order.payment.status === 'REFUNDED' ? 'Total dikembalikan' : settled ? 'Total dibayar' : done ? 'Biaya bengkel' : 'Estimasi biaya bengkel'}</p>
+          <p className="font-label text-[0.6875rem] text-ink-3">{settled ? 'Sudah termasuk jasa admin dan jasa DOKU' : done ? 'Ditetapkan bengkel saat selesai' : priced ? 'Dapat berubah setelah diagnosa di lokasi' : 'Disepakati dengan mekanik setelah diagnosa'}</p>
         </div>
-        <p className={cx('text-right', priced ? 'text-headline-md text-primary' : 'text-headline-sm text-ink')}>{emergencyPrice(order.total_amount)}</p>
+        <p className={cx('text-right', priced ? 'text-headline-md text-primary' : 'text-headline-sm text-ink')}>{settled ? rupiah(paidTotal(order)) : emergencyPrice(order.total_amount)}</p>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-line pt-3 font-label text-xs text-ink-3">
         <span>Metode bayar:</span>
-        <span className="rounded-md bg-surface-low px-2 py-0.5 font-bold text-ink">QRIS bengkel</span>
+        <span className="rounded-md bg-surface-low px-2 py-0.5 font-bold text-ink">
+          {settled && order.payment.payment_method ? methodLabel(order.payment.payment_method) : 'Dipilih saat membayar'}
+        </span>
       </div>
     </section>
   );
@@ -721,22 +761,65 @@ function isUrlActive(url: string | null | undefined, expiredAt: string | null | 
   return new Date(expiredAt).getTime() > Date.now() + 30_000;
 }
 
-/** DOKU Checkout card: creates/reuses a DOKU Checkout payment_url and opens the gateway hosted page. */
+/** The bill for the chosen method, laid out like a restaurant receipt. Shown before the customer pays. */
+function BillCard({ order, quote }: { order: Order; quote: PaymentMethodQuote }) {
+  const parts = order.spare_parts ?? [];
+  const service = quote.amount - parts.reduce((sum, p) => sum + p.price, 0);
+  const line = (label: string, value: number, testId?: string) => (
+    <div className="flex items-start justify-between gap-4 text-sm">
+      <dt className="min-w-0 text-ink-2">{label}</dt>
+      <dd className="shrink-0 font-bold text-ink tabular-nums" data-testid={testId}>
+        {rupiah(value)}
+      </dd>
+    </div>
+  );
+  return (
+    <div className="rounded-xl border border-line bg-card px-4 py-4" data-testid="payment-bill">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-subtitle font-bold text-ink">Rincian tagihan</h2>
+        <span className="text-xs text-ink-2">{order.order_number}</span>
+      </div>
+      <dl className="mt-3 flex flex-col gap-2.5 border-t border-dashed border-line-strong pt-3">
+        {line(order.booking ? `Jasa servis: ${order.booking.service_name}` : 'Jasa servis darurat', service, 'bill-service')}
+        {parts.map((p) => (
+          <div key={p.id}>{line(`Spare part: ${p.name}`, p.price)}</div>
+        ))}
+        {line('Jasa admin', quote.admin_fee, 'bill-admin')}
+        {line(gatewayFeeLabel(quote.code), quote.gateway_fee, 'bill-gateway')}
+      </dl>
+      <div className="mt-3 flex items-end justify-between gap-4 border-t border-dashed border-line-strong pt-3">
+        <span className="font-bold text-ink">Total bayar</span>
+        <span className="text-[1.6875rem] leading-tight font-bold text-primary tabular-nums" data-testid="bill-total">
+          {rupiah(quote.total)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** Pick a method, see the full bill, then open DOKU's payment page for exactly that total. */
 export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: PaymentInfo }) {
   const qc = useQueryClient();
-  const amount = payment?.amount || order.payment.amount || order.total_amount;
-  const paymentUrl = payment?.payment_url ?? order.payment.payment_url ?? null;
-  const expiredAt = payment?.expired_at ?? order.payment.expired_at ?? null;
-  const hasActiveUrl = isUrlActive(paymentUrl, expiredAt);
+  const methods = payment?.methods ?? [];
+  const [picked, setPicked] = useState<string | null>(null);
+  const quote = methods.find((m) => m.code === (picked ?? payment?.payment_method)) ?? methods[0];
+  // An open DOKU page belongs to one method and one total; anything else needs a new checkout.
+  const activeUrl =
+    payment && quote && payment.payment_method === quote.code && payment.total_amount === quote.total && isUrlActive(payment.payment_url, payment.expired_at)
+      ? payment.payment_url!
+      : null;
 
   const checkout = useMutation({
-    mutationFn: () => paymentApi.checkout(order.id),
+    mutationFn: (method: string) => paymentApi.checkout(order.id, method),
     onSuccess: (res) => {
       qc.setQueryData(['payment', order.id], res);
       void qc.invalidateQueries({ queryKey: ['order', order.id] });
-      if (res.payment_url) {
-        window.open(res.payment_url, '_blank', 'noopener,noreferrer');
-      }
+      if (res.payment_url) window.open(res.payment_url, '_blank', 'noopener,noreferrer');
+    },
+    onError: () => {
+      // The price may have changed meanwhile: show the current bill next to the error.
+      void qc.invalidateQueries({ queryKey: ['payment', order.id] });
+      void qc.invalidateQueries({ queryKey: ['order', order.id] });
     },
   });
 
@@ -754,31 +837,34 @@ export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: P
     },
   });
 
-  const activeUrl = checkout.data?.payment_url ?? (hasActiveUrl ? paymentUrl : null);
-  const activeExpiry = checkout.data?.expired_at ?? (hasActiveUrl ? expiredAt : null);
-
+  if (!quote) return <SkeletonTimeline />;
   return (
-    <section className="rounded-2xl border border-line bg-card p-5" data-testid="doku-checkout-card">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-subtitle font-bold text-primary">DOKU Checkout</span>
-        <span className="text-xs font-bold tracking-[0.04em] text-ink-2 uppercase">Verifikasi Otomatis</span>
-      </div>
-      <p className="mt-2 text-sm text-ink-2">
-        Bayar ke <b className="text-ink">{order.workshop?.name ?? 'bengkel'}</b> melalui halaman pembayaran resmi DOKU (QRIS, Virtual Account, atau E-Wallet).
-      </p>
-      <div className="mt-4 rounded-xl border border-line bg-surface-low px-4 py-3.5">
-        <p className="text-xs text-ink-2">Total tagihan</p>
-        <p className="mt-0.5 text-[1.6875rem] leading-tight font-bold tabular-nums text-ink">{rupiah(amount)}</p>
-        {activeExpiry && <p className="mt-1 text-xs text-ink-2">Tautan aktif hingga {dateTime(activeExpiry)}</p>}
-      </div>
-
-      {(checkout.error || sync.error) && (
-        <div className="mt-3">
-          <Alert tone="danger">{errorMessage(checkout.error ?? sync.error)}</Alert>
+    <section className="flex flex-col gap-5" data-testid="doku-checkout-card">
+      <div>
+        <h2 className="mb-2.5 text-subtitle font-bold text-ink">Pilih metode bayar</h2>
+        <div role="radiogroup" aria-label="Metode bayar" className="grid gap-2 sm:grid-cols-2">
+          {methods.map((m) => (
+            <OptionCard
+              key={m.code}
+              checked={m.code === quote.code}
+              disabled={checkout.isPending}
+              onSelect={() => {
+                checkout.reset();
+                setPicked(m.code);
+              }}
+              title={m.label}
+              description={`Jasa DOKU ${rupiah(m.gateway_fee)}`}
+              data-testid={`method-${m.code}`}
+            />
+          ))}
         </div>
-      )}
+      </div>
 
-      <div className="mt-4 flex flex-col gap-2.5">
+      <BillCard order={order} quote={quote} />
+
+      {(checkout.error || sync.error) && <Alert tone="danger">{errorMessage(checkout.error ?? sync.error)}</Alert>}
+
+      <div className="flex flex-col gap-2.5">
         {activeUrl ? (
           <a
             href={activeUrl}
@@ -787,34 +873,23 @@ export function DokuCheckoutCard({ order, payment }: { order: Order; payment?: P
             data-testid="doku-pay-button"
             className="inline-flex h-12 w-full items-center justify-center rounded-lg bg-primary px-5 text-sm font-bold text-on-primary transition hover:bg-primary-dark"
           >
-            Bayar Sekarang (QRIS / VA / E-Wallet)
+            Buka halaman bayar {rupiah(quote.total)}
           </a>
         ) : (
-          <Button
-            type="button"
-            className="w-full"
-            size="lg"
-            loading={checkout.isPending}
-            onClick={() => checkout.mutate()}
-            data-testid="doku-pay-button"
-          >
-            Bayar Sekarang (QRIS / VA / E-Wallet)
+          <Button type="button" className="w-full" size="lg" loading={checkout.isPending} onClick={() => checkout.mutate(quote.code)} data-testid="doku-pay-button">
+            Bayar {rupiah(quote.total)}
           </Button>
         )}
-        <Button
-          type="button"
-          variant="secondary"
-          className="h-10 w-full text-xs"
-          loading={sync.isPending}
-          onClick={() => sync.mutate()}
-          data-testid="doku-sync-button"
-        >
-          Perbarui status pembayaran
-        </Button>
+        {activeUrl && payment?.expired_at && <p className="text-center text-xs text-ink-2">Halaman bayar aktif sampai {dateTime(payment.expired_at)}.</p>}
+        {payment?.provider_ref && (
+          <Button type="button" variant="secondary" className="h-10 w-full text-xs" loading={sync.isPending} onClick={() => sync.mutate()} data-testid="doku-sync-button">
+            Perbarui status pembayaran
+          </Button>
+        )}
       </div>
 
-      <p className="mt-3 text-xs text-ink-2">
-        Dana Anda diamankan di Escrow platform dan baru diteruskan ke bengkel setelah servis selesai. Status pesanan otomatis berubah menjadi <b>Lunas</b> begitu pembayaran diterima.
+      <p className="text-xs leading-relaxed text-ink-2">
+        Ini jumlah akhir yang Anda bayar di halaman DOKU. Biaya bengkel ditahan dulu dan baru diteruskan setelah Anda mengonfirmasi servis selesai.
       </p>
     </section>
   );
@@ -1011,8 +1086,8 @@ export function ProofUploadCard({ order, onUploaded }: { order: Order; onUploade
 export function CustomerPaymentPanel({ order }: { order: Order }) {
   const qc = useQueryClient();
   const ps = PAYMENT_STATUS[order.payment.status];
+  const gateway = useGatewayMode();
   const isDoku = order.payment.provider === 'DOKU';
-  const hasActiveDokuUrl = isDoku && isUrlActive(order.payment.payment_url, order.payment.expired_at);
   const canSyncDoku = isDoku && order.payment.status === 'UNPAID' && Boolean(order.payment.provider_ref);
   const sync = useMutation({
     mutationFn: () => paymentApi.sync(order.id),
@@ -1026,13 +1101,14 @@ export function CustomerPaymentPanel({ order }: { order: Order }) {
   return (
     <section className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-subtitle font-bold text-primary">{isDoku ? 'DOKU Checkout' : 'QRIS'}</p>
+        <p className="text-subtitle font-bold text-primary">Pembayaran</p>
         <Badge tone={ps.tone}>{ps.label}</Badge>
       </div>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-ink-2">Total pembayaran</p>
-          <p className="text-3xl font-bold text-ink">{order.payment.amount > 0 ? rupiah(order.payment.amount) : '-'}</p>
+          <p className="text-xs text-ink-2">{order.payment.status === 'VERIFIED' ? 'Total dibayar' : gateway && !isSettled(order) ? 'Biaya bengkel' : 'Total pembayaran'}</p>
+          <p className="text-3xl font-bold text-ink">{order.payment.amount > 0 ? rupiah(isSettled(order) ? paidTotal(order) : order.payment.amount) : '-'}</p>
+          {gateway && canUploadProof(order) && <p className="mt-0.5 text-xs text-ink-2">Total akhir tampil lengkap sebelum Anda membayar.</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {canSyncDoku && (
@@ -1040,22 +1116,11 @@ export function CustomerPaymentPanel({ order }: { order: Order }) {
               Cek status DOKU
             </Button>
           )}
-          {canUploadProof(order) &&
-            (hasActiveDokuUrl ? (
-              <a
-                href={order.payment.payment_url!}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark"
-                data-testid="doku-pay-now"
-              >
-                Bayar Sekarang (QRIS / VA / E-Wallet)
-              </a>
-            ) : (
-              <Link to={`/orders/${order.id}/pay`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark" data-testid="pay-now">
-                Bayar sekarang →
-              </Link>
-            ))}
+          {canUploadProof(order) && (
+            <Link to={`/orders/${order.id}/pay`} className="inline-flex h-11 items-center gap-2 rounded-lg bg-primary px-5 text-sm font-bold text-on-primary hover:bg-primary-dark" data-testid="pay-now">
+              Lihat tagihan &amp; bayar →
+            </Link>
+          )}
         </div>
       </div>
       <div className="mt-3 empty:hidden">
@@ -1070,14 +1135,14 @@ export function CustomerPaymentPanel({ order }: { order: Order }) {
         {order.payment.status === 'REFUNDED' && (
           <Alert tone="info" icon="currency_exchange">
             <span data-testid="refund-info">
-              Pesanan dibatalkan bengkel dan dana {rupiah(order.payment.amount)} sudah dikembalikan
+              Pesanan dibatalkan bengkel dan dana {rupiah(paidTotal(order))} sudah dikembalikan
               {order.payment.refunded_at && ` (dikonfirmasi ${dateTime(order.payment.refunded_at)})`}.
               {order.payment.refund_note && <span className="mt-1 block">Catatan bengkel: {order.payment.refund_note}</span>}
               <span className="mt-1 block">Belum menerima dana? Hubungi bengkel.</span>
             </span>
           </Alert>
         )}
-        {order.payment.status === 'VERIFIED' && <Alert tone="success">Pembayaran lunas, diverifikasi {dateTime(order.payment.verified_at)}.</Alert>}
+        {order.payment.status === 'VERIFIED' && <Alert tone="success">Pembayaran lunas, diterima {dateTime(order.payment.verified_at)}.</Alert>}
       </div>
     </section>
   );
@@ -1122,7 +1187,7 @@ export function CustomerConfirmCompleteCard({ order }: { order: Order }) {
     >
       <h3 className="text-base font-bold text-ink">Konfirmasi servis selesai</h3>
       <p className="mt-1 text-sm leading-relaxed text-ink-2">
-        Bengkel sudah menandai pesanan ini selesai. Jika kendaraan Anda sudah diterima dengan baik, klik tombol di bawah agar dana bisa langsung cair ke bengkel. Jika tidak ada kendala, dana akan cair otomatis dalam 24 jam.
+        Bengkel sudah menandai pesanan ini selesai. Jika kendaraan Anda sudah diterima dengan baik, klik tombol di bawah agar dana diteruskan ke bengkel. Selama belum Anda konfirmasi, dana tetap ditahan.
       </p>
       {confirm.error && (
         <div className="mt-3">
@@ -1200,7 +1265,7 @@ export function ProofVerifyPanel({ order, compact }: { order: Order; compact?: b
   return (
     <div className="flex flex-col gap-3">
       <div className={cx('flex gap-4', compact ? 'flex-row' : 'flex-col sm:flex-row')}>
-        {proof.url ? (
+        {order.payment.provider === 'DOKU' && !order.payment.uploaded_at ? null : proof.url ? (
           <a href={proof.url} target="_blank" rel="noreferrer" className="shrink-0">
             <img src={proof.url} alt="Bukti pembayaran" className={cx('rounded-lg border border-line object-cover', compact ? 'h-24 w-20' : 'max-h-72 w-full sm:w-56')} />
           </a>
@@ -1227,9 +1292,15 @@ export function ProofVerifyPanel({ order, compact }: { order: Order; compact?: b
             </div>
           )}
           <div className="flex justify-between gap-2">
-            <dt className="text-ink-3">Nominal</dt>
+            <dt className="text-ink-3">{order.payment.provider === 'DOKU' ? 'Bagian bengkel' : 'Nominal'}</dt>
             <dd className="font-bold text-ink">{order.type === 'EMERGENCY' ? emergencyPrice(order.payment.amount) : rupiah(order.payment.amount)}</dd>
           </div>
+          {isSettled(order) && paidTotal(order) !== order.payment.amount && (
+            <div className="flex justify-between gap-2">
+              <dt className="text-ink-3">Dibayar pelanggan</dt>
+              <dd className="font-semibold text-ink">{rupiah(paidTotal(order))}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-2">
             <dt className="text-ink-3">Pelanggan</dt>
             <dd className="truncate font-semibold text-ink">{order.customer.name}</dd>
@@ -1405,7 +1476,7 @@ export function OwnerOrderActions({ order }: { order: Order }) {
           <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line p-4">
             <Input
               label="Ubah estimasi biaya (Rp)"
-              hint={`Sekarang: ${emergencyPrice(order.total_amount)}. Terkunci setelah pelanggan mengirim bukti bayar.`}
+              hint={`Sekarang: ${emergencyPrice(order.total_amount)}. Terkunci setelah pelanggan membayar.`}
               type="number"
               min={0}
               value={newPrice}
@@ -1437,7 +1508,7 @@ export function OwnerOrderActions({ order }: { order: Order }) {
 
         <div className="rounded-xl border border-line p-4">
           <p className="mb-3 flex items-center gap-2 font-bold text-ink">
-            <Icon name="qr_code_scanner" className="text-primary" /> Verifikasi pembayaran QRIS
+            <Icon name="receipt_long" className="text-primary" /> Pembayaran
           </p>
           <ProofVerifyPanel order={order} />
         </div>
@@ -1486,8 +1557,9 @@ export function OwnerOrderActions({ order }: { order: Order }) {
 }
 
 /**
- * Cancelling an order the customer already paid. The money went straight to the workshop's QRIS, so the
- * workshop returns it itself; the API only cancels once the owner confirms that (payment -> "Dana dikembalikan").
+ * Cancelling an order the customer already paid. DOKU money is held by the platform, not by the workshop, so the
+ * owner arranges the refund with the admin first; the API only cancels once that is confirmed (payment ->
+ * "Dana dikembalikan").
  */
 function RefundCancelModal({
   open,
@@ -1534,14 +1606,16 @@ function RefundCancelModal({
     >
       <div className="mt-2 flex flex-col gap-3">
         <p>
-          Pelanggan sudah membayar <b className="text-ink">{rupiah(order.payment.amount)}</b> ke QRIS bengkel Anda. Kembalikan dana itu ke pelanggan (
           {order.customer.name}
-          {order.customer.phone ? `, ${order.customer.phone}` : ''}) sebelum membatalkan.
+          {order.customer.phone ? ` (${order.customer.phone})` : ''} sudah membayar <b className="text-ink">{rupiah(paidTotal(order))}</b>.{' '}
+          {order.payment.provider === 'DOKU'
+            ? 'Dana ini masih ditahan platform, bukan di rekening Anda. Hubungi admin untuk mengembalikannya ke pelanggan sebelum membatalkan.'
+            : 'Kembalikan dana itu ke pelanggan sebelum membatalkan.'}
         </p>
         <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-line bg-surface-low p-3 text-sm text-ink">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-emergency)]" checked={refunded} onChange={(e) => setRefunded(e.target.checked)} data-testid="refund-confirm" />
           <span>
-            Saya sudah mengembalikan <b>{rupiah(order.payment.amount)}</b> ke pelanggan.
+            Dana <b>{rupiah(paidTotal(order))}</b> sudah dikembalikan ke pelanggan.
           </span>
         </label>
         <TextArea label="Alasan untuk pelanggan (opsional)" maxLength={300} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
